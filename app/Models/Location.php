@@ -60,6 +60,11 @@ class Location extends Model
         return $this->hasMany(StockBalance::class);
     }
 
+    public function equipment(): HasMany
+    {
+        return $this->hasMany(Equipment::class);
+    }
+
     public function stockMovements(): HasMany
     {
         return $this->hasMany(StockMovement::class);

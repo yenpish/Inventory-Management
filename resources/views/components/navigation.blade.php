@@ -3,6 +3,7 @@
     $navigation = [
         ['Dashboard', 'dashboard', 'dashboard'],
         ['Items', 'items.index', 'box'],
+        ['Equipment', 'equipment.index', 'equipment'],
         ['Categories', 'categories.index', 'categories'],
         ['Locations', 'locations.index', 'location'],
         ['Current Stock', 'balances.index', 'balances'],
@@ -17,6 +18,7 @@
     @foreach ($navigation as [$label, $route, $icon])
         @php
             $isCurrent = request()->routeIs($route)
+                || ($route === 'equipment.index' && request()->routeIs('equipment.*'))
                 || ($route === 'balances.index' && request()->routeIs('stock.*'))
                 || (request()->routeIs('catalog.*') && $route === request()->route('kind').'.index');
         @endphp

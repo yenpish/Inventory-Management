@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
@@ -20,9 +21,12 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     Route::get('/locations', [InventoryController::class, 'locations'])->name('locations.index');
     Route::get('/stock-balances', [InventoryController::class, 'balances'])->name('balances.index');
     Route::get('/movements', [InventoryController::class, 'movements'])->name('movements.index');
+    Route::get('/equipment', [EquipmentController::class, 'index'])->name('equipment.index');
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');
+    Route::post('/equipment', [EquipmentController::class, 'store'])->name('equipment.store');
     Route::prefix('{kind}')->where(['kind' => 'categories|locations|items'])->group(function (): void {
         Route::get('/create', [CatalogController::class, 'create'])->name('catalog.create');
         Route::post('/', [CatalogController::class, 'store'])->name('catalog.store');

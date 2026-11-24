@@ -2,6 +2,7 @@
 @php
     $paths = [
         'box' => 'M21 8l-9 5-9-5m9 5v9M3 8l9-5 9 5v10l-9 4-9-4V8zm4.5-2.5l9 5',
+        'equipment' => 'M3 4h18v12H3V4zm5 17h8m-4-5v5',
         'dashboard' => 'M3 3h7v7H3V3zm11 0h7v7h-7V3zM3 14h7v7H3v-7zm11 0h7v7h-7v-7z',
         'categories' => 'M3 5a2 2 0 012-2h5l3 3h6a2 2 0 012 2v11a2 2 0 01-2 2H5a2 2 0 01-2-2V5z',
         'location' => 'M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1116 0zM15 10a3 3 0 11-6 0 3 3 0 016 0z',

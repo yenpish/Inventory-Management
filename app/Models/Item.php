@@ -9,12 +9,27 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Database\Eloquent\SoftDeletes;
+use Illuminate\Validation\ValidationException;
 
 #[Fillable(['code', 'name', 'item_category_id', 'tracking_type', 'unit_of_measure', 'description', 'is_active'])]
 class Item extends Model
 {
     /** @use HasFactory<ItemFactory> */
     use HasFactory, SoftDeletes;
+
+    protected static function booted(): void
+    {
+        static::saving(function (Item $item): void {
+            if ($item->exists && $item->isDirty('tracking_type') && $item->equipment()->withTrashed()->exists()) {
+                throw ValidationException::withMessages(['tracking_type' => 'The item type cannot change while registered equipment depends on it.']);
+            }
+        });
+    }
+
+    public function equipment(): HasMany
+    {
+        return $this->hasMany(Equipment::class);
+    }
 
     public function category(): BelongsTo
     {

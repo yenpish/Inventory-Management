@@ -50,6 +50,16 @@ The account command prompts privately for your own credentials. There are no def
 
 The normal tests run migrations against SQLite memory, including the administrator and submission-key migrations. This verifies a clean SQLite install; MariaDB schema conversion and locking have the separate opt-in checks documented below. The UTC correction migration is forward-only, so do not expect a full migration rollback to succeed.
 
+## M3 equipment registration
+
+Equipment represents individual physical units of existing Items with `tracking_type=asset`. Administrators can register equipment from **Equipment → Register equipment**; viewers can search and browse it. Required fields are asset item, unique asset tag, brand, model, location and initial status. Serial number is optional and is not globally unique. Tags are trimmed and saved in capitals. Statuses are Available, Maintenance and Retired.
+
+For an existing installation, verify the server/database using the setup checks above, then apply the new `create_equipment_table` migration with `php artisan migrate --no-interaction` **before using the updated app**. Normal migrations add the table without replacing existing stock tables or records. No equipment or demonstration data is seeded.
+
+Registration accepts only active, unarchived asset items and locations. It locks the item and location in a transaction and rechecks eligibility before insertion. A database unique index is the final duplicate-tag safeguard, including repeated submissions. Foreign keys restrict permanent parent deletion; relationships retain archived item/location references. Item type changes are blocked by the Item model while any equipment, including soft-deleted equipment, depends on it. The web registration and item-edit paths both lock the item first, serialising registration against type changes.
+
+Search covers tag, serial number, brand, model and item name/code. Filters cover asset item, location and status, with 20-row pagination. Registration does not create stock balances or stock movements. There are no equipment edit/delete, assignment, return or transfer screens in M3; status and location are captured at registration. Direct SQL/bulk updates bypass model guards. SQLite tests cover registration races deterministically, but do not verify MariaDB row-lock behaviour under actual concurrent connections.
+
 ## Inventory demonstration: catalog and stock entry
 
 This update adds administrator-only create/edit forms for categories, locations and items, plus Receive Stock and Issue Stock. Existing accounts default to read-only. Archived records remain preserved and cannot be edited through these forms; archived category/parent references may be retained on existing records. Codes remain unique, including archived records. Item type and unit cannot change after any stock position or movement exists.

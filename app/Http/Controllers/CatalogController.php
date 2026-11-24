@@ -38,6 +38,7 @@ class CatalogController extends Controller
         return view('inventory.record-form', [
             'kind' => $kind, 'record' => $record,
             'hasStockHistory' => $record instanceof Item && $record->exists && ($record->stockBalances()->exists() || $record->stockMovements()->exists()),
+            'hasEquipment' => $record instanceof Item && $record->exists && $record->equipment()->withTrashed()->exists(),
             'categories' => ItemCategory::withTrashed()->where(function (Builder $query) use ($record): void {
                 $query->whereNull('deleted_at')->orWhere('id', $record->getAttribute('item_category_id'));
             })->orderBy('name')->get(),

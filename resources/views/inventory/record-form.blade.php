@@ -42,6 +42,8 @@
                     <x-record-input name="unit_of_measure" label="Unit of measure" :value="$record->unit_of_measure" placeholder="e.g. box, metre, piece" hint="Unit used for quantities." required />
                     @if($record->exists && $hasStockHistory)
                         <p class="self-center text-xs leading-relaxed text-slate-500">Type and unit are fixed once stock is recorded.</p>
+                    @elseif($hasEquipment)
+                        <p class="self-center text-xs leading-relaxed text-slate-500">Item type is fixed once equipment is registered.</p>
                     @endif
                 @endif
 

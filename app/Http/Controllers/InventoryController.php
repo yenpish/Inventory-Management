@@ -27,7 +27,7 @@ class InventoryController extends Controller
             'assetItems' => Item::where('tracking_type', 'asset')->count(),
             'positiveBalances' => StockBalance::where('quantity', '>', 0)->count(),
             'zeroBalances' => StockBalance::where('quantity', 0)->count(),
-            'recentMovements' => StockMovement::with(['item', 'location', 'user'])->latest('id')->limit(5)->get(),
+            'recentMovements' => StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation'])->latest('id')->limit(5)->get(),
             'categoryOverview' => ItemCategory::withCount('items')->orderByDesc('items_count')->orderBy('name')->limit(5)->get(),
         ]);
     }
@@ -97,13 +97,19 @@ class InventoryController extends Controller
 
     public function movements(InventoryFilterRequest $request): View
     {
-        $query = StockMovement::with(['item', 'location', 'user']);
+        $query = StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation']);
         $search = trim($request->validated('q') ?? '');
         $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
             ->where('reference', 'like', '%'.$search.'%')->orWhere('reason', 'like', '%'.$search.'%')
             ->orWhereHas('item', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('code', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%')))))
-            ->when($request->validated('type'), fn (Builder $query, string $type) => $query->where('type', $type))
+            ->when($request->validated('type'), function (Builder $query, string $type): void {
+                if ($type === 'transfer') {
+                    $query->where(fn (Builder $query) => $query->whereHas('outgoingTransfer')->orWhereHas('incomingTransfer'));
+                } else {
+                    $query->where('type', $type)->whereDoesntHave('outgoingTransfer')->whereDoesntHave('incomingTransfer');
+                }
+            })
             ->when($request->validated('location'), fn (Builder $query, string $id) => $query->where('location_id', $id))
             ->when($request->validated('item'), fn (Builder $query, string $id) => $query->where('item_id', $id))
             ->when($request->validated('from'), fn (Builder $query, string $date) => $query->where(

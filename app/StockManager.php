@@ -7,6 +7,7 @@ use App\Models\Location;
 use App\Models\StockBalance;
 use App\Models\StockCount;
 use App\Models\StockMovement;
+use App\Models\StockTransfer;
 use App\Models\User;
 use Carbon\CarbonImmutable;
 use DateTimeInterface;
@@ -22,27 +23,27 @@ class StockManager
     private const int MaximumQuantity = 999999999999999999;
 
     /** @return array<string, string|null> */
-    public function previewCount(Item $item, Location $location, string $counted, ?string $minimum): array
+    public function previewCount(Item $item, Location $location, mixed $counted, mixed $minimum): array
     {
         if ($item->trashed() || ! $item->is_active || $item->tracking_type !== 'stock' || $location->trashed() || ! $location->is_active) {
             throw ValidationException::withMessages(['item_id' => 'Choose an active stock item and location.']);
         }
-        $quantity = $this->parseQuantity($counted);
-        $threshold = $minimum === null ? null : $this->parseQuantity($minimum);
-        if ($quantity < 0 || ($threshold !== null && $threshold < 0)) {
-            throw ValidationException::withMessages(['counted_quantity' => 'Counts and minimum levels cannot be negative.']);
-        }
+        $quantity = $this->parseCountQuantity($counted, 'counted_quantity');
+        $threshold = $minimum === null ? null : $this->parseCountQuantity($minimum, 'minimum_quantity');
         $recorded = $this->parseQuantity(StockBalance::where('item_id', $item->id)->where('location_id', $location->id)->value('quantity') ?? '0');
 
         return ['recorded_quantity' => $this->formatQuantity($recorded), 'counted_quantity' => $this->formatQuantity($quantity), 'difference' => $this->formatQuantity($quantity - $recorded), 'minimum_quantity' => $threshold === null ? null : $this->formatQuantity($threshold)];
     }
 
-    public function count(Item $item, Location $location, string $counted, string $expected, ?string $minimum, string $reason, User $actor, string $submissionKey): StockCount
+    public function count(Item $item, Location $location, mixed $counted, mixed $expected, mixed $minimum, string $reason, User $actor, string $submissionKey): StockCount
     {
-        if (! Str::isUuid($submissionKey) || trim($reason) === '' || mb_strlen($reason) > 1000) {
-            throw ValidationException::withMessages(['reason' => 'A valid submission and count reason are required.']);
+        if (! Str::isUuid($submissionKey)) {
+            throw ValidationException::withMessages(['submission_key' => 'Open a new stock count form.']);
         }
-        $identity = ['item_id' => $item->id, 'location_id' => $location->id, 'user_id' => $actor->id, 'counted_quantity' => $this->formatQuantity($this->parseQuantity($counted)), 'recorded_quantity' => $this->formatQuantity($this->parseQuantity($expected)), 'minimum_quantity' => $minimum === null ? null : $this->formatQuantity($this->parseQuantity($minimum)), 'reason' => trim($reason)];
+        if (trim($reason) === '' || mb_strlen($reason) > 1000) {
+            throw ValidationException::withMessages(['reason' => 'A count reason is required (up to 1000 characters).']);
+        }
+        $identity = ['item_id' => $item->id, 'location_id' => $location->id, 'user_id' => $actor->id, 'counted_quantity' => $this->formatQuantity($this->parseCountQuantity($counted, 'counted_quantity')), 'recorded_quantity' => $this->formatQuantity($this->parseCountQuantity($expected, 'expected_quantity')), 'minimum_quantity' => $minimum === null ? null : $this->formatQuantity($this->parseCountQuantity($minimum, 'minimum_quantity')), 'reason' => trim($reason)];
         $key = strtolower($submissionKey);
         try {
             return DB::transaction(function () use ($item, $location, $counted, $minimum, $identity, $actor, $key): StockCount {
@@ -94,6 +95,76 @@ class StockManager
         }
 
         return $count;
+    }
+
+    private function parseCountQuantity(mixed $quantity, string $field): int
+    {
+        try {
+            $scaled = $this->parseQuantity($quantity);
+        } catch (ValidationException $exception) {
+            throw ValidationException::withMessages([$field => 'Use up to 14 whole digits and 4 decimal places.']);
+        }
+        if ($scaled < 0) {
+            throw ValidationException::withMessages([$field => 'Quantity cannot be negative.']);
+        }
+
+        return $scaled;
+    }
+
+    public function transfer(Item $item, Location $from, Location $to, mixed $quantity, string $reason, ?string $reference, User $actor, string $submissionKey): StockTransfer
+    {
+        $scaled = $this->parseQuantity($quantity);
+        if ($scaled <= 0 || $from->id === $to->id) {
+            throw ValidationException::withMessages(['quantity' => 'Use a positive quantity and different source and destination.']);
+        }
+        if (! Str::isUuid($submissionKey) || trim($reason) === '' || mb_strlen($reason) > 1000 || ($reference !== null && mb_strlen($reference) > 255)) {
+            throw ValidationException::withMessages(['reason' => 'A valid submission and transfer reason are required.']);
+        }
+        $key = strtolower($submissionKey);
+        $identity = ['item_id' => $item->id, 'from_location_id' => $from->id, 'to_location_id' => $to->id, 'user_id' => $actor->id, 'quantity' => $this->formatQuantity($scaled), 'reason' => trim($reason), 'reference' => $reference];
+        try {
+            return DB::transaction(function () use ($item, $from, $to, $actor, $identity, $key): StockTransfer {
+                $lockedItem = Item::withTrashed()->whereKey($item->id)->lockForUpdate()->firstOrFail();
+                $locations = Location::withTrashed()->whereIn('id', [$from->id, $to->id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
+                if (($previous = $this->previousTransfer($key, $identity)) !== null) {
+                    return $previous;
+                }
+                $at = CarbonImmutable::now('UTC');
+                $issue = $this->issue($lockedItem, $locations->get($from->id) ?? $from, $identity['quantity'], $actor, $identity['reason'], $identity['reference'], $at);
+                $receipt = $this->receive($lockedItem, $locations->get($to->id) ?? $to, $identity['quantity'], $actor, $identity['reason'], $identity['reference'], $at);
+                $transfer = new StockTransfer;
+                foreach ($identity as $field => $value) {
+                    $transfer->{$field} = $value;
+                }
+                $transfer->submission_key = $key;
+                $transfer->issue_movement_id = $issue->id;
+                $transfer->receipt_movement_id = $receipt->id;
+                $transfer->occurred_at = $at;
+                $transfer->save();
+
+                return $transfer;
+            }, attempts: 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            if (($previous = $this->previousTransfer($key, $identity)) !== null) {
+                return $previous;
+            }
+            throw $exception;
+        }
+    }
+
+    /** @param array<string, int|string|null> $identity */
+    private function previousTransfer(string $key, array $identity): ?StockTransfer
+    {
+        $transfer = StockTransfer::where('submission_key', $key)->first();
+        if ($transfer !== null) {
+            foreach ($identity as $field => $value) {
+                if ($transfer->getAttribute($field) !== $value) {
+                    throw ValidationException::withMessages(['submission_key' => 'This submission was used for different transfer details. Open a new form.']);
+                }
+            }
+        }
+
+        return $transfer;
     }
 
     public function receive(

@@ -7,6 +7,7 @@ use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 #[Fillable(['submission_key', 'item_id', 'location_id', 'user_id', 'type', 'quantity_change', 'quantity_before', 'quantity_after', 'occurred_at', 'reason', 'reference'])]
@@ -39,6 +40,16 @@ class StockMovement extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    public function outgoingTransfer(): HasOne
+    {
+        return $this->hasOne(StockTransfer::class, 'issue_movement_id');
+    }
+
+    public function incomingTransfer(): HasOne
+    {
+        return $this->hasOne(StockTransfer::class, 'receipt_movement_id');
     }
 
     /**

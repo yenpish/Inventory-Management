@@ -6,7 +6,9 @@ use App\Http\Requests\InventoryFilterRequest;
 use App\Http\Requests\StockCountRequest;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\StockBalance;
 use App\Models\StockCount;
+use App\QuantityFormatter;
 use App\StockManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
@@ -44,6 +46,6 @@ class StockCountController extends Controller
 
     private function options(): array
     {
-        return ['items' => Item::where('tracking_type', 'stock')->where('is_active', true)->orderBy('name')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'submissionKey' => (string) Str::uuid(), 'preview' => null];
+        return ['items' => Item::where('tracking_type', 'stock')->where('is_active', true)->orderBy('name')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'availability' => StockBalance::all(['item_id', 'location_id', 'quantity'])->mapWithKeys(fn (StockBalance $balance): array => [$balance->item_id.':'.$balance->location_id => QuantityFormatter::format($balance->quantity)])->all(), 'submissionKey' => (string) Str::uuid(), 'preview' => null];
     }
 }

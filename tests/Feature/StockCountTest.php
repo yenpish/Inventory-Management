@@ -55,11 +55,11 @@ test('count rejects stale confirmation and changed retries without overwriting s
     expect($this->item->stockBalances()->sole()->quantity)->toBe('2.0000');
 });
 
-test('counts reject unsupported quantities', function (string $quantity) {
+test('counts reject unsupported quantities', function (mixed $quantity) {
     expect(fn () => app(StockManager::class)->count($this->item, $this->location, $quantity, '0', null, 'Count', $this->admin, (string) Str::uuid()))->toThrow(ValidationException::class);
     $this->assertDatabaseCount('stock_counts', 0);
     $this->assertDatabaseCount('stock_movements', 0);
-})->with(['-1', '0.00001', '100000000000000', '1e2', 'abc']);
+})->with(['-1', '0.00001', '100000000000000', '1e2', 'abc', 1.25]);
 
 test('counts reject archived inactive and asset references', function (string $state) {
     if ($state === 'asset') {

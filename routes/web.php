@@ -8,6 +8,7 @@ use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (): void {
@@ -34,6 +35,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::get('/stock-counts/create', [StockCountController::class, 'create'])->name('counts.create');
     Route::post('/stock-counts/preview', [StockCountController::class, 'preview'])->name('counts.preview');
     Route::post('/stock-counts', [StockCountController::class, 'store'])->name('counts.store');
+    Route::get('/stock-transfers/create', [StockTransferController::class, 'create'])->name('transfers.create');
+    Route::post('/stock-transfers', [StockTransferController::class, 'store'])->name('transfers.store');
     Route::post('/equipment/{equipment}/assignments', [EquipmentAssignmentController::class, 'store'])->name('equipment.assign');
     Route::post('/equipment/{equipment}/assignments/{assignment}/return', [EquipmentAssignmentController::class, 'update'])->name('equipment.return');
     Route::get('/equipment/{equipment}/actions/{action}', [EquipmentActionController::class, 'create'])->where('action', 'transfer|repair|complete-repair|retire|dispose')->name('equipment.actions.create');

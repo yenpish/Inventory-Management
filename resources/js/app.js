@@ -69,12 +69,12 @@ document.querySelectorAll('[data-stock-form]').forEach((form) => {
     const availability = JSON.parse(form.dataset.availability);
     const updateAvailability = () => {
         if (!item.value || !location.value) {
-            output.textContent = 'Available: —';
+            output.textContent = (form.dataset.stockLabel ?? 'Available') + ': —';
             return;
         }
         const quantity = availability[item.value + ':' + location.value] ?? '0';
         const unit = item.selectedOptions[0].dataset.unit;
-        output.textContent = 'Available: ' + quantity + ' ' + unit;
+        output.textContent = (form.dataset.stockLabel ?? 'Available') + ': ' + quantity + ' ' + unit;
     };
     item.addEventListener('change', updateAvailability);
     location.addEventListener('change', updateAvailability);

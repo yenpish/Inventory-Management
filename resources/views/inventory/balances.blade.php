@@ -1,11 +1,11 @@
 <x-app-layout title="Current Stock">
     @can('manage-inventory')<div class="mb-4 flex flex-wrap gap-3"><a class="button-primary" href="{{ route('stock.create', ['operation' => 'receive']) }}">Receive Stock</a><a class="button-secondary" href="{{ route('stock.create', ['operation' => 'issue']) }}">Issue Stock</a></div>@endcan
-    <div class="mb-3 flex flex-wrap items-center gap-3 text-xs text-slate-500"><span>Recorded quantities · physical counts confirm what remains.</span><a class="text-emerald-700 underline" href="{{ route('counts.index') }}">Stock counts</a>@can('manage-inventory')<a class="text-emerald-700 underline" href="{{ route('counts.create') }}">Stock count</a>@endcan</div>
+    <div class="mb-3 flex flex-wrap items-center gap-3 text-xs text-slate-500"><span>Recorded quantities · physical counts confirm what remains.</span><a class="text-emerald-700 underline" href="{{ route('counts.index') }}">Stock counts</a>@can('manage-inventory')<a class="text-emerald-700 underline" href="{{ route('counts.create') }}">Stock count</a><a class="text-emerald-700 underline" href="{{ route('transfers.create') }}">Transfer</a>@endcan</div>
     <x-filters :reset-url="route('balances.index')" placeholder="Item or location">
         <x-select-filter name="location" label="Location" :options="$locationOptions" placeholder="All locations" />
         <x-select-filter name="balance" label="Stock level" :options="['positive' => 'In stock', 'zero' => 'Out of stock', 'low' => 'Below minimum']" placeholder="All stock levels" />
     </x-filters>
-    <x-table-panel :records="$balances" label="Current Stock" empty-title="No stock found" empty-description="Balances appear after the first receipt.">
+    <x-table-panel :records="$balances" label="Current Stock" empty-title="No stock found" empty-description="Receive stock or record a count to establish a balance.">
         <table class="data-table" aria-label="Current Stock">
             <thead><tr><th scope="col" class="w-[36%]">Item</th><th scope="col" class="w-[32%]">Location</th><th scope="col" class="quantity-cell w-[32%]">Quantity</th></tr></thead>
             <tbody>

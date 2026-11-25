@@ -45,6 +45,7 @@ class StockBalance extends Model
     {
         return [
             'quantity' => 'decimal:4',
+            'minimum_quantity' => 'decimal:4',
         ];
     }
 }

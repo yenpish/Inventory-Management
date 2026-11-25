@@ -1,0 +1,49 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Http\Requests\InventoryFilterRequest;
+use App\Http\Requests\StockCountRequest;
+use App\Models\Item;
+use App\Models\Location;
+use App\Models\StockCount;
+use App\StockManager;
+use Illuminate\Contracts\View\View;
+use Illuminate\Http\RedirectResponse;
+use Illuminate\Support\Str;
+
+class StockCountController extends Controller
+{
+    public function create(): View
+    {
+        return view('inventory.count-form', $this->options());
+    }
+
+    public function preview(StockCountRequest $request, StockManager $manager): View
+    {
+        $data = $request->validated();
+        $item = Item::withTrashed()->findOrFail($data['item_id']);
+        $location = Location::withTrashed()->findOrFail($data['location_id']);
+        $preview = $manager->previewCount($item, $location, $data['counted_quantity'], $data['minimum_quantity'] ?? null);
+
+        return view('inventory.count-form', [...$this->options(), 'preview' => $preview, 'data' => $data, 'item' => $item, 'location' => $location]);
+    }
+
+    public function store(StockCountRequest $request, StockManager $manager): RedirectResponse
+    {
+        $data = $request->validated();
+        $count = $manager->count(Item::withTrashed()->findOrFail($data['item_id']), Location::withTrashed()->findOrFail($data['location_id']), $data['counted_quantity'], $data['expected_quantity'], $data['minimum_quantity'] ?? null, $data['reason'], $request->user(), $data['submission_key']);
+
+        return to_route('counts.index', ['item' => $count->item_id, 'location' => $count->location_id])->with('status', $count->wasRecentlyCreated ? 'Stock count recorded.' : 'Already recorded. No stock changed.');
+    }
+
+    public function index(InventoryFilterRequest $request): View
+    {
+        return view('inventory.counts', ['counts' => StockCount::with(['item', 'location', 'user'])->when($request->validated('item'), fn ($query, $id) => $query->where('item_id', $id))->when($request->validated('location'), fn ($query, $id) => $query->where('location_id', $id))->latest('id')->paginate(20)->withQueryString()]);
+    }
+
+    private function options(): array
+    {
+        return ['items' => Item::where('tracking_type', 'stock')->where('is_active', true)->orderBy('name')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'submissionKey' => (string) Str::uuid(), 'preview' => null];
+    }
+}

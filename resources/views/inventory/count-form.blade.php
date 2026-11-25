@@ -1,0 +1,40 @@
+<x-app-layout title="Stock count">
+    <div class="mx-auto w-full max-w-3xl">
+        <form method="POST" action="{{ $preview ? route('counts.store') : route('counts.preview') }}" class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+            @csrf
+            <x-form-errors />
+            <p class="text-xs text-slate-500">A point-in-time physical count. Consumption is not tracked automatically.</p>
+            @if($preview)
+                <input type="hidden" name="submission_key" value="{{ $data['submission_key'] }}">
+                <input type="hidden" name="item_id" value="{{ $item->id }}">
+                <input type="hidden" name="location_id" value="{{ $location->id }}">
+                <input type="hidden" name="expected_quantity" value="{{ $preview['recorded_quantity'] }}">
+                <input type="hidden" name="counted_quantity" value="{{ $preview['counted_quantity'] }}">
+                <input type="hidden" name="minimum_quantity" value="{{ $preview['minimum_quantity'] }}">
+                <input type="hidden" name="reason" value="{{ $data['reason'] }}">
+                <p class="text-sm font-medium wrap-anywhere">{{ $item->name }} · {{ $location->name }}</p>
+                <dl class="grid grid-cols-3 gap-3 rounded-lg bg-slate-50 p-3 text-sm">
+                    @foreach(['recorded_quantity' => 'Recorded', 'counted_quantity' => 'Counted', 'difference' => 'Correction'] as $field => $label)
+                        <div class="min-w-0"><dt class="text-xs text-slate-500">{{ $label }}</dt><dd class="mt-1 font-mono wrap-anywhere">{{ \App\QuantityFormatter::format($preview[$field]) }}</dd></div>
+                    @endforeach
+                </dl>
+                <p class="text-xs text-slate-500">Unit: {{ $item->unit_of_measure }} · Minimum: {{ $preview['minimum_quantity'] === null ? 'Not set' : \App\QuantityFormatter::format($preview['minimum_quantity']) }}</p>
+                <p class="text-sm wrap-anywhere">{{ $data['reason'] }}</p>
+                <button class="button-primary">Confirm count</button>
+                <a href="{{ route('counts.create', ['item' => $item->id, 'location' => $location->id]) }}" class="button-secondary">Start again</a>
+            @else
+                <input type="hidden" name="submission_key" value="{{ $submissionKey }}">
+                <div class="grid gap-4 sm:grid-cols-2">
+                    <div><label for="item_id" class="block text-sm font-medium">Stock item <x-required-mark /></label><select class="form-control mt-1" id="item_id" name="item_id" required><option value="">Choose an item</option>@foreach($items as $item)<option value="{{ $item->id }}" @selected((string)old('item_id', request('item')) === (string)$item->id)>{{ $item->code }} — {{ $item->name }} ({{ $item->unit_of_measure }})</option>@endforeach</select></div>
+                    <div><label for="location_id" class="block text-sm font-medium">Location <x-required-mark /></label><select class="form-control mt-1" id="location_id" name="location_id" required><option value="">Choose a location</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((string)old('location_id', request('location')) === (string)$location->id)>{{ $location->code }} — {{ $location->name }}</option>@endforeach</select></div>
+                    <x-record-input name="counted_quantity" label="Physically counted" inputmode="decimal" placeholder="e.g. 8.25" hint="Zero is allowed. Up to 4 decimal places." required />
+                    <x-record-input name="minimum_quantity" label="Minimum stock" inputmode="decimal" hint="For this item/location. Blank removes the minimum." />
+                    <div class="sm:col-span-2"><x-record-input name="reason" label="Count reason" placeholder="e.g. Weekly cupboard count" required /></div>
+                </div>
+                @if($items->isEmpty() || $locations->isEmpty())<p class="text-sm text-amber-700">Add an active stock item and location first.</p><a class="text-sm text-emerald-700 underline" href="{{ route('catalog.create', ['kind' => 'items']) }}">Add item</a> <a class="text-sm text-emerald-700 underline" href="{{ route('catalog.create', ['kind' => 'locations']) }}">Add location</a>@endif
+                <button class="button-primary disabled:opacity-50" @disabled($items->isEmpty() || $locations->isEmpty())>Review count</button>
+            @endif
+            <a href="{{ route('balances.index') }}" class="button-secondary">Current Stock</a>
+        </form>
+    </div>
+</x-app-layout>

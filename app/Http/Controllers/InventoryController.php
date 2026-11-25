@@ -86,7 +86,8 @@ class InventoryController extends Controller
             ->when($request->validated('location'), fn (Builder $query, string $id) => $query->where('location_id', $id))
             ->when($request->validated('item'), fn (Builder $query, string $id) => $query->where('item_id', $id))
             ->when($request->validated('balance') === 'positive', fn (Builder $query) => $query->where('quantity', '>', 0))
-            ->when($request->validated('balance') === 'zero', fn (Builder $query) => $query->where('quantity', 0));
+            ->when($request->validated('balance') === 'zero', fn (Builder $query) => $query->where('quantity', 0))
+            ->when($request->validated('balance') === 'low', fn (Builder $query) => $query->whereColumn('quantity', '<', 'minimum_quantity'));
 
         return view('inventory.balances', [
             'balances' => $query->orderBy('item_id')->orderBy('location_id')->paginate(20)->withQueryString(),

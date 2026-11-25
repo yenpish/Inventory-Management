@@ -25,7 +25,7 @@ class InventoryFilterRequest extends FormRequest
             'location' => ['nullable', 'integer', Rule::exists('locations', 'id')],
             'item' => ['nullable', 'integer', Rule::exists('items', 'id')],
             'type' => ['nullable', Rule::in(['receipt', 'issue', 'adjustment'])],
-            'balance' => ['nullable', Rule::in(['positive', 'zero'])],
+            'balance' => ['nullable', Rule::in(['positive', 'zero', 'low'])],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($this->filled('from'), ['after_or_equal:from'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],

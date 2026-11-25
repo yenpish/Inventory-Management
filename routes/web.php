@@ -6,6 +6,7 @@ use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
+use App\Http\Controllers\StockCountController;
 use Illuminate\Support\Facades\Route;
 
 Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (): void {
@@ -23,11 +24,15 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     Route::get('/stock-balances', [InventoryController::class, 'balances'])->name('balances.index');
     Route::get('/movements', [InventoryController::class, 'movements'])->name('movements.index');
     Route::get('/equipment', [EquipmentController::class, 'index'])->name('equipment.index');
+    Route::get('/stock-counts', [StockCountController::class, 'index'])->name('counts.index');
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
     Route::get('/equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');
     Route::post('/equipment', [EquipmentController::class, 'store'])->name('equipment.store');
+    Route::get('/stock-counts/create', [StockCountController::class, 'create'])->name('counts.create');
+    Route::post('/stock-counts/preview', [StockCountController::class, 'preview'])->name('counts.preview');
+    Route::post('/stock-counts', [StockCountController::class, 'store'])->name('counts.store');
     Route::post('/equipment/{equipment}/assignments', [EquipmentAssignmentController::class, 'store'])->name('equipment.assign');
     Route::post('/equipment/{equipment}/assignments/{assignment}/return', [EquipmentAssignmentController::class, 'update'])->name('equipment.return');
     Route::prefix('{kind}')->where(['kind' => 'categories|locations|items'])->group(function (): void {

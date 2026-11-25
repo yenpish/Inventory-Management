@@ -23,13 +23,27 @@ class Equipment extends Model
         'assigned' => 'Assigned',
         'maintenance' => 'Maintenance',
         'retired' => 'Retired',
+        'disposed' => 'Disposed',
     ];
 
     public const array RegistrationStatuses = ['available' => 'Available', 'maintenance' => 'Maintenance', 'retired' => 'Retired'];
 
+    private bool $applyingEvent = false;
+
     protected static function booted(): void
     {
         static::saving(function (Equipment $equipment): void {
+            if (! $equipment->exists && ! array_key_exists($equipment->status, self::RegistrationStatuses)) {
+                throw ValidationException::withMessages(['status' => 'Choose a registration status.']);
+            }
+            if ($equipment->exists && ! $equipment->applyingEvent) {
+                if ($equipment->isDirty('location_id')) {
+                    throw ValidationException::withMessages(['location_id' => 'Use Transfer to change the equipment location.']);
+                }
+                if ($equipment->isDirty('status') && ! in_array([$equipment->getOriginal('status'), $equipment->status], [['available', 'assigned'], ['assigned', 'available']], true)) {
+                    throw ValidationException::withMessages(['status' => 'Use a repair or retirement action to change this status.']);
+                }
+            }
             if (! $equipment->exists || $equipment->isDirty('status')) {
                 $assigned = $equipment->exists && $equipment->currentAssignment()->exists();
                 if (($equipment->status === 'assigned') !== $assigned) {
@@ -47,6 +61,38 @@ class Equipment extends Model
     public function assignments(): HasMany
     {
         return $this->hasMany(EquipmentAssignment::class);
+    }
+
+    public function events(): HasMany
+    {
+        return $this->hasMany(EquipmentEvent::class);
+    }
+
+    /** @return list<string> */
+    public function availableActions(): array
+    {
+        return match ($this->status) {
+            'available' => ['transfer', 'repair', 'retire'],
+            'assigned' => ['transfer'],
+            'maintenance' => ['transfer', 'complete-repair', 'retire'],
+            'retired' => ['dispose'],
+            default => [],
+        };
+    }
+
+    public function applyEvent(EquipmentEvent $event): void
+    {
+        if (! $event->exists || ! $event->wasRecentlyCreated || $event->equipment_id !== $this->id || $event->status_before !== $this->status || $event->from_location_id !== $this->location_id || $this->events()->max('id') !== $event->id) {
+            throw ValidationException::withMessages(['equipment' => 'The equipment state changed. Reload this page.']);
+        }
+        $this->status = $event->status_after;
+        $this->location_id = $event->to_location_id;
+        $this->applyingEvent = true;
+        try {
+            $this->save();
+        } finally {
+            $this->applyingEvent = false;
+        }
     }
 
     public function currentAssignment(): HasOne

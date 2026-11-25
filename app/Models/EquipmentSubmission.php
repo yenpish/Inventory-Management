@@ -10,6 +10,11 @@ class EquipmentSubmission extends Model
 {
     protected static function booted(): void
     {
+        static::creating(function (EquipmentSubmission $submission): void {
+            if (($submission->assignment_id === null) === ($submission->event_id === null)) {
+                throw new LogicException('A submission must identify exactly one assignment or equipment event.');
+            }
+        });
         static::updating(function (): never {
             throw new LogicException('Equipment submissions cannot be rewritten.');
         });
@@ -21,5 +26,10 @@ class EquipmentSubmission extends Model
     public function assignment(): BelongsTo
     {
         return $this->belongsTo(EquipmentAssignment::class);
+    }
+
+    public function event(): BelongsTo
+    {
+        return $this->belongsTo(EquipmentEvent::class);
     }
 }

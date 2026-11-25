@@ -17,7 +17,7 @@ class EquipmentAssignmentController extends Controller
     {
         $equipment->load(['item', 'location', 'currentAssignment']);
 
-        return view('equipment.show', ['unit' => $equipment, 'history' => $equipment->assignments()->with(['assignedBy', 'returnedBy'])->latest('id')->paginate(15), 'submissionKey' => (string) Str::uuid()]);
+        return view('equipment.show', ['unit' => $equipment, 'history' => $equipment->assignments()->with(['assignedBy', 'returnedBy'])->latest('id')->paginate(15)->withQueryString(), 'events' => $equipment->events()->with(['user', 'fromLocation', 'toLocation'])->latest('id')->paginate(15, ['*'], 'activity_page')->withQueryString(), 'submissionKey' => (string) Str::uuid()]);
     }
 
     public function store(AssignEquipmentRequest $request, Equipment $equipment, EquipmentAssignmentManager $manager): RedirectResponse

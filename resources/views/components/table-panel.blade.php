@@ -1,7 +1,7 @@
 @props(['records', 'label', 'emptyTitle' => 'No results found', 'emptyDescription' => 'Try another search or clear the filters.'])
 @php
     $hasFilters = count(array_filter(request()->only(['q', 'category', 'tracking_type', 'location', 'item', 'balance', 'type', 'from', 'to']), fn ($value) => filled($value))) > 0
-        || in_array(request('status'), ['active', 'inactive', 'archived', 'all', 'available', 'assigned', 'maintenance', 'retired'], true);
+        || in_array(request('status'), ['active', 'inactive', 'archived', 'all', 'available', 'assigned', 'maintenance', 'retired', 'disposed'], true);
 @endphp
 <section class="min-w-0 rounded-xl border border-slate-200 bg-white" aria-label="{{ $label }}">
     @if($records->isEmpty())

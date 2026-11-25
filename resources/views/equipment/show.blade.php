@@ -7,6 +7,13 @@
     </div>
     <x-form-errors />
     @can('manage-inventory')
+        <div class="mb-4 flex flex-wrap gap-2">
+            @foreach($unit->availableActions() as $action)
+                @if(in_array($action, ['retire', 'dispose'], true) || ($unit->item->is_active && !$unit->item->trashed()))
+                    <a class="button-secondary" href="{{ route('equipment.actions.create', [$unit, $action]) }}">{{ \App\Http\Controllers\EquipmentActionController::Labels[$action] }}</a>
+                @endif
+            @endforeach
+        </div>
         @if($unit->status === 'available' && $unit->item->is_active && !$unit->item->trashed() && $unit->location->is_active && !$unit->location->trashed())
             <form action="{{ route('equipment.assign', $unit) }}" method="POST" class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
                 @csrf
@@ -27,7 +34,15 @@
             </form>
         @endif
     @endcan
-    <h2 class="mb-3 text-sm font-semibold">Assignment history <span class="font-normal text-slate-500">· Malaysian time</span></h2>
+    <h2 class="mb-3 text-sm font-semibold">Equipment activity <span class="font-normal text-slate-500">· Malaysian time</span></h2>
+    <x-table-panel :records="$events" label="Equipment activity" empty-title="No transfers or lifecycle changes" empty-description="">
+        <table class="data-table" aria-label="Equipment activity"><thead><tr><th scope="col">Date / recorded by</th><th scope="col">Action / location</th><th scope="col">Reason / outcome</th></tr></thead><tbody>
+            @foreach($events as $event)
+                <tr><td data-label="Date / recorded by"><div class="cell-content"><p>{{ $event->occurred_at->timezone('Asia/Kuala_Lumpur')->format('d M Y, H:i') }}</p><p class="text-xs text-slate-500">{{ $event->user->name }}</p></div></td><td data-label="Action / location"><div class="cell-content"><p class="font-medium">{{ \App\Models\EquipmentEvent::Labels[$event->action] }}</p><p class="mt-1 text-xs">{{ $event->fromLocation->name }}@if($event->from_location_id !== $event->to_location_id) → {{ $event->toLocation->name }}@endif</p><p class="text-xs text-slate-500">{{ \App\Models\Equipment::Statuses[$event->status_before] }} → {{ \App\Models\Equipment::Statuses[$event->status_after] }}</p></div></td><td data-label="Reason / outcome"><div class="cell-content">{{ $event->reason }}</div></td></tr>
+            @endforeach
+        </tbody></table>
+    </x-table-panel>
+    <h2 class="mt-4 mb-3 text-sm font-semibold">Assignment history <span class="font-normal text-slate-500">· Malaysian time</span></h2>
     <x-table-panel :records="$history" label="Assignment history" empty-title="No assignments yet" empty-description="">
         <table class="data-table" aria-label="Assignment history">
             <thead><tr><th scope="col">Recipient</th><th scope="col">Assigned</th><th scope="col">Returned</th></tr></thead>

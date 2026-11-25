@@ -66,7 +66,7 @@ test('assignment rejects missing and oversized recipient details', function () {
 
 test('unavailable equipment and invalid parents cannot be assigned', function (string $state) {
     if (in_array($state, ['maintenance', 'retired'])) {
-        $this->unit->update(['status' => $state]);
+        $this->unit = Equipment::factory()->create(['status' => $state]);
     } elseif ($state === 'archived') {
         $this->unit->delete();
     } elseif ($state === 'inactive item') {

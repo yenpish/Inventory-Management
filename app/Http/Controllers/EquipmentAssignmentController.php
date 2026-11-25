@@ -4,11 +4,12 @@ namespace App\Http\Controllers;
 
 use App\EquipmentAssignmentManager;
 use App\Http\Requests\AssignEquipmentRequest;
+use App\Http\Requests\ReturnEquipmentRequest;
 use App\Models\Equipment;
 use App\Models\EquipmentAssignment;
 use Illuminate\Contracts\View\View;
 use Illuminate\Http\RedirectResponse;
-use Illuminate\Http\Request;
+use Illuminate\Support\Str;
 
 class EquipmentAssignmentController extends Controller
 {
@@ -16,20 +17,20 @@ class EquipmentAssignmentController extends Controller
     {
         $equipment->load(['item', 'location', 'currentAssignment']);
 
-        return view('equipment.show', ['unit' => $equipment, 'history' => $equipment->assignments()->with(['assignedBy', 'returnedBy'])->latest('id')->paginate(15)]);
+        return view('equipment.show', ['unit' => $equipment, 'history' => $equipment->assignments()->with(['assignedBy', 'returnedBy'])->latest('id')->paginate(15), 'submissionKey' => (string) Str::uuid()]);
     }
 
     public function store(AssignEquipmentRequest $request, Equipment $equipment, EquipmentAssignmentManager $manager): RedirectResponse
     {
-        $manager->assign($equipment, $request->validated('recipient_name'), $request->validated('recipient_department'), $request->user());
+        $assignment = $manager->assign($equipment, $request->validated('recipient_name'), $request->validated('recipient_department'), $request->user(), $request->validated('submission_key'));
 
-        return to_route('equipment.show', $equipment)->with('status', $equipment->asset_tag.' assigned.');
+        return to_route('equipment.show', $equipment)->with('status', $assignment->submissionReplayed ? 'Already recorded. No equipment changed.' : $equipment->asset_tag.' assigned.');
     }
 
-    public function update(Request $request, Equipment $equipment, EquipmentAssignment $assignment, EquipmentAssignmentManager $manager): RedirectResponse
+    public function update(ReturnEquipmentRequest $request, Equipment $equipment, EquipmentAssignment $assignment, EquipmentAssignmentManager $manager): RedirectResponse
     {
-        $manager->returnEquipment($equipment, $assignment, $request->user());
+        $result = $manager->returnEquipment($equipment, $assignment, $request->user(), $request->validated('submission_key'));
 
-        return to_route('equipment.show', $equipment)->with('status', $equipment->asset_tag.' returned.');
+        return to_route('equipment.show', $equipment)->with('status', $result->submissionReplayed ? 'Already recorded. No equipment changed.' : $equipment->asset_tag.' returned.');
     }
 }

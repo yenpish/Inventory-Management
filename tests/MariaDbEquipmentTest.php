@@ -6,6 +6,7 @@ use App\Models\Item;
 use App\Models\Location;
 use App\Models\User;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Tests\TestCase;
 
 uses(TestCase::class);
@@ -22,7 +23,7 @@ test('authenticated MariaDB equipment registration assignment and return leave n
     config(['database.default' => 'mysql', 'database.connections' => ['mysql' => $source], 'session.driver' => 'array', 'cache.default' => 'array']);
     expect(DB::selectOne('SELECT DATABASE() AS name')->name)->toBe('inventory_management');
     expect(DB::selectOne('SELECT @@session.time_zone AS timezone')->timezone)->toBe('+00:00');
-    $tables = ['users', 'item_categories', 'items', 'locations', 'equipment', 'equipment_assignments', 'stock_balances', 'stock_movements'];
+    $tables = ['users', 'item_categories', 'items', 'locations', 'equipment', 'equipment_assignments', 'equipment_submissions', 'stock_balances', 'stock_movements'];
     $snapshot = fn (): array => collect($tables)->mapWithKeys(fn (string $table): array => [$table => hash('sha256', serialize(DB::table($table)->orderBy('id')->get()->all()))])->all();
     $before = $snapshot();
     DB::beginTransaction();
@@ -38,15 +39,15 @@ test('authenticated MariaDB equipment registration assignment and return leave n
         $unit = Equipment::where('asset_tag', $tag)->sole();
         $this->post(route('equipment.store'), $data)->assertSessionHasErrors('asset_tag');
         $this->get(route('equipment.index', ['q' => $tag, 'status' => 'available', 'item' => $item->id, 'location' => $location->id]))->assertOk()->assertSee($tag);
-        $this->post(route('equipment.assign', $unit), ['recipient_name' => 'Fictional Demo Recipient'])->assertSessionHasNoErrors();
+        $this->post(route('equipment.assign', $unit), ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Fictional Demo Recipient'])->assertSessionHasNoErrors();
         $record = EquipmentAssignment::where('equipment_id', $unit->id)->sole();
-        $this->post(route('equipment.assign', $unit), ['recipient_name' => 'Fictional Other Recipient'])->assertSessionHasErrors('equipment');
+        $this->post(route('equipment.assign', $unit), ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Fictional Other Recipient'])->assertSessionHasErrors('equipment');
         $this->get(route('equipment.show', $unit))->assertOk()->assertSee('Fictional Demo Recipient');
-        $this->post(route('equipment.return', [$unit, $record]))->assertSessionHasNoErrors();
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
         expect($unit->fresh()->status)->toBe('available')->and($record->fresh()->returned_by)->toBe($admin->id);
         $viewer = User::factory()->create();
         $this->actingAs($viewer)->get(route('equipment.show', $unit))->assertOk()->assertDontSee('Assign equipment');
-        $this->post(route('equipment.assign', $unit), ['recipient_name' => 'Fictional Viewer'])->assertForbidden();
+        $this->post(route('equipment.assign', $unit), ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Fictional Viewer'])->assertForbidden();
     } finally {
         DB::rollBack();
         expect($snapshot())->toBe($before);

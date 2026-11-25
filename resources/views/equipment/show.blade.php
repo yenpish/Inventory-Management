@@ -10,6 +10,7 @@
         @if($unit->status === 'available' && $unit->item->is_active && !$unit->item->trashed() && $unit->location->is_active && !$unit->location->trashed())
             <form action="{{ route('equipment.assign', $unit) }}" method="POST" class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
                 @csrf
+                <input type="hidden" name="submission_key" value="{{ $submissionKey }}">
                 <h2 class="mb-3 text-sm font-semibold">Assign equipment</h2>
                 <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
                     <x-record-input name="recipient_name" label="Recipient" placeholder="e.g. Demo Recipient" required />
@@ -20,6 +21,7 @@
         @elseif($unit->currentAssignment)
             <form action="{{ route('equipment.return', [$unit, $unit->currentAssignment]) }}" method="POST" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
                 @csrf
+                <input type="hidden" name="submission_key" value="{{ $submissionKey }}">
                 <p class="min-w-0 wrap-anywhere text-sm">Assigned to <strong>{{ $unit->currentAssignment->recipient_name }}</strong></p>
                 <button class="button-primary">Return equipment</button>
             </form>

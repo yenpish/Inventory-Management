@@ -4,16 +4,19 @@ namespace App;
 
 use App\Models\Equipment;
 use App\Models\EquipmentAssignment;
+use App\Models\EquipmentSubmission;
 use App\Models\User;
+use Closure;
+use Illuminate\Database\UniqueConstraintViolationException;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Illuminate\Validation\ValidationException;
 
 class EquipmentAssignmentManager
 {
-    public function assign(Equipment $equipment, string $recipientName, ?string $department, User $actor): EquipmentAssignment
+    public function assign(Equipment $equipment, string $recipientName, ?string $department, User $actor, ?string $submissionKey = null): EquipmentAssignment
     {
-        return DB::transaction(function () use ($equipment, $recipientName, $department, $actor): EquipmentAssignment {
-            $unit = Equipment::withTrashed()->whereKey($equipment->id)->lockForUpdate()->firstOrFail();
+        return $this->record($equipment, $actor, 'assign', $submissionKey, ['recipient_name' => $recipientName, 'recipient_department' => $department], function (Equipment $unit) use ($recipientName, $department, $actor): EquipmentAssignment {
             $item = $unit->item()->lockForUpdate()->first();
             $location = $unit->location()->lockForUpdate()->first();
             if ($unit->trashed() || $unit->status !== 'available' || $unit->currentAssignment()->exists()) {
@@ -34,13 +37,12 @@ class EquipmentAssignmentManager
             $unit->save();
 
             return $assignment;
-        }, attempts: 3);
+        });
     }
 
-    public function returnEquipment(Equipment $equipment, EquipmentAssignment $assignment, User $actor): EquipmentAssignment
+    public function returnEquipment(Equipment $equipment, EquipmentAssignment $assignment, User $actor, ?string $submissionKey = null): EquipmentAssignment
     {
-        return DB::transaction(function () use ($equipment, $assignment, $actor): EquipmentAssignment {
-            $unit = Equipment::withTrashed()->whereKey($equipment->id)->lockForUpdate()->firstOrFail();
+        return $this->record($equipment, $actor, 'return', $submissionKey, ['id' => $assignment->id], function (Equipment $unit) use ($assignment, $actor): EquipmentAssignment {
             $record = $unit->assignments()->whereKey($assignment->id)->lockForUpdate()->first();
             if ($record === null || $record->returned_at !== null || $unit->status !== 'assigned' || $record->active_equipment_id !== $unit->id) {
                 throw ValidationException::withMessages(['equipment' => 'This assignment is no longer active.']);
@@ -53,6 +55,62 @@ class EquipmentAssignmentManager
             $unit->save();
 
             return $record;
-        }, attempts: 3);
+        });
+    }
+
+    /**
+     * @param  array<string, int|string|null>  $details
+     * @param  Closure(Equipment): EquipmentAssignment  $operation
+     */
+    private function record(Equipment $equipment, User $actor, string $action, ?string $key, array $details, Closure $operation): EquipmentAssignment
+    {
+        if ($key !== null && ! Str::isUuid($key)) {
+            throw ValidationException::withMessages(['submission_key' => 'Invalid submission. Open the equipment page again.']);
+        }
+        $key = $key === null ? null : strtolower($key);
+        try {
+            return DB::transaction(function () use ($equipment, $actor, $action, $key, $details, $operation): EquipmentAssignment {
+                $unit = Equipment::withTrashed()->whereKey($equipment->id)->lockForUpdate()->firstOrFail();
+                if ($key !== null && ($previous = $this->previousSubmission($key, $unit, $actor, $action, $details)) !== null) {
+                    return $previous;
+                }
+                $assignment = $operation($unit);
+                if ($key !== null) {
+                    $submission = new EquipmentSubmission;
+                    $submission->submission_key = $key;
+                    $submission->action = $action;
+                    $submission->assignment_id = $assignment->id;
+                    $submission->user_id = $actor->id;
+                    $submission->save();
+                }
+
+                return $assignment;
+            }, attempts: 3);
+        } catch (UniqueConstraintViolationException $exception) {
+            if ($key !== null && ($previous = $this->previousSubmission($key, $equipment, $actor, $action, $details)) !== null) {
+                return $previous;
+            }
+            throw $exception;
+        }
+    }
+
+    /** @param array<string, int|string|null> $details */
+    private function previousSubmission(string $key, Equipment $equipment, User $actor, string $action, array $details): ?EquipmentAssignment
+    {
+        $submission = EquipmentSubmission::with('assignment')->where('submission_key', $key)->first();
+        if ($submission === null) {
+            return null;
+        }
+        $assignment = $submission->assignment;
+        $matches = $submission->action === $action && $submission->user_id === $actor->id && $assignment->equipment_id === $equipment->id;
+        foreach ($details as $field => $value) {
+            $matches = $matches && $assignment->getAttribute($field) === $value;
+        }
+        if (! $matches) {
+            throw ValidationException::withMessages(['submission_key' => 'This submission was already used for different details. Open the equipment page again.']);
+        }
+        $assignment->submissionReplayed = true;
+
+        return $assignment;
     }
 }

@@ -47,11 +47,11 @@ test('disposable MariaDB preserves HTTP workflows and serialises competing equip
         $this->post(route('equipment.store'), $registration)->assertSessionHasErrors('asset_tag');
         $unit = Equipment::sole();
         $pages['available'] = $this->get(route('equipment.show', $unit))->assertOk()->getContent();
-        $this->post(route('equipment.assign', $unit), ['recipient_name' => 'Fictional HTTP recipient'])->assertSessionHasNoErrors();
+        $this->post(route('equipment.assign', $unit), ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Fictional HTTP recipient'])->assertSessionHasNoErrors();
         $record = EquipmentAssignment::sole();
         $pages['assigned'] = $this->get(route('equipment.show', $unit))->assertOk()->assertSee('Fictional HTTP recipient')->assertDontSee('@endcan')->getContent();
-        $this->post(route('equipment.return', [$unit, $record]))->assertSessionHasNoErrors();
-        $this->post(route('equipment.return', [$unit, $record]))->assertSessionHasErrors('equipment');
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasErrors('equipment');
         expect($unit->fresh()->status)->toBe('available')->and($record->fresh()->returned_by)->toBe($actor->id);
         $pages['returned'] = $this->get(route('equipment.show', $unit))->assertOk()->getContent();
         $stock = Item::factory()->create(['tracking_type' => 'stock']);
@@ -69,15 +69,15 @@ test('disposable MariaDB preserves HTTP workflows and serialises competing equip
         }
         $viewer = User::factory()->create();
         $pages['viewer'] = $this->actingAs($viewer)->get(route('equipment.show', $unit))->assertOk()->assertDontSee('Assign equipment')->getContent();
-        $this->post(route('equipment.assign', $unit), ['recipient_name' => 'Fictional viewer'])->assertForbidden();
+        $this->post(route('equipment.assign', $unit), ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Fictional viewer'])->assertForbidden();
         $this->post(route('stock.store', 'receive'), $payload)->assertForbidden();
 
         $manager = app(EquipmentAssignmentManager::class);
         $parentId = (int) DB::selectOne('SELECT CONNECTION_ID() AS id')->id;
-        $contend = function (string $operation, callable $parentAction, int $expectedExit, bool $commit = true, ?EquipmentAssignment $assignment = null) use ($database, $unit, $actor, $parentId, $admin, &$workers): string {
+        $contend = function (string $operation, callable $parentAction, int $expectedExit, bool $commit = true, ?EquipmentAssignment $assignment = null, ?string $token = null, ?Equipment $target = null) use ($database, $unit, $actor, $parentId, $admin, &$workers): string {
             DB::beginTransaction();
             $parentAction();
-            $worker = new Process([PHP_BINARY, base_path('tests/MariaDbEquipmentWorker.php'), $database, (string) $unit->id, (string) $actor->id, $operation, (string) $assignment?->id], base_path(), timeout: 20);
+            $worker = new Process([PHP_BINARY, base_path('tests/MariaDbEquipmentWorker.php'), $database, (string) ($target ?? $unit)->id, (string) $actor->id, $operation, (string) $assignment?->id, $token ?? ''], base_path(), timeout: 20);
             $workers[] = $worker;
             $worker->start();
             $output = '';
@@ -123,6 +123,20 @@ test('disposable MariaDB preserves HTTP workflows and serialises competing equip
         expect(EquipmentAssignment::count())->toBe($before + 1);
         expect($unit->fresh()->status)->toBe('assigned')->and($unit->currentAssignment()->sole()->recipient_name)->toBe('Fictional competing recipient');
         expect(EquipmentAssignment::where('recipient_name', 'Fictional rolled-back recipient')->exists())->toBeFalse();
+        $manager->returnEquipment($unit, $unit->currentAssignment()->sole(), $actor);
+        $token = (string) Str::uuid();
+        $output = $contend('assign', fn () => $manager->assign($unit, 'Fictional competing recipient', null, $actor, $token), 0, token: $token);
+        expect($output)->toContain('"replayed":true');
+        $active = $unit->currentAssignment()->sole();
+        $returnToken = (string) Str::uuid();
+        $output = $contend('return', fn () => $manager->returnEquipment($unit, $active, $actor, $returnToken), 0, assignment: $active, token: $returnToken);
+        expect($output)->toContain('"replayed":true');
+        expect($unit->fresh()->status)->toBe('available');
+        $other = Equipment::factory()->create();
+        $collisionToken = (string) Str::uuid();
+        $output = $contend('assign', fn () => $manager->assign($unit, 'Fictional token winner', null, $actor, $collisionToken), 2, token: $collisionToken, target: $other);
+        expect($output)->toContain('submission_key');
+        expect($other->fresh()->status)->toBe('available')->and($other->assignments()->count())->toBe(0);
         expect(StockBalance::sole()->quantity)->toBe('8.2500')->and(StockMovement::count())->toBe(2);
         if (getenv('INVENTORY_REVIEW_RENDER') === '1') {
             $manager->returnEquipment($unit, $unit->currentAssignment()->sole(), $actor);

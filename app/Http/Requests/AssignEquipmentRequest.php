@@ -13,6 +13,6 @@ class AssignEquipmentRequest extends FormRequest
 
     public function rules(): array
     {
-        return ['recipient_name' => ['required', 'string', 'max:255'], 'recipient_department' => ['nullable', 'string', 'max:255']];
+        return ['recipient_name' => ['required', 'string', 'max:255'], 'recipient_department' => ['nullable', 'string', 'max:255'], 'submission_key' => ['required', 'uuid']];
     }
 }

@@ -8,6 +8,8 @@ use LogicException;
 
 class EquipmentAssignment extends Model
 {
+    public bool $submissionReplayed = false;
+
     protected static function booted(): void
     {
         static::updating(function (EquipmentAssignment $assignment): void {

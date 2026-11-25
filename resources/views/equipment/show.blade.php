@@ -1,8 +1,8 @@
 <x-app-layout :title="$unit->asset_tag">
     <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
         <a href="{{ route('equipment.index') }}" class="button-secondary">Equipment</a>
-        <span>{{ $unit->item->name }} · {{ $unit->brand }} {{ $unit->model }}</span>
-        <span>{{ $unit->location->name }}</span>
+        <span class="min-w-0 wrap-anywhere">{{ $unit->item->name }} · {{ $unit->brand }} {{ $unit->model }}</span>
+        <span class="min-w-0 wrap-anywhere">{{ $unit->location->name }}</span>
         <x-badge>{{ \App\Models\Equipment::Statuses[$unit->status] ?? $unit->status }}</x-badge>
     </div>
     <x-form-errors />
@@ -20,7 +20,7 @@
         @elseif($unit->currentAssignment)
             <form action="{{ route('equipment.return', [$unit, $unit->currentAssignment]) }}" method="POST" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
                 @csrf
-                <p class="text-sm">Assigned to <strong>{{ $unit->currentAssignment->recipient_name }}</strong></p>
+                <p class="min-w-0 wrap-anywhere text-sm">Assigned to <strong>{{ $unit->currentAssignment->recipient_name }}</strong></p>
                 <button class="button-primary">Return equipment</button>
             </form>
         @endif

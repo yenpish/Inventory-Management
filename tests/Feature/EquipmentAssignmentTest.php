@@ -168,3 +168,21 @@ test('viewer history is paginated and recipient text is escaped', function () {
     $this->get(route('equipment.show', $this->unit))->assertOk()->assertDontSee('<script>demo()</script>', false)->assertSee('&lt;script&gt;demo()&lt;/script&gt;', false)->assertViewHas('history', fn ($history): bool => $history->total() === 17 && $history->count() === 15);
     $this->get(route('equipment.show', [$this->unit, 'page' => 2]))->assertOk()->assertSee('Demo Recipient 1');
 });
+
+test('long equipment details and recipients retain readable content and bounded layout', function () {
+    $this->unit->update(['asset_tag' => str_repeat('A', 255), 'brand' => str_repeat('B', 255), 'model' => str_repeat('M', 255)]);
+    $this->actingAs($this->admin);
+    app(EquipmentAssignmentManager::class)->assign($this->unit, str_repeat('R', 255), null, $this->admin);
+    $page = $this->get(route('equipment.show', $this->unit))->assertOk();
+    $document = new DOMDocument;
+    @$document->loadHTML($page->getContent());
+    $xpath = new DOMXPath($document);
+    $heading = $xpath->query('//h1')->item(0);
+    expect($heading->textContent)->toBe(str_repeat('A', 255));
+    expect($heading->getAttribute('title'))->toBe(str_repeat('A', 255));
+    expect($heading->getAttribute('class'))->toContain('truncate');
+    foreach ([str_repeat('B', 255), str_repeat('M', 255), str_repeat('R', 255)] as $detail) {
+        $node = $xpath->query('//*[contains(@class, "wrap-anywhere") and contains(., "'.$detail.'")]')->item(0);
+        expect($node)->not->toBeNull();
+    }
+});

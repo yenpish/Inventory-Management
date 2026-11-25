@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\SessionController;
@@ -27,6 +28,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
     Route::get('/equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');
     Route::post('/equipment', [EquipmentController::class, 'store'])->name('equipment.store');
+    Route::post('/equipment/{equipment}/assignments', [EquipmentAssignmentController::class, 'store'])->name('equipment.assign');
+    Route::post('/equipment/{equipment}/assignments/{assignment}/return', [EquipmentAssignmentController::class, 'update'])->name('equipment.return');
     Route::prefix('{kind}')->where(['kind' => 'categories|locations|items'])->group(function (): void {
         Route::get('/create', [CatalogController::class, 'create'])->name('catalog.create');
         Route::post('/', [CatalogController::class, 'store'])->name('catalog.store');
@@ -36,3 +39,6 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::get('/stock/{operation}', [StockController::class, 'create'])->where('operation', 'receive|issue')->name('stock.create');
     Route::post('/stock/{operation}', [StockController::class, 'store'])->where('operation', 'receive|issue')->name('stock.store');
 });
+
+Route::get('/equipment/{equipment}', [EquipmentAssignmentController::class, 'show'])
+    ->whereNumber('equipment')->middleware(['auth', 'cache.headers:no_store;private'])->name('equipment.show');

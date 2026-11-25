@@ -30,7 +30,7 @@ class StoreEquipmentRequest extends FormRequest
             'brand' => ['required', 'string', 'max:255'],
             'model' => ['required', 'string', 'max:255'],
             'location_id' => ['required', 'integer', Rule::exists('locations', 'id')->where('is_active', true)->whereNull('deleted_at')],
-            'status' => ['required', Rule::in(array_keys(Equipment::Statuses))],
+            'status' => ['required', Rule::in(array_keys(Equipment::RegistrationStatuses))],
         ];
     }
 

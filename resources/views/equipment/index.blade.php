@@ -23,7 +23,7 @@
                     <tr>
                         <td data-label="Asset tag / serial">
                             <div class="cell-content">
-                                <p class="font-mono text-sm font-medium text-slate-800">{{ $unit->asset_tag }}</p>
+                                <a href="{{ route('equipment.show', $unit) }}" class="font-mono text-sm font-medium text-indigo-700 underline">{{ $unit->asset_tag }}</a>
                                 @if($unit->serial_number)
                                     <p class="mt-1 text-xs text-slate-500">Serial: {{ $unit->serial_number }}</p>
                                 @endif

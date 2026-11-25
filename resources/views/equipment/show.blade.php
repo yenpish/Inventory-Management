@@ -1,0 +1,49 @@
+<x-app-layout :title="$unit->asset_tag">
+    <div class="mb-4 flex flex-wrap items-center gap-3 text-sm">
+        <a href="{{ route('equipment.index') }}" class="button-secondary">Equipment</a>
+        <span>{{ $unit->item->name }} · {{ $unit->brand }} {{ $unit->model }}</span>
+        <span>{{ $unit->location->name }}</span>
+        <x-badge>{{ \App\Models\Equipment::Statuses[$unit->status] ?? $unit->status }}</x-badge>
+    </div>
+    <x-form-errors />
+    @can('manage-inventory')
+        @if($unit->status === 'available' && $unit->item->is_active && !$unit->item->trashed() && $unit->location->is_active && !$unit->location->trashed())
+            <form action="{{ route('equipment.assign', $unit) }}" method="POST" class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
+                @csrf
+                <h2 class="mb-3 text-sm font-semibold">Assign equipment</h2>
+                <div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]">
+                    <x-record-input name="recipient_name" label="Recipient" placeholder="e.g. Demo Recipient" required />
+                    <x-record-input name="recipient_department" label="Department" placeholder="Optional" />
+                    <button class="button-primary">Assign</button>
+                </div>
+            </form>
+        @elseif($unit->currentAssignment)
+            <form action="{{ route('equipment.return', [$unit, $unit->currentAssignment]) }}" method="POST" class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+                @csrf
+                <p class="text-sm">Assigned to <strong>{{ $unit->currentAssignment->recipient_name }}</strong></p>
+                <button class="button-primary">Return equipment</button>
+            </form>
+        @endif
+    @endcan
+    <h2 class="mb-3 text-sm font-semibold">Assignment history <span class="font-normal text-slate-500">· Malaysian time</span></h2>
+    <x-table-panel :records="$history" label="Assignment history" empty-title="No assignments yet" empty-description="">
+        <table class="data-table" aria-label="Assignment history">
+            <thead><tr><th scope="col">Recipient</th><th scope="col">Assigned</th><th scope="col">Returned</th></tr></thead>
+            <tbody>
+                @foreach($history as $record)
+                    <tr>
+                        <td data-label="Recipient"><div class="cell-content"><p class="font-medium">{{ $record->recipient_name }}</p><p class="text-xs text-slate-500">{{ $record->recipient_department }}</p></div></td>
+                        <td data-label="Assigned"><div class="cell-content"><p>{{ $record->assigned_at->timezone('Asia/Kuala_Lumpur')->format('d M Y, H:i') }}</p><p class="text-xs text-slate-500">{{ $record->assignedBy->name }}</p></div></td>
+                        <td data-label="Returned"><div class="cell-content">
+                            @if($record->returned_at)
+                                <p>{{ $record->returned_at->timezone('Asia/Kuala_Lumpur')->format('d M Y, H:i') }}</p><p class="text-xs text-slate-500">{{ $record->returnedBy->name }}</p>
+                            @else
+                                <x-badge>Not returned</x-badge>
+                            @endif
+                        </div></td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    </x-table-panel>
+</x-app-layout>

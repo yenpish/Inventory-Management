@@ -49,7 +49,7 @@ class EquipmentController extends Controller
         return view('equipment.create', [
             'items' => Item::where('tracking_type', 'asset')->where('is_active', true)->orderBy('name')->get(),
             'locations' => Location::where('is_active', true)->orderBy('name')->get(),
-            'statusOptions' => Equipment::Statuses,
+            'statusOptions' => Equipment::RegistrationStatuses,
         ]);
     }
 

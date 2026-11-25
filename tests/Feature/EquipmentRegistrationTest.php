@@ -210,7 +210,7 @@ test('equipment search finds tags serials brands models and related item codes',
 test('equipment filters reject invalid values and search remains parameter bound', function () {
     $this->actingAs(User::factory()->create());
     Equipment::factory()->create();
-    $this->get(route('equipment.index', ['status' => 'assigned', 'item' => 9999, 'location' => 9999, 'page' => 0]))->assertSessionHasErrors(['status', 'item', 'location', 'page']);
+    $this->get(route('equipment.index', ['status' => 'unknown', 'item' => 9999, 'location' => 9999, 'page' => 0]))->assertSessionHasErrors(['status', 'item', 'location', 'page']);
     $this->get(route('equipment.index', ['q' => "%' OR 1=1 --"]))->assertOk()->assertViewHas('equipment', fn ($rows): bool => $rows->total() === 0);
 });
 
@@ -240,8 +240,8 @@ test('equipment navigation and rendered pages are clean and maintain section con
             expect($link->getAttribute('href'))->toBe(route('equipment.index'));
         }
     }
-    $this->put('/equipment/1', [])->assertNotFound();
-    $this->delete('/equipment/1')->assertNotFound();
+    $this->put('/equipment/1', [])->assertStatus(405);
+    $this->delete('/equipment/1')->assertStatus(405);
 });
 
 test('equipment registration uses normal CSRF protection', function () {

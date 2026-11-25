@@ -98,3 +98,8 @@ test('viewers can read counts but cannot preview or confirm them and required in
     $this->post(route('counts.store'), [])->assertForbidden();
     $this->actingAs($this->admin)->post(route('counts.store'), [])->assertSessionHasErrors(['item_id', 'location_id', 'counted_quantity', 'expected_quantity', 'reason', 'submission_key']);
 });
+
+test('count forms reuse a saved minimum without asking staff to enter it again', function () {
+    app(StockManager::class)->count($this->item, $this->location, '2', '0', '3.5', 'Opening count', $this->admin, (string) Str::uuid());
+    $this->actingAs($this->admin)->get(route('counts.create', ['item' => $this->item->id, 'location' => $this->location->id]))->assertOk()->assertSee('value="3.5"', false)->assertViewHas('minimums', fn ($minimums): bool => $minimums[$this->item->id.':'.$this->location->id] === '3.5');
+});

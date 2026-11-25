@@ -127,3 +127,21 @@ test('assignment and lifecycle submission keys share one namespace and history i
     $event->reason = 'Changed';
     expect(fn () => $event->save())->toThrow(LogicException::class);
 });
+
+test('a spare replaces a broken branch unit while both equipment identities and histories remain distinct', function () {
+    $spare = Equipment::factory()->create();
+    $assignments = app(EquipmentAssignmentManager::class);
+    $lifecycle = app(EquipmentLifecycleManager::class);
+    $repairLocation = Location::factory()->create(['name' => 'Fictional repair workshop']);
+    $lifecycle->record($this->unit, 'transfer', $this->destination, 'Branch deployment', $this->actor, (string) Str::uuid());
+    $broken = $assignments->assign($this->unit, 'Fictional branch employee', null, $this->actor);
+    $assignments->returnEquipment($this->unit, $broken, $this->actor);
+    $lifecycle->record($this->unit, 'repair', $repairLocation, 'Keyboard failure', $this->actor, (string) Str::uuid());
+    $lifecycle->record($spare, 'transfer', $this->destination, 'Replacement spare', $this->actor, (string) Str::uuid());
+    $replacement = $assignments->assign($spare, 'Fictional branch employee', null, $this->actor);
+    expect($this->unit->fresh()->status)->toBe('maintenance')->and($this->unit->currentAssignment()->exists())->toBeFalse();
+    expect($spare->fresh()->status)->toBe('assigned')->and($replacement->equipment_id)->toBe($spare->id);
+    expect($broken->fresh()->returned_at)->not->toBeNull();
+    $this->get(route('equipment.show', $this->unit))->assertOk()->assertSee('Keyboard failure');
+    $this->get(route('equipment.show', $spare))->assertOk()->assertSee('Replacement spare')->assertSee('Fictional branch employee');
+});

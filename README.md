@@ -50,6 +50,32 @@ The account command prompts privately for your own credentials. There are no def
 
 The normal tests run migrations against SQLite memory, including the administrator and submission-key migrations. This verifies a clean SQLite install; MariaDB schema conversion and locking have the separate opt-in checks documented below. The UTC correction migration is forward-only, so do not expect a full migration rollback to succeed.
 
+## Supervisor workflows: counts, distribution and equipment lifecycle
+
+After checking your own server and database, inspect `php artisan migrate:status` and run normal migrations. Five additive changes create stock counts, per-position minimums, equipment events, event-linked equipment submissions and linked stock transfers. The equipment submission extension is forward-only to preserve new history; do not use reset/fresh/rollback as an upgrade shortcut. No demo data is seeded.
+
+- **Stock count:** Current Stock → Stock count → Review count → Confirm. Records the recorded/observed quantities, correction, reason, actor and UTC confirmation date. Non-zero differences reuse StockManager adjustments; a matching count records an observation without a zero movement. A stale confirmation is rejected if recorded stock changed.
+- **Minimums:** Optional for each item/location, maintained during a count and reused on later forms. Blank deliberately removes the minimum. Current Stock offers a Below minimum filter based on recorded quantities; counts are point-in-time observations, not automatic consumption tracking.
+- **Stock transfer:** Current Stock → Transfer. One transaction links the source issue and destination receipt under a shared transfer ID shown in Stock History. Both sides roll back if either fails.
+- **Equipment transfer:** Open an asset tag → Transfer. Physical location changes; recipient/custody stays unchanged.
+- **Repair:** Return an assigned unit first, then Send for repair with a problem and optional destination. Complete repair records an outcome and optional storage destination, making the unit available again.
+- **Retirement/disposal:** Available or maintenance units can be retired with a reason. Record disposal is a separate action for retired equipment; neither deletes identity or history.
+- **Replacement:** Return/send the broken unit for repair, transfer a distinct available spare to the branch and assign the spare. Both units keep independent histories; no replacement wizard or order subsystem is implied.
+
+All new writes are administrator-only and use persistent submission tokens. Equipment actions share the existing token ledger. Normal Eloquent edits cannot silently change equipment location or lifecycle status. Direct SQL/bulk updates remain outside model protections.
+
+Run the new disposable MariaDB workflow/concurrency verification only on a server where creating a random test database is allowed:
+
+```powershell
+$env:INVENTORY_WORKFLOW_MARIADB = '1'
+php artisan test --compact tests/InventoryWorkflowMariaDbTest.php
+Remove-Item Env:INVENTORY_WORKFLOW_MARIADB
+```
+
+This creates and drops only its own `inventory_workflow_verify_<24 hex characters>` database, verifies the selected name, uses separate worker connections and observes real InnoDB lock waits. It checks HTTP workflows and competing counts/transfers/repair/assignment operations. If forcibly interrupted, it may leave its disposable database for manual cleanup; never substitute a working database. The normal suite remains isolated on SQLite memory.
+
+Study material: [study guide](docs/INVENTORY_STUDY_GUIDE.md) and [code map](docs/INVENTORY_CODE_MAP.md). Neither includes credentials or company data.
+
 ## M3 equipment registration
 
 Equipment represents individual physical units of existing Items with `tracking_type=asset`. Administrators can register equipment from **Equipment → Register equipment**; viewers can search and browse it. Required fields are asset item, unique asset tag, brand, model, location and initial status. Serial number is optional and is not globally unique. Tags are trimmed and saved in capitals. Statuses are Available, Maintenance and Retired.
@@ -58,7 +84,7 @@ For an existing installation, verify the server/database using the setup checks 
 
 Registration accepts only active, unarchived asset items and locations. It locks the item and location in a transaction and rechecks eligibility before insertion. A database unique index is the final duplicate-tag safeguard, including repeated submissions. Foreign keys restrict permanent parent deletion; relationships retain archived item/location references. Item type changes are blocked by the Item model while any equipment, including soft-deleted equipment, depends on it. The web registration and item-edit paths both lock the item first, serialising registration against type changes.
 
-Search covers tag, serial number, brand, model and item name/code. Filters cover asset item, location and status, with 20-row pagination. Registration does not create stock balances or stock movements. There are no equipment edit/delete or transfer screens. Direct SQL/bulk updates bypass model guards. SQLite tests cover registration races deterministically, but do not verify MariaDB row-lock behaviour under actual concurrent connections.
+Search covers tag, serial number, brand, model and item name/code. Filters cover asset item, location and status, with 20-row pagination. Registration does not create stock balances or stock movements. Open an asset tag for transfers, repair, retirement, assignments and history. There are no equipment edit/delete screens. Direct SQL/bulk updates bypass model guards.
 
 ### Equipment assignments and returns
 
@@ -66,7 +92,7 @@ After verifying your database, run normal migrations to add `equipment_assignmen
 
 Normal migrations also add `equipment_submissions`, a permanent ledger of completed form tokens. Assignment and return forms each require a UUID submission key. Matching retries return the original result without changing equipment or history, even after later assignment/return cycles. Reuse with a different action, equipment, recipient details, recording user or return assignment is rejected. The ledger and equipment changes commit together; a failed operation does not consume its token. Each newly rendered form gets a fresh key; keep the original key when retrying the same request. Forms opened before this update must be reloaded. Internal service calls may omit a key for compatibility, as with StockManager; such calls are not idempotent. Direct SQL/bulk updates bypass model protections, and deliberately submitting a new key represents a new action.
 
-Each operation locks the equipment row inside a database transaction. A unique nullable `active_equipment_id` reserves each unit while assigned; the permanent `equipment_id` retains history after return. Return requests identify the specific assignment, so repeated or stale returns cannot close a later assignment. History cannot be deleted or rewritten through model operations; only the first return can complete it. Direct SQL/bulk updates bypass these model protections. There are no transfers, recipient accounts or assignment editing/deletion.
+Each operation locks the equipment row inside a database transaction. A unique nullable `active_equipment_id` reserves each unit while assigned; the permanent `equipment_id` retains history after return. Return requests identify the specific assignment, so repeated or stale returns cannot close a later assignment. History cannot be deleted or rewritten through model operations; only the first return can complete it. Direct SQL/bulk updates bypass these model protections. There are no recipient accounts or assignment editing/deletion.
 
 For an isolated MariaDB workflow/concurrency check, set `M3_MARIADB_CONCURRENCY=1` and run `php artisan test --compact tests/MariaDbEquipmentConcurrencyTest.php`. It creates its own `m3_equipment_verify_<24 hex characters>` database, runs normal migrations and fictional HTTP workflows, then tests competing assignments and returns in separate PHP processes. It observes InnoDB lock waits and checks both commit and rollback outcomes. Cleanup drops only the database created by that run; workers reject other database names. Server privileges must permit disposable database creation and lock-wait inspection. A forcibly interrupted run may leave its disposable database for manual cleanup. These scenarios passed on MariaDB 10.4.32; sustained load and other server versions remain untested.
 

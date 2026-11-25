@@ -1,6 +1,6 @@
 <x-app-layout title="Stock count">
     <div class="mx-auto w-full max-w-3xl">
-        <form method="POST" action="{{ $preview ? route('counts.store') : route('counts.preview') }}" @unless($preview) data-stock-form data-stock-label="Recorded" data-availability="{{ json_encode($availability) }}" @endunless class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
+        <form method="POST" action="{{ $preview ? route('counts.store') : route('counts.preview') }}" @unless($preview) data-stock-form data-stock-label="Recorded" data-availability="{{ json_encode($availability) }}" data-minimums="{{ json_encode($minimums) }}" @endunless class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             @csrf
             <x-form-errors />
             <p class="text-xs text-slate-500">A point-in-time physical count. Consumption is not tracked automatically.</p>
@@ -29,7 +29,7 @@
                     <div><label for="location_id" class="block text-sm font-medium">Location <x-required-mark /></label><select class="form-control mt-1" id="location_id" name="location_id" required><option value="">Choose a location</option>@foreach($locations as $location)<option value="{{ $location->id }}" @selected((string)old('location_id', request('location')) === (string)$location->id)>{{ $location->code }} — {{ $location->name }}</option>@endforeach</select></div>
                     <output data-stock-available aria-live="polite" class="text-xs font-medium text-slate-600 sm:col-span-2" title="At page load; checked again on confirmation.">Recorded: —</output>
                     <x-record-input name="counted_quantity" label="Physically counted" inputmode="decimal" placeholder="e.g. 8.25" hint="Zero is allowed. Up to 4 decimal places." required />
-                    <x-record-input name="minimum_quantity" label="Minimum stock" inputmode="decimal" hint="For this item/location. Blank removes the minimum." />
+                    <x-record-input name="minimum_quantity" label="Minimum stock" :value="$minimums[request('item').':'.request('location')] ?? ''" data-keep-value="{{ session()->hasOldInput('minimum_quantity') ? 'true' : 'false' }}" inputmode="decimal" hint="For this item/location. Blank removes the minimum." />
                     <div class="sm:col-span-2"><x-record-input name="reason" label="Count reason" placeholder="e.g. Weekly cupboard count" required /></div>
                 </div>
                 @if($items->isEmpty() || $locations->isEmpty())<p class="text-sm text-amber-700">Add an active stock item and location first.</p><a class="text-sm text-emerald-700 underline" href="{{ route('catalog.create', ['kind' => 'items']) }}">Add item</a> <a class="text-sm text-emerald-700 underline" href="{{ route('catalog.create', ['kind' => 'locations']) }}">Add location</a>@endif

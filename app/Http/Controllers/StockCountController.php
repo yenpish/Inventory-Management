@@ -46,6 +46,8 @@ class StockCountController extends Controller
 
     private function options(): array
     {
-        return ['items' => Item::where('tracking_type', 'stock')->where('is_active', true)->orderBy('name')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'availability' => StockBalance::all(['item_id', 'location_id', 'quantity'])->mapWithKeys(fn (StockBalance $balance): array => [$balance->item_id.':'.$balance->location_id => QuantityFormatter::format($balance->quantity)])->all(), 'submissionKey' => (string) Str::uuid(), 'preview' => null];
+        $balances = StockBalance::all(['item_id', 'location_id', 'quantity', 'minimum_quantity']);
+
+        return ['items' => Item::where('tracking_type', 'stock')->where('is_active', true)->orderBy('name')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'availability' => $balances->mapWithKeys(fn (StockBalance $balance): array => [$balance->item_id.':'.$balance->location_id => QuantityFormatter::format($balance->quantity)])->all(), 'minimums' => $balances->mapWithKeys(fn (StockBalance $balance): array => [$balance->item_id.':'.$balance->location_id => $balance->minimum_quantity === null ? '' : QuantityFormatter::format($balance->minimum_quantity)])->all(), 'submissionKey' => (string) Str::uuid(), 'preview' => null];
     }
 }

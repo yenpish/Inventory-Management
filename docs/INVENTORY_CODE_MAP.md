@@ -1,0 +1,192 @@
+# Inventory code map
+
+Paths are relative to the repository root. Use PhpStorm Search Everywhere for a file/class and Find Usages for a method. This describes implemented code, not a proposed architecture. See INVENTORY_STUDY_GUIDE.md for the reasoning and demonstration sequence.
+
+## HTTP entry points
+
+All inventory reads require authentication. Write routes additionally require the manage-inventory gate. The web middleware supplies sessions/CSRF; inventory responses use private/no-store cache headers.
+
+| Route / name | Handler and exact responsibility |
+| --- | --- |
+| GET /login, login | SessionController::create: render login |
+| POST /login, login.store | SessionController::store: invoke LoginRequest authentication, regenerate session, redirect |
+| POST /logout, logout | SessionController::destroy: logout, invalidate session, regenerate CSRF token |
+| GET /dashboard | InventoryController::dashboard: actual record metrics and recent movements |
+| GET /items, /categories, /locations | InventoryController::items/categories/locations: filtered, paginated catalogue reads |
+| GET /{kind}/create; POST /{kind} | CatalogController::create/store: administrator catalogue forms and inserts; kind restricted to categories/items/locations |
+| GET /{kind}/{record}/edit; PUT /{kind}/{record} | CatalogController::edit/update: safe catalogue changes and stock/type guards |
+| GET /stock-balances, balances.index | InventoryController::balances: recorded positions, location/search/level filters |
+| GET /movements, movements.index | InventoryController::movements: history, Malaysian date filters, transfer-aware type filtering |
+| GET/POST /stock/{operation}, stock.create/store | StockController::create/store: receive/issue forms, server actor and service calls |
+| GET /stock-counts, counts.index | StockCountController::index: immutable observations with item/location scope and pagination |
+| GET /stock-counts/create, counts.create | StockCountController::create/options: eligible choices, recorded quantities, saved minimums, new token |
+| POST /stock-counts/preview, counts.preview | StockCountController::preview: exact discrepancy review without operational writes |
+| POST /stock-counts, counts.store | StockCountController::store: confirm against reviewed recorded quantity and redirect to observations |
+| GET /stock-transfers/create; POST /stock-transfers | StockTransferController::create/store: linked branch distribution form and service call |
+| GET /equipment, equipment.index | EquipmentController::index: search tag/serial/brand/model/item and filter item/location/status |
+| GET /equipment/create; POST /equipment | EquipmentController::create/store: register one asset unit with locked eligibility and duplicate-tag handling |
+| GET /equipment/{equipment}, equipment.show | EquipmentAssignmentController::show: current state/custody, independent assignment/activity pagination |
+| POST /equipment/{equipment}/assignments | EquipmentAssignmentController::store: validated assignment with token |
+| POST /equipment/{equipment}/assignments/{assignment}/return | EquipmentAssignmentController::update: return the specific assignment with token |
+| GET/POST /equipment/{equipment}/actions/{action} | EquipmentActionController::create/store: status-appropriate transfer/repair/complete-repair/retire/dispose forms and service call |
+
+The route declarations are in `routes/web.php`; controllers are in `app/Http/Controllers/`. `bootstrap/app.php` is framework bootstrap, not a second business router.
+
+## Form Requests: app/Http/Requests
+
+| Class | Responsibility |
+| --- | --- |
+| LoginRequest | Normalise email; validate credentials; email/IP attempt limit; authenticate via web guard |
+| CatalogRequest | Authorise admin; normalise code; validate catalogue fields, unique codes and eligible/current parent references |
+| InventoryFilterRequest | Validate common search, status, item/category/location, stock level, transaction type, page and Malaysian date-range inputs |
+| StockRequest | Admin receive/issue payload, quantity string, optional reason/reference, required UUID |
+| StockCountRequest | Admin count/preview payload; required count/reason/key; expected quantity required for confirmation |
+| StockTransferRequest | Admin item/source/destination, different locations, quantity, reason/reference, key |
+| StoreEquipmentRequest | Admin registration; active asset Item and Location; tag normalisation/uniqueness; initial statuses |
+| EquipmentFilterRequest | Authenticated equipment search, references, status and pagination |
+| AssignEquipmentRequest | Admin recipient/department and required UUID |
+| ReturnEquipmentRequest | Admin return and required UUID |
+| EquipmentActionRequest | Admin reason/outcome/key; required transfer destination; optional repair destination; location excluded from retirement/disposal |
+
+Requests validate supported shape/references. Services repeat mutable-state checks under locks. Hidden IDs, quantities and keys remain untrusted input.
+
+## Business services
+
+### app/StockManager.php
+
+- `receive()` / `issue()` / `adjust()`: existing public stock entry points; delegate to `record()`.
+- `record()`: signed change, eligibility, item/location/balance locks, before/after arithmetic, balance plus immutable movement, rollback/deadlock retry.
+- `parseQuantity()` / `formatQuantity()`: private exact integer ten-thousandth conversion; reject floats/exponents/excess digits.
+- `previousSubmission()`: compare completed stock movement identity for an optional key.
+- `previewCount()`: eligible position, non-negative observation/minimum, current recorded value and exact difference; no mutation.
+- `parseCountQuantity()`: reuse parser and map errors to the relevant count field; reject negative values.
+- `count()`: required count key, identity normalisation, locked reviewed-quantity check, nested adjustment if needed, minimum/current position and StockCount in one transaction.
+- `previousCount()`: compare completed observation identity; matching retry has no new effect.
+- `transfer()`: required transfer key, positive exact quantity, locked item/locations, nested source issue and destination receipt, linked StockTransfer; rollback covers both sides.
+- `previousTransfer()`: compare completed transfer identity and reject changed retries.
+
+### app/EquipmentAssignmentManager.php
+
+- `assign()`: active eligible unit, open reservation/history and assigned status.
+- `returnEquipment()`: validate requested active assignment, complete it once, clear reservation and make available; does not move location.
+- `record()`: equipment lock, token validation/normalisation, shared ledger, transactional execution and unique-race recovery.
+- `previousSubmission()`: compare action/user/equipment/recipient or assignment identity; return prior result with submissionReplayed flag.
+
+Existing service APIs retain optional-key compatibility. HTTP writes require keys. Omitting a key in an internal call is not idempotent.
+
+### app/EquipmentLifecycleManager.php
+
+- `record()`: required key/action/reason, equipment lock, replay check, item and ordered location locks, destination eligibility and status transition, immutable EquipmentEvent, controlled current state and shared ledger.
+- `previous()`: compare action, actor, unit, reason and effective destination before treating an event request as replay.
+
+There is no hidden assignment inside Transfer and no transfer inside Return. A repair action may explicitly include a destination. Retirement accepts available/maintenance; disposal accepts retired. These are the same service rules used by HTTP.
+
+### app/QuantityFormatter.php
+
+- `format()`: remove unnecessary fractional zeros on a decimal string. Display only; no float conversion or stock decisions.
+
+## Models: app/Models
+
+| Model | Relationships / special rules |
+| --- | --- |
+| ItemCategory | items(); active cast and soft-deletion behaviour |
+| Item | category() with archived parent; stockBalances(), stockMovements(), equipment(); saving guard prevents type changes while equipment depends on it |
+| Location | parent/children and inventory relationships; ancestor walk prevents self/descendant cycles; archived history references retained |
+| User | Authenticatable account; hashed password/boolean admin casts; admin is not a publicly assignable registration field |
+| StockBalance | item()/location() with archived parents; quantity/minimum decimal casts; unique position; reject ownership changes/deletion |
+| StockMovement | item()/location()/user(); outgoingTransfer()/incomingTransfer(); decimal/date casts; reject updates/deletes |
+| StockCount | item()/location()/user()/movement(); decimal observation/difference/minimum and immutable date; reject updates/deletes |
+| StockTransfer | item()/fromLocation()/toLocation()/user()/issueMovement()/receiptMovement(); exact decimal/date; reject updates/deletes |
+| Equipment | item()/location()/assignments()/currentAssignment()/events(); Statuses and RegistrationStatuses; availableActions(); applyEvent(); guard current status/location and assigned archive |
+| EquipmentAssignment | equipment()/assignedBy()/returnedBy(); immutable timestamps; assignment identity cannot change; one completion only; submissionReplayed is runtime-only |
+| EquipmentEvent | equipment()/user()/fromLocation()/toLocation(); action Labels; immutable date/history; runtime replay flag |
+| EquipmentSubmission | assignment()/event(); exactly one result on creation; immutable completed-token ledger |
+
+Relations use explicit foreign-key names where they differ from Laravel defaults. Model guards are bypassed by raw SQL/bulk operations; foreign keys and unique indexes remain database rules.
+
+## Schema migrations
+
+Read all historical files in `database/migrations/` in timestamp order for a fresh clone. Do not modify applied files to change an existing installation.
+
+New supervisor-workflow migrations:
+
+| File | Change |
+| --- | --- |
+| 2026_11_25_155443_create_stock_counts_table.php | Immutable observation table, signed discrepancy, optional correction and unique key |
+| 2026_11_25_155524_add_minimum_quantity_to_stock_balances.php | Nullable per-position minimum; existing rows get no configured threshold |
+| 2026_11_25_155918_create_equipment_events_table.php | Transfer/lifecycle facts, before/after states and location FKs, actor and UTC DATETIME |
+| 2026_11_25_155919_extend_equipment_submissions_for_events.php | Nullable assignment result plus event result FK; forward-only to preserve event submissions |
+| 2026_11_25_160403_create_stock_transfers_table.php | Exact quantity, source/destination, uniquely linked issue/receipt movements, actor/date/key |
+
+The earlier UTC correction is also forward-only. New installs use normal migrate; database reset/rollback is not the operational upgrade path. All five changes were tested on a fresh disposable MariaDB database before applying normally to verified Inventory.
+
+## Views and frontend
+
+| Path | Role |
+| --- | --- |
+| resources/views/auth/login.blade.php | Session login and field errors |
+| resources/views/components/app-layout.blade.php | Responsive shell, bounded title, user menu, global feedback |
+| resources/views/components/navigation.blade.php | Current section, compact sidebar/drawer links and accessible labels |
+| resources/views/components/record-input.blade.php | Labels, required/optional distinction, old input and field feedback |
+| resources/views/components/form-errors.blade.php | Error summary |
+| resources/views/components/table-panel.blade.php | Pagination and filtered/unfiltered empty states |
+| resources/views/components/movement-table.blade.php | Stock history, exact quantity display, transfer IDs/locations and expanded details |
+| resources/views/inventory/dashboard.blade.php | Real summaries and recent movements |
+| resources/views/inventory/items.blade.php; resources/views/inventory/categories.blade.php; resources/views/inventory/locations.blade.php | Existing catalogue lists |
+| resources/views/inventory/record-form.blade.php | Existing catalogue create/edit |
+| resources/views/inventory/balances.blade.php | Recorded quantities, minimum filter and next stock actions |
+| resources/views/inventory/stock-form.blade.php | Existing receive/issue entry and page-load availability |
+| resources/views/inventory/movements.blade.php | History/date/type filters and count-history link |
+| resources/views/inventory/count-form.blade.php | Count entry plus server-rendered review/confirmation; saved minimum reuse |
+| resources/views/inventory/counts.blade.php | Observations including zero-correction counts |
+| resources/views/inventory/transfer-form.blade.php | Linked source/destination stock entry |
+| resources/views/equipment/index.blade.php | Search/filter list and tag link |
+| resources/views/equipment/create.blade.php | Physical-unit registration and prerequisite links |
+| resources/views/equipment/show.blade.php | State, custody, contextual actions and two independently paginated histories |
+| resources/views/equipment/action.blade.php | Compact transfer/repair/completion/retirement/disposal form |
+| resources/css/app.css | Tailwind import, shared controls and responsive table/sidebar rules |
+| resources/js/app.js | Sidebar preference, mobile drawer, submit interaction, labelled stock snapshot and minimum reuse |
+
+No new SPA, chart library or modal-heavy framework was introduced. Generated public/build files are not the source to edit.
+
+## Authentication and setup
+
+- `app/Providers/AppServiceProvider.php`: manage-inventory gate reads is_admin.
+- `app/Http/Controllers/SessionController.php`: login/logout session lifecycle.
+- `app/Console/Commands/CreateAdministrator.php`: app:create-admin, private password prompts and database guard.
+- `app/Console/Commands/PromoteAdministrator.php`: app:promote-admin, existing-account confirmation and database guard.
+- `config/app.php`: UTC application timezone.
+- `config/database.php`: UTC MySQL/MariaDB sessions; private values come from environment, not committed credentials.
+- `config/auth.php`, `config/session.php`, `bootstrap/app.php`: normal framework authentication/session setup.
+- `composer.json`, `composer.lock`, `package.json`, `package-lock.json`, `vite.config.js`: dependency/build definitions; README explains a separate local clone/database.
+
+## Tests and verification entry points
+
+| File | Main coverage |
+| --- | --- |
+| tests/TestCase.php and phpunit.xml | Force normal tests onto SQLite memory; remove working connections |
+| tests/Pest.php | Shared test-case binding |
+| tests/Feature/InventoryFoundationTest.php | Catalogue relationships, uniqueness, hierarchy safeguards |
+| tests/Feature/AuthenticationTest.php | Login, sessions, route boundaries and viewer/admin behaviour |
+| tests/Feature/CreateAdministratorTest.php | Safe provisioning/promotion behaviour |
+| tests/Feature/InventoryPagesTest.php | Search/filter/pagination reads |
+| tests/Feature/InventoryWriteTest.php | Catalogue validation, permissions and guards |
+| tests/Feature/InventoryRenderingTest.php | Clean rendered Blade and compact existing UI |
+| tests/Feature/StockManagerTest.php | Exact arithmetic, ranges, history and rollback |
+| tests/Feature/StockUiTest.php | HTTP receipt/issue, insufficient stock, tokens and asset exclusion |
+| tests/Feature/StockCountTest.php | Preview/confirmation, discrepancy/zero counts, thresholds, stale requests, eligibility and rollback |
+| tests/Feature/StockTransferTest.php | Linked records, source/destination consistency, replay, insufficiency/overflow and rollback |
+| tests/Feature/EquipmentRegistrationTest.php | Identity, duplicates, eligibility, stock compatibility and rendering |
+| tests/Feature/EquipmentAssignmentTest.php | Custody, invalid operations, preservation and layout regression |
+| tests/Feature/EquipmentSubmissionTest.php | Old replay after full cycles, conflicting details, form tokens and atomic ledger failure |
+| tests/Feature/EquipmentLifecycleTest.php | Transfer/custody distinction, repair/retirement/disposal, guards, replay and two-unit replacement |
+| tests/MariaDbStockTest.php + MariaDbStockWorker.php | Opt-in disposable engine stock/timestamp/first-balance races |
+| tests/MariaDbEquipmentConcurrencyTest.php + MariaDbEquipmentWorker.php | Opt-in disposable assignment/return/token races |
+| tests/InventoryWorkflowMariaDbTest.php + InventoryWorkflowWorker.php | New supervisor HTTP scenario and observed lock waits for counts, transfers and conflicting equipment actions |
+| tests/MariaDbEquipmentTest.php | Separate explicit rollback-only working-Inventory smoke check; not the default or the new disposable workflow check |
+
+The new engine check requires `INVENTORY_WORKFLOW_MARIADB=1`. It creates only `inventory_workflow_verify_<24 hex characters>`, validates the selected database, uses separate worker connections and drops only its own created database in finally. A forcibly killed process can leave a disposable database; do not substitute a working database to recover it.
+
+## What is deliberately not here
+
+No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, recipient accounts, automatic replacement wizard, scanner integration, delete/restore UI or legal disposal approvals. See the study guide's limitation section before describing future ideas as implemented features.

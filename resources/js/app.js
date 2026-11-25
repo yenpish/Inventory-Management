@@ -67,6 +67,9 @@ document.querySelectorAll('[data-stock-form]').forEach((form) => {
     const location = form.querySelector('[name="location_id"]');
     const output = form.querySelector('[data-stock-available]');
     const availability = JSON.parse(form.dataset.availability);
+    const minimum = form.querySelector('[name="minimum_quantity"]');
+    const minimums = JSON.parse(form.dataset.minimums ?? '{}');
+    let initialUpdate = true;
     const updateAvailability = () => {
         if (!item.value || !location.value) {
             output.textContent = (form.dataset.stockLabel ?? 'Available') + ': —';
@@ -75,6 +78,10 @@ document.querySelectorAll('[data-stock-form]').forEach((form) => {
         const quantity = availability[item.value + ':' + location.value] ?? '0';
         const unit = item.selectedOptions[0].dataset.unit;
         output.textContent = (form.dataset.stockLabel ?? 'Available') + ': ' + quantity + ' ' + unit;
+        if (minimum && (!initialUpdate || minimum.dataset.keepValue !== 'true')) {
+            minimum.value = minimums[item.value + ':' + location.value] ?? '';
+        }
+        initialUpdate = false;
     };
     item.addEventListener('change', updateAvailability);
     location.addEventListener('change', updateAvailability);

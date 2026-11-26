@@ -1,11 +1,13 @@
 <?php
 
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\EquipmentActionController;
 use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OperationalDetailController;
+use App\Http\Controllers\RecordBatchController;
 use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
@@ -32,6 +34,11 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/demo-data', [DemoDataController::class, 'index'])->name('demo-data.index');
+    Route::post('/demo-data/preview', [DemoDataController::class, 'preview'])->name('demo-data.preview');
+    Route::post('/demo-data', [DemoDataController::class, 'store'])->name('demo-data.store');
+    Route::post('/record-batches/preview', [RecordBatchController::class, 'preview'])->name('record-batches.preview');
+    Route::post('/record-batches', [RecordBatchController::class, 'store'])->name('record-batches.store');
     Route::get('/records/{kind}/{record}', [RecordManagementController::class, 'show'])->where('kind', 'categories|items|locations|equipment')->whereNumber('record')->name('records.show');
     Route::post('/records/{kind}/{record}', [RecordManagementController::class, 'update'])->where('kind', 'categories|items|locations|equipment')->whereNumber('record')->name('records.update');
     Route::get('/equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');

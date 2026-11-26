@@ -1,22 +1,22 @@
 <x-app-layout title="Locations">
     @can('manage-inventory')<div class="mb-4"><a class="button-primary" href="{{ route('catalog.create', ['kind' => 'locations']) }}">Add location</a></div>@endcan
     <x-filters :reset-url="route('locations.index')" placeholder="Location name or code"><x-status-filter /></x-filters>
+    <x-form-errors />
+    <x-record-selection kind="locations" />
     <x-table-panel :records="$locations" label="Locations" empty-title="No locations found" empty-description="">
         <table class="data-table" aria-label="Locations">
-            <thead><tr><th scope="col" class="w-[32%]">Location</th><th scope="col" class="w-[16%]">Code</th><th scope="col" class="w-[24%]">Part of</th><th scope="col" class="w-[12%]">Sub-locations</th><th scope="col" class="w-[16%]">Status</th></tr></thead>
+            <thead><tr>@can('manage-inventory')
+                    <th scope="col"><input type="checkbox" data-select-all aria-label="Select all displayed records" class="size-4 accent-emerald-700"></th>
+                @endcan<th scope="col">Location</th><th scope="col">Code</th><th scope="col">Part of</th><th scope="col">Sub-locations</th><th scope="col">Status</th>@can('manage-inventory')<th scope="col">Actions</th>@endcan</tr></thead>
             <tbody>
                 @foreach($locations as $location)
                     <tr>
+                        @can('manage-inventory')
+                            <td data-label="Select"><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $location->id }}" data-record-select aria-label="Select {{ $location->name ?? $location->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                        @endcan
                         <td data-label="Location">
                             <div class="cell-content">
                                 <a class="font-medium text-slate-900 hover:text-emerald-800 hover:underline" href="{{ route('locations.show', $location) }}">{{ $location->name }}</a>
-                                @can('manage-inventory')
-                                    @unless($location->trashed())
-                                        <a class="mt-1 inline-block text-sm font-medium text-emerald-700 underline" href="{{ route('catalog.edit', ['kind' => 'locations', 'record' => $location->id]) }}">
-                                            Edit<span class="sr-only"> {{ $location->name }}</span>
-                                        </a>
-                                    @endunless
-                                @endcan
                                 @if($location->description)
                                     <p class="mt-1 text-xs leading-relaxed text-slate-500">{{ $location->description }}</p>
                                 @endif
@@ -25,7 +25,10 @@
                         <td data-label="Code"><span class="cell-content font-mono text-xs">{{ $location->code }}</span></td>
                         <td data-label="Part of"><div class="cell-content">{{ $location->parent?->name ?? 'Top-level location' }}@if($location->parent?->trashed())<p class="mt-1 text-xs text-amber-700">Parent location archived</p>@endif</div></td>
                         <td data-label="Sub-locations"><span class="cell-content tabular-nums">{{ $location->children_count }}</span></td>
-                        <td data-label="Status"><div class="cell-content"><x-status :record="$location" />@can('manage-inventory')<a class="mt-2 block text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['locations', $location->id]) }}">Manage record</a>@endcan</div></td>
+                        <td data-label="Status"><div class="cell-content"><x-status :record="$location" /></div></td>
+                        @can('manage-inventory')
+                            <td data-label="Actions"><x-record-row-actions :record="$location" kind="locations" :eligibility="$recordActions[$location->id]" /></td>
+                        @endcan
                     </tr>
                 @endforeach
             </tbody>

@@ -6,6 +6,7 @@ use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Location;
+use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\DB;
@@ -31,7 +32,7 @@ class RecordManager
             $record instanceof Equipment => [['equipment_assignments', 'equipment_id'], ['equipment_events', 'equipment_id']],
         };
         foreach ($references as [$table, $column]) {
-            if (DB::table($table)->where($column, $record->id)->exists()) {
+            if (DB::table($table)->where($column, $record->id)->lockForUpdate()->first() !== null) {
                 $dependency = match ($table) {
                     'items' => 'items in this category', 'locations' => 'sub-locations', 'equipment' => 'registered equipment', 'stock_balances' => 'recorded stock positions', 'stock_movements' => 'stock movement history', 'stock_counts' => 'physical count history', 'stock_transfers' => 'stock transfer history', 'equipment_assignments' => 'assignment history', default => 'equipment activity history'
                 };
@@ -45,20 +46,86 @@ class RecordManager
 
     public function archiveReason(Model $record): ?string
     {
-        if ($record instanceof Equipment && $record->currentAssignment()->exists()) {
+        if ($record instanceof Equipment && $record->currentAssignment()->lockForUpdate()->first() !== null) {
             return 'Return this equipment before archiving it.';
         }
         if ($record instanceof Item || $record instanceof Location) {
             $column = $record instanceof Item ? 'item_id' : 'location_id';
-            if (DB::table('stock_balances')->where($column, $record->id)->where('quantity', '>', 0)->exists()) {
+            if (DB::table('stock_balances')->where($column, $record->id)->where('quantity', '>', 0)->lockForUpdate()->first() !== null) {
                 return 'Recorded stock remains here. Reconcile or transfer it to zero before archiving.';
             }
-            if (Equipment::where($column, $record->id)->whereNotIn('status', ['retired', 'disposed'])->exists()) {
+            if (Equipment::where($column, $record->id)->whereNotIn('status', ['retired', 'disposed'])->lockForUpdate()->first() !== null) {
                 return 'Active equipment still depends on this record. Move, retire or archive the equipment first.';
             }
         }
-        if ($record instanceof Location && $record->children()->exists()) {
+        if ($record instanceof Location && $record->children()->lockForUpdate()->first() !== null) {
             return 'Archive or reparent the sub-locations first.';
+        }
+
+        return null;
+    }
+
+    public function actions(Collection $records): array
+    {
+        if ($records->isEmpty()) {
+            return [];
+        }
+        $first = $records->first();
+        $references = match (true) {
+            $first instanceof ItemCategory => [['items', 'item_category_id']],
+            $first instanceof Item => [['stock_balances', 'item_id'], ['stock_movements', 'item_id'], ['stock_counts', 'item_id'], ['stock_transfers', 'item_id'], ['equipment', 'item_id']],
+            $first instanceof Location => [['locations', 'parent_id'], ['stock_balances', 'location_id'], ['stock_movements', 'location_id'], ['stock_counts', 'location_id'], ['stock_transfers', 'from_location_id'], ['stock_transfers', 'to_location_id'], ['equipment', 'location_id'], ['equipment_events', 'from_location_id'], ['equipment_events', 'to_location_id']],
+            $first instanceof Equipment => [['equipment_assignments', 'equipment_id'], ['equipment_events', 'equipment_id']],
+        };
+        $ids = $records->modelKeys();
+        $used = [];
+        foreach ($references as [$table, $column]) {
+            foreach (DB::table($table)->whereIn($column, $ids)->distinct()->pluck($column) as $id) {
+                $used[$id] = true;
+            }
+        }
+        $records->load(match (true) {
+            $first instanceof Equipment => ['currentAssignment', 'item', 'location'],
+            $first instanceof Item => ['category'],
+            $first instanceof Location => ['parent'],
+            default => [],
+        });
+        $stock = $equipment = $children = [];
+        if ($first instanceof Item || $first instanceof Location) {
+            $column = $first instanceof Item ? 'item_id' : 'location_id';
+            $stock = DB::table('stock_balances')->whereIn($column, $ids)->where('quantity', '>', 0)->pluck($column)->flip()->all();
+            $equipment = Equipment::whereIn($column, $ids)->whereNotIn('status', ['retired', 'disposed'])->pluck($column)->flip()->all();
+        }
+        if ($first instanceof Location) {
+            $children = Location::whereIn('parent_id', $ids)->pluck('parent_id')->flip()->all();
+        }
+        $details = [];
+        foreach ($records as $record) {
+            $archive = match (true) {
+                $record instanceof Equipment && $record->currentAssignment !== null => 'Return this equipment before archiving it.',
+                isset($stock[$record->id]) => 'Recorded stock remains. Reconcile or transfer it to zero first.',
+                isset($equipment[$record->id]) => 'Active equipment depends on this record. Move, retire or archive it first.',
+                isset($children[$record->id]) => 'Archive or reparent the sub-locations first.',
+                default => null,
+            };
+            $details[$record->id] = ['delete' => isset($used[$record->id]) ? 'Dependent records or operational history exist. Use Archive when eligible; history is retained.' : null, 'archive' => $archive, 'restore' => $this->restoreReason($record)];
+        }
+
+        return $details;
+    }
+
+    public function restoreReason(Model $record): ?string
+    {
+        $parents = match (true) {
+            $record instanceof Item => [$record->category],
+            $record instanceof Equipment => [$record->item, $record->location],
+            $record instanceof Location && $record->parent_id !== null => [$record->parent],
+            default => [],
+        };
+        foreach ($parents as $parent) {
+            if ($parent === null || $parent->trashed()) {
+                return 'Restore the parent category, item or location first.';
+            }
         }
 
         return null;

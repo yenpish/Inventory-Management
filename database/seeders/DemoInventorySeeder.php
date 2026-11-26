@@ -2,6 +2,7 @@
 
 namespace Database\Seeders;
 
+use App\DemoWorkspace;
 use App\EquipmentAssignmentManager;
 use App\EquipmentLifecycleManager;
 use App\Models\Equipment;
@@ -14,20 +15,17 @@ use App\StockManager;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
-use RuntimeException;
 
 class DemoInventorySeeder extends Seeder
 {
     public function run(): void
     {
-        if (! app()->environment('local') || DB::connection()->getDriverName() !== 'mysql' || DB::connection()->getDatabaseName() !== 'inventory_demo' || DB::selectOne('SELECT DATABASE() AS name')->name !== 'inventory_demo' || DB::table('demo_environment')->where('marker', 'inventory-prototype-demo-v1')->doesntExist()) {
-            throw new RuntimeException('Demo seeding is restricted to the marked local inventory_demo database.');
-        }
+        app(DemoWorkspace::class)->assertSafe();
         if (Item::withTrashed()->where('code', 'DEMO-PAPER')->exists()) {
             return;
         }
         DB::transaction(function (): void {
-            $actor = User::create(['name' => 'Demo Administrator', 'email' => 'recorder@example.test', 'password' => Str::random(64)]);
+            $actor = User::where('is_admin', true)->orderBy('id')->first() ?? User::create(['name' => 'Demo Administrator', 'email' => 'recorder@example.test', 'password' => Str::random(64)]);
             $actor->forceFill(['is_admin' => true])->save();
             $supplies = ItemCategory::create(['code' => 'DEMO-SUPPLIES', 'name' => 'Office supplies', 'is_active' => true]);
             $assets = ItemCategory::create(['code' => 'DEMO-EQUIPMENT', 'name' => 'Equipment', 'is_active' => true]);

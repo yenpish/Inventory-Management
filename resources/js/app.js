@@ -48,15 +48,16 @@ document.querySelectorAll('form[data-submit-once]').forEach((form) => {
     form.addEventListener('submit', () => {
         form.setAttribute('aria-busy', 'true');
         form.querySelectorAll('button[type="submit"], button:not([type])').forEach((button) => {
+            button.dataset.disabledBeforeSubmit = String(button.disabled);
             button.disabled = true;
         });
     });
     window.addEventListener('pageshow', () => {
         form.removeAttribute('aria-busy');
         form.querySelectorAll('button').forEach((button) => {
-            if (form.querySelector('select[name="item_id"]')?.options.length > 1 &&
-                form.querySelector('select[name="location_id"]')?.options.length > 1) {
-                button.disabled = false;
+            if (button.dataset.disabledBeforeSubmit !== undefined) {
+                button.disabled = button.dataset.disabledBeforeSubmit === 'true';
+                delete button.dataset.disabledBeforeSubmit;
             }
         });
     });
@@ -87,3 +88,22 @@ document.querySelectorAll('[data-stock-form]').forEach((form) => {
     location.addEventListener('change', updateAvailability);
     updateAvailability();
 });
+
+const selectionForm = document.querySelector('[data-record-selection]');
+if (selectionForm) {
+    const boxes = [...document.querySelectorAll('[data-record-select]')];
+    const all = document.querySelector('[data-select-all]');
+    const sync = () => {
+        const selected = boxes.filter(box => box.checked).length;
+        selectionForm.querySelector('[data-selected-count]').textContent = `${selected} selected`;
+        selectionForm.querySelectorAll('button').forEach(button => { button.disabled = selected === 0; });
+        if (all) {
+            all.checked = boxes.length > 0 && selected === boxes.length;
+            all.indeterminate = selected > 0 && selected < boxes.length;
+        }
+    };
+    boxes.forEach(box => box.addEventListener('change', sync));
+    all?.addEventListener('change', () => { boxes.forEach(box => { box.checked = all.checked; }); sync(); });
+    window.addEventListener('pageshow', sync);
+    sync();
+}

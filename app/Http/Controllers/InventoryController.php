@@ -8,6 +8,7 @@ use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\RecordManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
@@ -42,8 +43,11 @@ class InventoryController extends Controller
             ->when($request->validated('category'), fn (Builder $query, string $id) => $query->where('item_category_id', $id))
             ->when($request->validated('tracking_type'), fn (Builder $query, string $type) => $query->where('tracking_type', $type));
 
+        $records = $query->orderBy('code')->orderBy('id')->paginate(20)->withQueryString();
+
         return view('inventory.items', [
-            'items' => $query->orderBy('code')->orderBy('id')->paginate(20)->withQueryString(),
+            'items' => $records,
+            'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($records->getCollection()) : [],
             'categoryOptions' => ItemCategory::withTrashed()->orderBy('name')->pluck('name', 'id'),
         ]);
     }
@@ -56,8 +60,11 @@ class InventoryController extends Controller
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('code', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%')));
 
+        $records = $query->orderBy('name')->orderBy('id')->paginate(20)->withQueryString();
+
         return view('inventory.categories', [
-            'categories' => $query->orderBy('name')->orderBy('id')->paginate(20)->withQueryString(),
+            'categories' => $records,
+            'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($records->getCollection()) : [],
         ]);
     }
 
@@ -69,8 +76,11 @@ class InventoryController extends Controller
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
                 ->where('code', 'like', '%'.$search.'%')->orWhere('name', 'like', '%'.$search.'%')));
 
+        $records = $query->orderBy('code')->orderBy('id')->paginate(20)->withQueryString();
+
         return view('inventory.locations', [
-            'locations' => $query->orderBy('code')->orderBy('id')->paginate(20)->withQueryString(),
+            'locations' => $records,
+            'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($records->getCollection()) : [],
         ]);
     }
 

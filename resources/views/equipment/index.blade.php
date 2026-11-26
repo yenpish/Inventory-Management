@@ -8,25 +8,33 @@
         <x-select-filter name="status" label="Status" :options="$statusOptions" placeholder="All statuses" />
         <x-select-filter name="records" label="Records" :options="['archived' => 'Archived records', 'all' => 'All records']" placeholder="Current records" />
     </x-filters>
+    <x-form-errors />
+    <x-record-selection kind="equipment" />
     <x-table-panel :records="$equipment" label="Equipment" empty-title="No equipment registered" empty-description="">
         <table class="data-table" aria-label="Equipment">
             <thead>
-                <tr>
-                    <th scope="col" class="w-[22%]">Asset tag / serial</th>
-                    <th scope="col" class="w-[22%]">Item</th>
-                    <th scope="col" class="w-[18%]">Brand / model</th>
-                    <th scope="col" class="w-[20%]">Location</th>
-                    <th scope="col" class="w-[18%]">Status</th>
+                <tr>@can('manage-inventory')
+                    <th scope="col"><input type="checkbox" data-select-all aria-label="Select all displayed records" class="size-4 accent-emerald-700"></th>
+                @endcan
+                    <th scope="col">Asset tag / serial</th>
+                    <th scope="col">Item</th>
+                    <th scope="col">Brand / model</th>
+                    <th scope="col">Location</th>
+                    <th scope="col">Status</th>
+                    @can('manage-inventory')<th scope="col">Actions</th>@endcan
                 </tr>
             </thead>
             <tbody>
                 @foreach($equipment as $unit)
                     <tr>
+                        @can('manage-inventory')
+                            <td data-label="Select"><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $unit->id }}" data-record-select aria-label="Select {{ $unit->name ?? $unit->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                        @endcan
                         <td data-label="Asset tag / serial">
                             <div class="cell-content">
                                 <a href="{{ route('equipment.show', $unit) }}" class="font-mono text-sm font-medium text-indigo-700 underline">{{ $unit->asset_tag }}</a>
                                 @if($unit->trashed())<p class="text-xs text-amber-800">Archived</p>@endif
-                                @can('manage-inventory')<a class="mt-1 inline-block text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['equipment', $unit->id]) }}">Manage record</a>@endcan
+
                                 @if($unit->serial_number)
                                     <p class="mt-1 text-xs text-slate-500">Serial: {{ $unit->serial_number }}</p>
                                 @endif
@@ -56,6 +64,9 @@
                             </div>
                         </td>
                         <td data-label="Status"><div class="cell-content"><x-badge :tone="match($unit->status) { 'available' => 'emerald', 'maintenance' => 'amber', default => 'slate' }">{{ $statusOptions[$unit->status] ?? $unit->status }}</x-badge></div></td>
+                        @can('manage-inventory')
+                            <td data-label="Actions"><x-record-row-actions :record="$unit" kind="equipment" :eligibility="$recordActions[$unit->id]" /></td>
+                        @endcan
                     </tr>
                 @endforeach
             </tbody>

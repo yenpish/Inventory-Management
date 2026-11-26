@@ -8,6 +8,7 @@ use App\Http\Requests\StoreEquipmentRequest;
 use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\Location;
+use App\RecordManager;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -56,6 +57,7 @@ class EquipmentController extends Controller
 
         return view('equipment.index', [
             'equipment' => $equipment,
+            'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($equipment->getCollection()) : [],
             'itemOptions' => Item::withTrashed()->where('tracking_type', 'asset')->orderBy('name')->pluck('name', 'id'),
             'locationOptions' => Location::withTrashed()->orderBy('name')->pluck('name', 'id'),
             'statusOptions' => Equipment::Statuses,

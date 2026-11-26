@@ -11,7 +11,7 @@ All inventory reads require authentication. Write routes additionally require th
 | GET /login, login | SessionController::create: render login |
 | POST /login, login.store | SessionController::store: invoke LoginRequest authentication, regenerate session, redirect |
 | POST /logout, logout | SessionController::destroy: logout, invalidate session, regenerate CSRF token |
-| GET /dashboard | InventoryController::dashboard: actual record metrics and recent movements |
+| GET /dashboard | InventoryController::dashboard: actionable stock/equipment queues and recent sessions/replacements/movements |
 | GET /items, /categories, /locations | InventoryController::items/categories/locations: filtered, paginated catalogue reads |
 | GET /{kind}/create; POST /{kind} | CatalogController::create/store: administrator catalogue forms and inserts; kind restricted to categories/items/locations |
 | GET /{kind}/{record}/edit; PUT /{kind}/{record} | CatalogController::edit/update: safe catalogue changes and stock/type guards |
@@ -189,7 +189,7 @@ The new engine check requires `INVENTORY_WORKFLOW_MARIADB=1`. It creates only `i
 
 ## What is deliberately not here
 
-No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, recipient accounts, automatic replacement wizard, scanner integration or legal disposal approvals. See the study guide's limitation section before describing future ideas as implemented features.
+No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, recipient accounts, scanner integration or legal disposal approvals. See the study guide's limitation section before describing future ideas as implemented features.
 
 
 ## Demo-ready additions
@@ -222,3 +222,59 @@ No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, r
 Additional authenticated reads: GET /items/{item} (items.show), GET /locations/{location} (locations.show). Admin cleanup: GET/POST /records/{kind}/{record} (records.show/update), with whitelisted kinds. Equipment metadata: GET /equipment/{equipment}/edit and PUT /equipment/{equipment}. Stock correction: GET/POST /stock/adjust, using StockManager::adjust(), existing token protection and a required reason. ReturnEquipmentRequest accepts an optional next=repair shortcut; it does not itself move or repair equipment.
 
 INVENTORY_UX_BROWSER=layout starts the same disposable server for read-only layout/role checks without requiring the full mutation journey. The UX verification opts in via INVENTORY_UX_MARIADB=1 and creates only inventory_ux_verify_<24 hex>. INVENTORY_UX_BROWSER=1 additionally waits up to ten minutes for a manual browser journey on port 8010 and its disposable completion marker. It asserts final balances/history before stopping the server and dropping only its own database. These tests are outside the normal isolated Feature/Unit suites. Do not run them against a manually chosen database.
+
+
+## Direct cleanup and new feature map
+
+| Entry point / path | Implemented responsibility |
+| --- | --- |
+| POST /record-batches/preview; POST /record-batches | RecordBatchController previews exact selection and confirms typed CONFIRM; labels action redirects equipment selection to a read-only sheet |
+| app/RecordBatchManager.php | preview(), seal(), open(), target(), execute(), confirm(): eligibility/snapshots, encrypted connection/user-bound expiry, durable replay hash, ordered locks and all-or-nothing writes |
+| app/RecordManager.php | Existing changes plus batched listing eligibility, restore reasons and current locking dependency reads |
+| resources/views/components/record-selection.blade.php | Displayed-row count and Delete/Archive/Restore selected; equipment Print selected labels |
+| resources/views/components/record-row-actions.blade.php | Direct supported View/Edit/Delete/Archive/Restore and accessible blocked explanations |
+| resources/views/inventory/confirm-records.blade.php | Named selection, consequences, mixed-block feedback and one typed confirmation |
+| GET /demo-data; POST /demo-data/preview; POST /demo-data | DemoDataController: strict guard, complete/selective plans, typed DEMO and result feedback |
+| app/DemoWorkspace.php | candidate(), assertSafe(), lock(), plan(), fingerprint(), perform(), queries(): fixed marked local demo only, exact dependent counts, stale-preview rejection, atomic ordered deletions/restoration |
+| app/Http/Middleware/ProtectDemoWorkspace.php | Demo HTTP-write mutex; appended to web middleware in bootstrap/app.php |
+| resources/views/inventory/demo-data.blade.php | Clear workspace / restore sample and selected Item/Equipment/history review |
+| GET /stocktakes | StocktakeController::index, stocktakes.index: completed sessions and pagination |
+| GET /stocktakes/create | StocktakeController::create: location worksheet, current eligible positions |
+| POST /stocktakes/preview; POST /stocktakes | StocktakeController::preview/store: multi-item discrepancy review and sealed confirmation |
+| GET /stocktakes/{stocktake} | StocktakeController::show, stocktakes.show: full linked observations and printable report |
+| app/StocktakeManager.php | preview(): exact shared count preview, blank/ID validation; confirm(): ordered item/location/position locks, stale minimum/quantity checks, existing count service, entry links and outer transaction |
+| app/Models/Stocktake.php | Immutable completed header; belongsTo location/user, hasMany entries |
+| app/Models/StocktakeEntry.php | Immutable link; belongsTo stocktake/item/observation (StockCount); no duplicate session/item or observation link |
+| GET /equipment/{equipment}/replace | EquipmentReplacementController::create: assigned-unit context and eligible same-item spare choices |
+| POST /equipment/{equipment}/replace/preview; POST /replacements | EquipmentReplacementController::preview/store: both tags/destinations/custody, sealed review and accepted handover |
+| GET /replacements; GET /replacements/{replacement} | EquipmentReplacementController::index/show: persisted association history and unit drill-downs |
+| app/EquipmentReplacementManager.php | preview()/eligible()/confirm(): current custody/snapshots, both unit locks, shared managers for return/repair/optional movement/assignment, header and replay result in one transaction |
+| app/Models/EquipmentReplacement.php | Immutable header; faultyEquipment/spareEquipment, returnedAssignment/replacementAssignment, repairEvent/spareTransferEvent, user relationships |
+| resources/views/equipment/replace*.blade.php and replacement-detail.blade.php | Contextual side-by-side review and historical handover detail |
+| GET /equipment/{equipment}/label; GET /equipment-labels?ids[]=... | AssetLabelController::show/index, labels.show/index: authenticated single/selected identities; up to 100, no writes |
+| resources/views/equipment/labels.blade.php | Compact text identity labels; optional serial; Print labels |
+| resources/css/app.css; resources/js/app.js | A4 report/label print styles and data-print handler; checkbox selection/live count; submit/back-navigation state |
+| resources/views/inventory/dashboard.blade.php | Four actionable queue cards, stock/equipment lists, recent stocktakes/replacements and stock history |
+| StockBalance::operational()/uncounted(); Equipment::operational() | Shared eligible-parent and first-count query scopes for accurate dashboard/list drill-downs |
+
+### New migrations and safeguards
+
+- 2026_11_26_135843_create_record_operations_table.php: UUID result ledger, user FK, payload hash/count/timestamps. This control metadata survives demo Clear/Restore.
+- 2026_11_26_141625_create_stocktake_sessions.php: stocktakes header and stocktake_entries links, restrictive foreign keys and uniqueness.
+- 2026_11_26_142536_create_equipment_replacements_table.php: persistent cross-unit/custody/event association and unique submission key; UTC completed_at DATETIME.
+
+DemoWorkspace::queries explicitly removes replacement headers before referenced equipment facts. It removes selected count-to-session links and only headers left without other observations. It never disables foreign keys. Normal record deletion remains dependency-protected. Clear/Restore do not modify accounts, reset auto-increment counters or erase the replay ledger.
+
+Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFactory construct coherent fictional related facts through existing managers where needed. DemoInventorySeeder now includes one matching multi-item stocktake and a completed linked replacement followed by return/repair completion, leaving LT-001/LT-002 available for a new demonstration.
+
+### Focused verification paths
+
+- tests/Feature/RecordBatchTest.php: visible/direct deletion, bulk mixed eligibility, archive/restore/old replay, stale/tampered/connection-bound confirmation, permission and mid-batch rollback.
+- tests/Feature/DemoCleanupTest.php: guarded complete/selective cleanup, account preservation, full restoration, stale/replayed clears, failed deletion rollback, shared-session and cross-unit association handling. Only this isolated SQLite test mocks the strict guard; production has no test bypass.
+- tests/Feature/StocktakeTest.php: exact multi-item/blank/zero/matching observations, preserved minimums, stale quantity/minimum rollback, replay and immutable viewer-readable evidence.
+- tests/Feature/EquipmentReplacementTest.php: complete linked handover, no implicit movement, current recipient/cycle checks, invalid parents/spares, changed replay, atomic failure and viewer protection.
+- tests/Feature/AssetLabelTest.php: selected/single escaped labels, optional serials, archived references, invalid IDs and read-only effects.
+- tests/Feature/OperationalDashboardTest.php: actual queue counts, matching drill-downs, completed records, excluded ineligible parents and honest emptiness.
+- tests/RecordCleanupMariaDbTest.php with RecordCleanupWorker.php: separately initialised temporary MariaDB only; real server/marker/environment guard checks, clear replay and distinct-user stocktake/replacement lock waits. Optional bounded live browser server on port 8010. No ordinary database name can substitute for its strict server/datadir guard.
+
+Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Working Inventory's three new migrations remain an explicit upgrade step once its own server is available. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.

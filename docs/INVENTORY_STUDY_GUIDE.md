@@ -217,7 +217,7 @@ The desktop sidebar collapses to icons with accessible labels/tooltips and remem
 
 ### Dashboard and catalogue
 
-Dashboard metrics come from real records. They summarise the catalogue and stock history; they are not a predictive replenishment engine or evidence of a recent physical check.
+The Dashboard is an operational work queue: low recorded stock, never-counted positions, maintenance and eligible spares, plus recent stocktakes/replacements and movements. Each queue links to matching filtered records. It does not forecast consumption or combine different units.
 
 Categories, Items and Locations have searchable, paginated listings and administrator create/edit forms. Codes are unique and normalised to capitals. Item category is required. Parent location is optional and cycle-protected. Existing archived references can remain meaningful without becoming eligible for unrelated new actions.
 
@@ -249,7 +249,7 @@ Dates display in Malaysian time. Date filters convert Malaysian calendar boundar
 
 ### Equipment registration and finding old units
 
-Register one unit with unique internal tag, optional serial, brand, model, asset Item, Location and initial intake status. The company can attach a physical tag to an old unlabelled device. The application does not print/scan labels; it provides the identity and search.
+Register one unit with unique internal tag, optional serial, brand, model, asset Item, Location and initial intake status. The company can attach a physical tag to an old unlabelled device. Print asset label produces a browser-printable identity label; selected Equipment rows produce a label sheet. It does not scan codes or physically attach labels.
 
 Search by tag, serial, brand, model or item code/name. Filter by item, location or status. Open the tag for state, custody controls and a single paginated Activity feed combining assignments, returns and lifecycle events. Archived equipment remains inspectable through the Records filter. Long valid text is bounded without covering account controls or forcing horizontal page scroll.
 
@@ -426,7 +426,7 @@ The business explanation is that receipts/issues record known activity while cou
 9. Complete repair on the original unit, record an outcome and select headquarters. It becomes an available spare again.
 10. On a suitable unit, demonstrate Retire and, if appropriate, Record disposal. Neither deletes its identity/history.
 
-Replacement uses ordinary safe actions, not an automated wizard. Each custody and movement decision is visible. There is no replacement-order record linking both units; the reasons can describe the connection. Do not claim a dedicated replacement-management subsystem.
+The contextual Replace equipment workflow now orchestrates the same existing actions atomically and stores a real EquipmentReplacement association. The manual sequence remains available for separate operations. Use the newer walkthrough for the linked handover demonstration.
 
 ### Finish with evidence
 
@@ -442,7 +442,7 @@ If an operation is rejected during the presentation, read the validation message
 
 **Why both Item and Equipment?** Item describes a catalogue type; Equipment identifies one unit. Identical models can therefore have different tags, locations, recipients and repair histories without duplicating the catalogue definition.
 
-**What if there is no serial?** Give the physical unit an internal asset tag and attach a label. Serial is optional. The tag becomes the searchable company identifier. This prototype does not print or scan labels.
+**What if there is no serial?** Give the physical unit an internal asset tag and attach a label. Serial is optional. The tag becomes the searchable company identifier. The prototype generates individual and multi-select labels for browser printing. It does not scan labels or verify a physical print.
 
 **Does return move equipment to headquarters?** No. It closes custody. Physical movement is separate, or a repair action may include a destination. We avoid silently claiming that every return arrived at headquarters.
 
@@ -474,7 +474,7 @@ If an operation is rejected during the presentation, read the validation message
 
 **Why not integrate Helpdesk?** It is a separate application/database. Integration introduces identity, permissions and synchronisation questions not needed for these inventory workflows. It has not been accessed or modified here.
 
-**What is a useful next improvement?** Observe staff using counts and branch replacement first. A small stocktake batch or last-count indicator may solve a clearer problem than extra dashboard decoration. More states should only follow a real need.
+**What is a useful next improvement?** Batch stocktakes, last-count indicators, linked replacements and operational queues are implemented. Observe their use before adding saved drafts, a recipient directory or approval requirements.
 
 ## 14. Technical terms in plain language
 
@@ -496,7 +496,7 @@ If an operation is rejected during the presentation, read the validation message
 
 **Cast:** Conversion between database and PHP representations. decimal:4 returns the expected string; immutable_datetime supports date calculations without unexpectedly modifying the original object.
 
-**Soft deletion:** Marking deleted_at instead of removing a row physically. Relationships can retain archived parents. Manage record now exposes guarded archive/restore and unused-record deletion; SoftDeletes retains historical relationships.
+**Soft deletion:** Marking deleted_at instead of removing a row physically. Relationships can retain archived parents. Direct Actions and bulk selection now expose guarded archive/restore and unused-record deletion; SoftDeletes retains historical relationships.
 
 **Transaction:** A group of writes committed or rolled back together. It protects complete business operations such as both sides of a transfer.
 
@@ -552,7 +552,7 @@ If an operation is rejected during the presentation, read the validation message
 
 This is not an ERP. There is no purchasing, accounting, depreciation, warranty, vendor or external repair-ticket subsystem. There are no email/SMS alerts, scanners or automatic consumption sensors. Disposal records an outcome without pretending to implement legal approval or certified destruction.
 
-Recipients are names/departments, not a person master database. Replacement uses normal actions and reasons; there is no replacement-order link joining two units. Return does not move equipment automatically; transfer does not assign a recipient automatically.
+Recipients are names/departments, not a person master database. EquipmentReplacement now links the faulty/spare identities, returned/new assignments and repair/optional transfer events. Return does not move equipment automatically; transfer does not assign a recipient automatically.
 
 Equipment activity and assignment history are separate, independently paginated sections on one page. They retain both kinds of evidence, but do not offer a single interleaved timeline or a downloadable compliance report.
 
@@ -564,9 +564,9 @@ Locking is conservative. Item-wide serialisation and related-row locks can limit
 
 Idempotency depends on retaining the original key. A fresh key means a new request. Internal optional-key APIs remain non-idempotent without keys. Session expiry can require login/reloading; a token does not replace a valid authenticated session and CSRF state.
 
-Initial registration may intake maintenance/retired units without inventing their pre-registration lifecycle. There is no retirement reversal or bulk cleanup. Edit details changes brand/model/serial only; Manage record supports guarded single-record archive/restore or deletion when unused.
+Initial registration may intake maintenance/retired units without inventing their pre-registration lifecycle. There is no retirement reversal. Edit details changes brand/model/serial only. Direct and bulk cleanup support eligible catalogue records; demo-only controls can remove fictional operational history under strict guards.
 
-Observe users before choosing the next feature. A small stocktake batch may help more than additional statuses; a last-count indicator is already implemented. If inconsistent recipient names become a problem, consider a modest directory with clear privacy/permissions. If replacement reasons become hard to follow, consider an explicit relationship between the two identities. Those ideas are not completed features.
+Stocktake batches, last-count indicators and explicit cross-unit replacement associations are implemented. Possible later work includes saved stocktake drafts, a modest recipient directory or a justified approval flow. Those later ideas remain unimplemented.
 
 ## 16. One-page quick revision sheet
 
@@ -590,7 +590,7 @@ Observe users before choosing the next feature. A small stocktake batch may help
 
 **Demo:** Receive → count/reconcile → below minimum → linked branch transfer → excessive issue rejection → equipment transfer/assignment/return → repair/replacement → history → retirement/disposal.
 
-**Do not claim:** Real-time consumption tracking, legal disposal approvals, vendor/ticket management, direct-SQL tamper protection, unlimited concurrency or a replacement wizard.
+**Do not claim:** Real-time consumption tracking, legal disposal approvals, vendor/ticket management, direct-SQL tamper protection, unlimited concurrency, unreviewed automatic physical movements or verified printer output.
 
 **Before presenting:** Check database/migrations, build assets, use fictional recipients, confirm administrator/viewer boundaries, and never expose credentials or reset a working database.
 
@@ -605,9 +605,9 @@ OperationalDetailController collects an Item's positions/recent operations/equip
 
 EquipmentAssignmentController builds the Activity feed with UNION ALL over actual assignments, their returns and equipment_events. It paginates the combined query instead of loading all history into PHP. Stored timestamps have second precision; same-second facts have stable display ordering, not a claimed subsecond chronology. No duplicate event history is written to support the screen.
 
-RecordManager centralises dependency checks and transactional cleanup. Deletion locks the target and checks all meaningful reference tables, including archived children and history. Foreign keys provide final protection against a concurrent new reference; integrity conflicts become a useful validation message. Archive is visibility, not retirement/disposal. Assigned units cannot disappear; Items/Locations with positive stock or live dependent equipment cannot be archived. Restore preserves status/active flags and requires archived parents to be restored first. Categories may be archived while retaining referenced items. All actions require the admin gate and CSRF; typing DELETE confirms irreversible removal. These safeguards apply through the service, not arbitrary SQL.
+RecordManager centralises dependency checks and transactional cleanup. Deletion locks the target and checks all meaningful reference tables, including archived children and history. Foreign keys provide final protection against a concurrent new reference; integrity conflicts become a useful validation message. Archive is visibility, not retirement/disposal. Assigned units cannot disappear; Items/Locations with positive stock or live dependent equipment cannot be archived. Restore preserves status/active flags and requires archived parents to be restored first. Categories may be archived while retaining referenced items. Listings expose direct Actions and bulk selection; the separate management page is no longer required to discover Delete. All actions require the admin gate and CSRF; typing DELETE confirms irreversible removal. These safeguards apply through the service, not arbitrary SQL.
 
-Equipment metadata edits lock the unit and accept only brand/model/serial. Asset tag, item, location, custody and state cannot be forged through that form. Return for repair first closes the specific assignment, then opens the existing repair form; cancelling repair leaves the unit Available at its previous location. Repair destination is explicit. Find an available spare scopes the register to the same asset Item. Transfer/assignment remain separate deliberate decisions, with each unit keeping its own history. There is no replacement wizard or stored old/new replacement link.
+Equipment metadata edits lock the unit and accept only brand/model/serial. Asset tag, item, location, custody and state cannot be forged through that form. Return for repair first closes the specific assignment, then opens the existing repair form; cancelling repair leaves the unit Available at its previous location. Repair destination is explicit. Find an available spare scopes the register to the same asset Item. Transfer/assignment remain separate deliberate decisions, with each unit keeping its own history. A dedicated Replace equipment workflow and persistent cross-unit link are now implemented; the separate manual actions remain useful independently.
 
 ### Correcting a bad stock classification
 
@@ -618,3 +618,56 @@ Do not turn a historically used stock Item into an asset or rewrite units/histor
 PrepareDemo (app:demo) provisions only inventory_demo in local environment with a marker table. It refuses an existing unmarked database and cannot accept an arbitrary database name/connection URL. Reset is interactive, explicit and limited to that marked database. The seeder independently checks local environment, selected database and marker; all fictional operations use the existing services in one transaction. Re-running setup preserves the existing scenario; deliberate confirmed reset recreates it. The random initial password is unknown; --account privately sets your own login. The default DatabaseSeeder still does not seed company or demo data.
 
 See DEMO_WALKTHROUGH.md for startup, exact fictional examples, expected quantities and limitations. The working connection and .env are not rewritten. Demo/session/cache connections must be selected together in a separate terminal to keep runtime writes isolated. Test fixtures remain SQLite memory or guarded disposable MariaDB, never company records.
+
+
+## 18. Direct CRUD, clean demo workspaces and new operational workflows
+
+### Direct actions and bulk confirmation
+
+Categories, Items, Locations and Equipment have Actions columns. View opens the relevant detail (a category opens its items). Edit appears only for unarchived records. A red Delete button is an actual permanent-delete action when the record has no references; Delete unavailable expands a reason when dependencies exist. Archive/Restore remain separate actions. Native forms, checkboxes and details disclosures support keyboard use. JavaScript supplies select-all-displayed and the live selected count, not server permissions.
+
+RecordBatchController::preview validates one record kind, a unique selection of at most 100 IDs and the operation. RecordBatchManager::preview captures identities and metadata fingerprints with eligibility reasons. A mixed selection has no confirmation button and changes nothing; it does not skip blocked records. The sealed preview binds the authenticated user, database/server connection target, reviewed rows, operation, expiry and UUID. On typed CONFIRM, the manager serialises the actor's operation, checks the durable result ledger, locks targets in ID order and rechecks metadata/dependencies before changing anything. A later failure rolls back earlier changes and the result insert.
+
+record_operations stores the completed UUID, actor, payload hash, result count and timestamps. It stores no password or raw form payload. A matching old archive cannot reapply after a later restore; a changed payload under the same key is rejected. Locking dependency reads avoids relying on an outdated MariaDB repeatable-read snapshot after waiting for a target. Restrictive foreign keys remain the final deletion defence. Bounded transaction retries handle deadlock victims; a transaction alone is not a concurrency strategy.
+
+### Demo-only destructive history cleanup
+
+DemoWorkspace::assertSafe verifies local environment, default demo connection, MySQL driver, fixed inventory_demo database, no URL override, actual SELECT DATABASE() and the marker. There is no production toggle or request-provided database name. ProtectDemoWorkspace wraps HTTP writes to this demo in a transaction with the marker row locked. A competing HTTP receipt, assignment or cleanup must wait before changing the workspace. The working database is not subject to this demo mutex or history-deletion route.
+
+Demo data controls has Clear demo data, Restore sample demo and selective Item/Equipment scenarios. Review shows selected names and dependent-row counts; typed DEMO confirms. A workspace fingerprint rejects stale previews. Clear removes all catalogue/stock/equipment/session/replacement facts in foreign-key order, retaining schema, accounts/session and the control ledger. It uses DELETE in a transaction, never TRUNCATE, foreign-key disabling or migration resets. IDs are not reset or promised to start at one.
+
+Selective Item cleanup removes both sides of its transfers, observations, balances and registered equipment/history for an asset Item. Stocktake links for selected counts are removed; other observations in a shared session survive and an empty session header is removed. Equipment cleanup removes its assignments, events and their submission keys. Associated replacement headers are removed before their referenced facts; unselected devices retain their own custody/state. The preview explicitly identifies these association removals. Whole-workspace Clear followed by Restore recreates the fictional scenario while preserving the chosen login. Sample seeding reuses an existing administrator and does not overwrite their password.
+
+Control-ledger retention is deliberate: a completed clear request replayed after sample restoration cannot clear the new sample. The guard/mutex applies to HTTP and this cleanup service; direct SQL and unrelated CLI writers must not run alongside demo cleanup. This is development/demo functionality, not a tool for erasing working evidence.
+
+### Batch stocktakes
+
+stocktakes records location, recording administrator, common reason, completed_at and a unique submission key. stocktake_entries links each session to an immutable StockCount and its Item, with one entry per item/session and one session link per observation. Existing count/movement tables were not rewritten. The header and entry models reject ordinary update/delete operations.
+
+StocktakeController loads a location's eligible existing positions into one worksheet. Physical counts accept exact decimal strings; blank means uncounted and zero means an observed zero. StocktakeManager::preview reuses StockManager::previewCount, preserving each position's minimum and calculating exact differences. Review shows all counted positions and discrepancies together.
+
+Confirmation locks items in ID order, then the location/positions. Each reviewed quantity and minimum must still match. It calls StockManager::count for each entered observation, so matching counts do not create zero movements and nonmatching counts use the existing adjustment rules. The session, observation links, adjustments, balances and replay result commit together. If a later row is stale, even an earlier row's adjustment rolls back. The completed report shows actor/time, item units, before/count/correction and minimum; browser Print report uses print-specific CSS.
+
+There are no saved drafts or offline counts. One session accepts up to 200 submitted positions. The timestamp is confirmation time, not an invented time of physical consumption. A missing position is not automatically materialised for every item/location combination.
+
+### Contextual equipment replacement
+
+EquipmentReplacementManager accepts an assigned faulty unit and an available spare of the same asset Item. Preview shows both tags, current recipient, source locations, explicit destinations, problem and replacement reason. Blank destination means keep current physical location. The administrator confirms custody handover and the reviewed locations; no editable recipient field silently changes the person.
+
+Confirmation locks both units in ID order, their parent Item and relevant Locations. Metadata/status snapshots and the current assignment ID must still match; a return/reassign cycle cannot masquerade as the same reviewed custody. Under one outer transaction, existing managers return the faulty assignment, record its repair, transfer the spare only when its reviewed destination differs, and assign the original recipient to the spare. Any failure rolls all nested actions back.
+
+equipment_replacements retains both equipment IDs, returned/new assignment IDs, repair event, optional spare transfer event, problem/reason, actor, completion time and key. Those foreign keys preserve the handover association after either device changes again. Detail pages describe state at handover and link to current equipment records. Current unit workbenches link related replacements. A matching old confirmation returns its existing result rather than replaying physical/custody actions after a later cycle.
+
+This is a handover workflow, not purchasing, a vendor repair ticket or an approval system. Already returned unassigned faulty units can still use the separate repair/transfer/assignment operations; the linked replacement workflow starts with a current custodian.
+
+### Labels and operational queues
+
+AssetLabelController renders an individual tag or up to 100 selected units, including archived identities when explicitly selected. Blade escapes tag/name/brand/model/serial. A4 print CSS lays out two text-label columns with page margins and no navigation/account controls. It assumes no barcode package, special hardware or pre-cut label stock. Browser printing and physical printer scale are separate from generating valid HTML.
+
+InventoryController::dashboard now uses actual low-stock and never-counted positions, maintenance units, eligible available spares and recent completed sessions/replacements. StockBalance::operational/uncounted and Equipment::operational are shared with drill-down filtering. Inactive/archived parents do not inflate operational stock/spare queues; maintenance still shows current units needing attention. Counts represent positions/units, not incompatible quantities summed across units of measure. Each queue/list links to records or a matching filtered list. There are no forecasts, decorative charts or fake totals.
+
+### Verification and upgrade
+
+Three additive migrations create record_operations, stocktakes/stocktake_entries and equipment_replacements. No previous migration changed. Normal tests remain forced to SQLite memory. RecordCleanupMariaDbTest additionally requires a separate temporary MariaDB instance on port 3311 with a strictly named test datadir and marked inventory_demo; it refuses ordinary databases. Different-administrator worker processes demonstrate a waiting clear replay, a stale stocktake and a spare claimed concurrently. Existing stock/equipment engine suites remain separate and should run sequentially on one instance to avoid diagnostic-observation interference.
+
+The working server was offline during this implementation. Its data was not touched and these migrations were left pending. Verify the intended server/database and apply normal migrations before using the new screens. The disposable test instance is not the application's new permanent database. See the README and DEMO_WALKTHROUGH for the real local/demo startup steps.

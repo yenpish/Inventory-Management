@@ -1,18 +1,23 @@
 # Inventory demonstration
 
-Use fictional data in **inventory_demo**, never the working Inventory database. This guide describes the current Blade interface. It requires a local MariaDB/MySQL server, installed Composer/npm dependencies, a private application key and a production build (`npm run build`). No shared demo password exists.
+Use only fictional records in **inventory_demo**. Working Inventory keeps its audit history. This guide follows the implemented row actions, stocktake session, linked replacement, label and dashboard screens.
 
-## Prepare and open the isolated demo
+## Prepare the application
 
-In the ordinary project terminal, with your own configured local database credentials:
+Install lockfile dependencies and build assets as described in README. Start your own normal local MariaDB server. Verify the active host/port/database before running normal pending migrations. Three additive migrations introduce confirmation results, stocktake headers/entries and replacement associations; never reset working tables to upgrade.
+
+The working server was offline during implementation, so its new migrations were left pending. Verification used a separately initialised disposable instance, not a replacement for your normal server. Do not change your working port to the test port to run a real presentation.
+
+In the original project terminal:
 
 ```powershell
 php artisan app:demo --account
+npm run build
 ```
 
-The command creates only `inventory_demo`, runs normal migrations there and prepares the fictional scenario. Enter your own email and a private password at the hidden prompts (12+ characters, mixed case, number and symbol; maximum 72 UTF-8 bytes). These credentials belong only to the demo account. No `.env` changes are made. Existing unmarked databases are refused. Your server user needs database-creation permission.
+The command prepares only the fixed, marked `inventory_demo`, applies normal migrations there and privately sets your chosen demo login. Use your own email and a unique password at the hidden prompts (12+ characters, mixed case, number and symbol, at most 72 UTF-8 bytes). No shared default login exists and `.env` is not rewritten. Existing demo activity/accounts are preserved; a populated workspace is not silently reseeded. To load the newest fictional sample, use Clear demo data then Restore sample demo in the UI below.
 
-Then open a **separate PowerShell terminal** in the project and run:
+Open a **separate PowerShell terminal** in the project:
 
 ```powershell
 $env:APP_ENV = 'local'
@@ -26,104 +31,123 @@ $env:APP_CONFIG_CACHE = Join-Path $env:TEMP (([guid]::NewGuid().ToString()) + '.
 php artisan serve --host=127.0.0.1 --port=8010 --no-reload
 ```
 
-Use the address printed by Artisan and sign in with the credentials just chosen. The fixed `demo` connection ignores `DB_DATABASE` and connection URL overrides. The session/cache/queue settings keep runtime database writes separate too. The unique, nonexistent config-cache path avoids accidentally loading cached working settings. Close this terminal after the demo; do not copy these overrides into the working `.env`.
+Open Artisan's printed address and sign in with the private credentials just chosen. These connection/session/cache overrides keep both operational and runtime database writes isolated. The fresh config-cache path prevents stale working configuration from taking over. Close this terminal after the demonstration; do not copy these overrides into working `.env`.
 
-Re-running setup preserves existing demo activity. To deliberately recreate **only the marked demo database**, stop its server, return to the original terminal and run `php artisan app:demo --reset --account`. Read the named database/server and explicitly confirm. This deletes the demo scenario, including its chosen account, and recreates it. Reset is refused outside local environment, for any other configured name, for an unmarked existing database or in noninteractive mode. Never substitute a working database or use a fresh/reset migration command.
+## Clean sample starting state
 
-## Starting state
+Demo data controls appears only to an administrator using the local demo connection. For a repeatable start, select **Clear demo data**, review the affected tables, type `DEMO` and confirm. Your account/login and schema stay. Select **Restore sample demo**, type `DEMO` and confirm. The sample reappears. Restoration is blocked while operational/catalogue records remain. Auto-increment IDs are not reset, so use names/tags rather than hardcoded session numbers.
 
-| Record | Expected state before making further changes |
+| Record | Expected state after sample restoration |
 | --- | --- |
-| A4 paper / DEMO-PAPER | Demo Store: 10 ream, minimum 15; Demo Branch: 4 ream |
-| Printer toner / DEMO-TONER | Demo Store: 4 cartridges, minimum 5; matching physical count |
-| Network cable / DEMO-CABLE | Store: 38.25 metres; Branch: 12.25 metres |
-| DEMO-LT-001 | Available in Store, with earlier transfer/custody/repair history |
-| DEMO-LT-002 | Available spare in Store |
+| DEMO-PAPER / A4 paper | Store 10 ream, minimum 15; Branch 4 ream |
+| DEMO-TONER / Printer toner | Store 4 cartridges, minimum 5 |
+| DEMO-CABLE / Network cable | Store 38.25 metres; Branch 12.25 metres |
+| DEMO-LT-001 / DEMO-LT-002 | Available in Store; completed linked replacement and later return/repair history |
 | DEMO-LT-003 | Assigned at Branch to Fictional Daniel, Demo Operations |
-| DEMO-LT-004 | Maintenance in Repair Room; prior Fictional Mei custody |
-| DEMO-MON-001 / DEMO-MON-002 | Retired / Disposed; history retained |
-| DEMO-TEMP | Unused available registration, safe cleanup example |
+| DEMO-LT-004 | Maintenance in Repair Room, with Fictional Mei's returned custody |
+| DEMO-MON-001 / DEMO-MON-002 | Retired / Disposed |
+| DEMO-TEMP | Available unused registration; safe normal Delete example |
+| Stocktakes | One matching opening check of toner and cable in Store |
+| Replacements | One earlier linked LT-001 → LT-002 handover; both units later available again |
 
-Quantities are recorded state, not live sensor readings. Repeated manual demonstrations change these starting values; use the confirmed demo-only reset when you need a reproducible restart.
+The Dashboard should show **2 below-minimum positions, 2 never-counted positions, 1 maintenance unit and 3 available spares**, plus recent stocktake/replacement links. These are queries over the fictional records, not hardcoded values. Later manual operations naturally change them.
 
-## 1. Catalogue and safe cleanup
+## 1. Show the operational dashboard
 
-1. Categories → Add category. Code `DEMO-PRESENTATION`, name `Presentation supplies` → Save category. It appears in the list.
-2. Select its Edit link, change the name to `Presentation stationery` → Save category. The updated name appears.
-3. Manage record → Archive record. It disappears from the default list. Status → Archived → Apply; Manage record → Restore record. It is visible again under Not archived.
-4. Items → Add item: code `DEMO-NOTEBOOK`, name `Notebook`, category Presentation stationery, type Stock, unit `piece` → Save item. Open its name for the empty stock overview. Edit item can correct unused catalogue details. Manage record can archive/restore this unused item too.
-5. Categories → find `DEMO-UNUSED` → Manage record. Type `DELETE` → Permanently delete. The accidental category disappears; other categories stay.
-6. Open Manage record for DEMO-PAPER. The page explains that recorded stock positions prevent deletion and that remaining stock prevents archiving. Do not bypass this. After stock has genuinely been reconciled/transferred to zero, an eligible legacy item may be archived without deleting its history.
+Click **Stock below minimum**. Current Stock opens with exactly the eligible shortage positions. Return to Dashboard and click **Never physically counted**: Branch paper/cable appear with Not counted yet. Maintenance/spare cards open the matching Equipment filter. Recent stocktakes/replacements open their saved reports.
 
-Why: staff can correct accidental entries while transaction evidence and real holdings remain protected. Archive hides a record; retirement/disposal describe actual equipment lifecycle outcomes.
+Explain: staff can start with work needing attention rather than generic database counters. Minimums are based on recorded quantities; they are not purchase orders or consumption forecasts.
 
-## 2. Count, replenish and distribute stock
+## 2. Direct Delete, bulk cleanup and Archive/Restore
 
-1. Current Stock → search `DEMO-PAPER` → Apply. Store shows **10**, minimum **15**, Replenish and the last physical count; Branch shows **4**.
-2. Open A4 paper. Its overview groups both locations, recent operations and contextual actions. New stock count preselects the item.
-3. Select Demo Store; enter Physically counted `8.25`, Minimum stock `15`, Count reason `Presentation cupboard count` → Review count.
-4. Preview shows Recorded **10**, Counted **8.25**, Correction **-1.75**. Confirm count returns to the Item overview showing **8.25** at Store.
-5. Count history shows the observed quantities, reason and correction. Stock History contains the adjustment. A matching count would retain the observation without a zero movement.
-6. From the Item overview select Receive, choose Demo Store, quantity `10`, reference `DEMO-DELIVERY-01` → Receive stock. Store is **18.25**.
-7. Open A4 paper again → Transfer. From Demo Store, To Demo Branch, quantity `3.25`, reason `Presentation branch replenishment`, reference `DEMO-BRANCH-01` → Transfer stock.
-8. Stock History shows the shared transfer ID with **-3.25** at Store and **+3.25** at Branch. Current Stock shows Store **15**, Branch **7.25**: company total remains **22.25** through the transfer.
-9. Issue `1.25` from Branch → Branch becomes **6**. Attempt to issue `100` from Branch; the insufficient-stock error appears and the balance/history stay unchanged.
-10. Locations → open Demo Branch. Inspect its stock and equipment with recipient/status information; filter equipment by Assigned.
+1. Categories → Add category. Code `DEMO-TRIAL-A`, name `Trial stationery A` → Save category. Add `DEMO-TRIAL-B`, name `Trial stationery B`.
+2. Search `DEMO-TRIAL` → Apply. The Actions column provides View, Edit, red Delete and Archive. No generic management page is required to find Delete.
+3. Tick Select all displayed records. The counter reads **2 selected**. Delete selected opens the two exact names and permanent-deletion consequence. Type `CONFIRM` → Confirm delete of 2 records. Both disappear; unrelated categories remain.
+4. In Categories, the seeded Accidental demo category has its own direct **Delete** button. Clicking it reviews that one record. Cancel if you want to retain it for another example.
+5. Items → A4 paper row. **Delete unavailable** expands the dependency explanation. Positive stock also blocks Archive. Selecting used and unused rows together for deletion produces blocked reasons and no confirmation button; nothing is silently skipped.
+6. Items → Status Archived → Apply. The Archived legacy label row offers Restore. Review → type `CONFIRM` → Confirm restore. It returns to the ordinary list. Tick it and use Archive selected to hide it again without destroying its identity.
+7. Equipment → DEMO-TEMP row: direct Delete is supported while unused. Assigned DEMO-LT-003 shows why Archive/Delete are unavailable.
 
-Why: receipts/issues record known activity, physical counts reconcile differences, and linked transfers distinguish distribution from consumption. Four decimal places are accepted; display removes unnecessary zeros without floating-point conversion.
+Explain: Delete really removes an eligible unused row. Archive controls visibility; it is separate from retirement and disposal. Working operational history is corrected through new evidence, not erased.
 
-## 3. Faulty equipment and a spare
+## 3. Count several supplies in one stocktake
 
-1. Equipment → search `DEMO-LT-003` → open its tag. State is Assigned, physical location Branch, recipient Fictional Daniel.
-2. Return for repair closes that specific custody record and opens the existing repair form. It has **not** moved or repaired the unit yet. Choose Demo Repair Room; problem `Presentation keyboard fault` → Send for repair.
-3. Workbench shows Maintenance, Repair Room, no current recipient, and the combined Activity feed. Select Find an available spare.
-4. Open `DEMO-LT-002`. Transfer → Demo Branch, reason `Spare for DEMO-LT-003` → Transfer. Transfer changes physical location only.
-5. Assign equipment: recipient `Fictional Daniel`, department `Demo Operations` → Assign. The spare is now Assigned at Branch; the faulty unit remains Maintenance with its independent history.
-6. Return to DEMO-LT-003 → Complete repair. Choose Demo Store, outcome `Keyboard replaced and tested` → Complete repair. It becomes Available at Store; it is not automatically reassigned.
-7. Inspect Activity for both units. It combines real custody and lifecycle facts, with actor, date, reason and location changes. Older facts are paginated. Edit details permits brand/model/serial corrections only.
-8. Optional registration: Equipment → Register equipment, asset item Office laptop, location Demo Store, tag `DEMO-PRESENT-LT`, brand `Demo`, model `Pro 14`, status Available. The new tag is searchable. A duplicate tag is rejected. Manage record can delete it only while unused.
+1. Sidebar Stock → **Stocktakes** → **Start stocktake**.
+2. Choose **Demo Store** → Load stock positions. One worksheet shows paper, toner and cable with recorded quantities, units and saved minimums.
+3. Paper physical count `8.25`; toner `4`; leave cable **blank**. Stocktake reason `Presentation storeroom check` → Review stocktake.
+4. Preview shows **2 counted, 1 discrepancy**: paper 10 → 8.25, correction -1.75; toner 4 → 4, correction 0. Cable is not treated as zero.
+5. Confirm stocktake. The completed report shows both linked observations, the recording administrator/time, preserved minimums 15/5 and the discrepancy. Print report opens normal browser printing when supported by your browser; no physical print is assumed.
+6. Open A4 paper from the report. Store now holds **8.25**; Branch is still **4**. Stock History retains the -1.75 adjustment. Count history retains both the changed and matching observations. Cable remains **38.25** in Store.
 
-Why: a laptop's physical identity, custody and location are separate facts. No dedicated replacement wizard or old/new replacement relationship is claimed; reasons link the two units for this demonstration.
+Explain: one atomic session replaces several unrelated form submissions. If reviewed quantities/minimums change before confirmation, nothing in that session is saved; review again.
 
-## 4. Retirement and disposal
+## 4. Receive, distribute and issue
 
-Open DEMO-MON-001: Retired. Select Record disposal, reason/reference `Presentation disposal approval DEMO-01` → Record disposal. State becomes Disposed and retirement/disposal history remains. DEMO-MON-002 already demonstrates the completed state if time is short.
+1. On A4 paper → Receive, choose Store, quantity `10`, reference `DEMO-DELIVERY-01` → Receive stock. Store becomes **18.25**.
+2. Open A4 paper → Transfer. From Store, To Branch, quantity `3.25`, reason `Presentation branch replenishment`, reference `DEMO-BRANCH-01` → Transfer stock.
+3. Stock History shows one transfer ID with **-3.25** at Store and **+3.25** at Branch. Current Stock: Store **15**, Branch **7.25**, company total **22.25** before/after the transfer.
+4. Issue `1.25` from Branch → Branch **6**. Attempt to issue `100` from Branch: insufficient-stock feedback appears and balances/history do not change.
+5. Locations → Demo Branch shows stock positions and registered equipment/recipient information together.
 
-Available or Maintenance units can first be retired with a reason. Assigned units must be returned before retirement. Archive is a separate visibility action and cannot hide assigned equipment. Disposal records an outcome, not legal approval or certified destruction.
+Explain: transfer is distribution, not external receipt/consumption. An asset Item cannot enter these quantity workflows. Exact arithmetic supports fractional units without binary floating-point rounding.
 
-## What changed since the previous presentation
+## 5. Replace an assigned faulty laptop in one operation
 
-- One stock action area and clear Current Stock / Stock History / Count history tabs.
-- Readable positions with minimums, shortages and last-count status; real Item/Location drill-downs.
-- Safe unused-record deletion and dependency-aware Archive/Restore instead of accumulating accidental catalogue records.
-- Equipment state/location/recipient workbench, safe metadata editing and one combined paginated Activity feed.
-- Return-for-repair and same-item spare links connect existing safe operations.
-- Reasoned stock correction, separate fictional demo setup and private account configuration.
+1. Equipment → search `DEMO-LT-003` → open its tag. It is Assigned at Branch to Fictional Daniel.
+2. **Replace equipment** opens that unit's recipient/location context and available spares.
+3. Select `DEMO-LT-002`. Faulty unit destination **Demo Repair Room**; Spare destination **Demo Branch**. Problem `Keyboard failure`; Replacement reason `Keep branch work running` → Review replacement.
+4. The paired panels show **LT-003 → Maintenance**, Branch → Repair Room, and **LT-002 → Assigned**, Store → Branch. Both asset tags stay distinct. Confirm the custody/location checkbox → Confirm replacement.
+5. The saved replacement detail links both tags, the returned/new assignments and recorded movements/reason. Open LT-003: Maintenance, Repair Room, Unassigned. Open LT-002: Assigned, Branch, Fictional Daniel. Both workbenches link the replacement association.
+6. Optionally Complete repair on LT-003, outcome `Keyboard replaced and tested`, destination Store. It becomes Available; its earlier replacement remains evidence and does not claim the unit is still in repair now.
+
+Explain: one transaction reuses the existing return/repair/transfer/assignment managers. A claimed spare or changed recipient prevents partial completion. Blank destinations keep current physical location; the system never invents a move. This workflow requires an assigned faulty unit and a spare of the same asset Item.
+
+## 6. Print an internal asset label
+
+1. Open any tag → **Print asset label**. The label contains tag, item, brand/model and serial only when supplied. Older equipment does not need a manufacturer serial to have a searchable internal identity.
+2. Equipment list → select LT-001 and LT-002 → **Print selected labels**. The sheet contains only those selected tags.
+3. **Print labels** uses browser printing. A4 CSS gives two text-label columns and hides navigation/account controls. Check printer scale/margins and your paper or label stock before printing. The app does not print, scan or attach a physical label by itself.
+
+## 7. Complete and selective demo cleanup
+
+1. **Demo data controls** → choose DEMO-LT-004 under Equipment → Review selected equipment. The preview counts its custody/events/submission records. Typed `DEMO` deletes that registration and its demo history, not unrelated units.
+2. Choose DEMO-PAPER under Items → Review selected items. The preview includes balances, counts, movements, both linked transfer sides and any affected stocktake links/empty headers. Typed `DEMO` removes the complete selected demo scenario. Other stock items stay unchanged.
+3. A selected device's linked replacement headers are explicitly included. Unselected devices retain their own current custody/history. Shared stocktake sessions retain other items' observations; a session with no remaining observations is removed.
+4. **Clear demo data** → review all dependent counts → type `DEMO` → Confirm clear entire demo workspace. Items/locations/categories/equipment/stock/history/stocktakes/replacements are empty, but the schema and login remain usable.
+5. **Restore sample demo** → type `DEMO` → Confirm restore sample demo. Original fictional names/quantities return without changing your account. Old completed clear requests cannot erase the restored scenario.
+
+Explain: this destructive capability exists only in the strictly marked local inventory_demo connection. Working Inventory never gets demo-history deletion. The small confirmation-result ledger is retained deliberately for replay protection; it is not operational stock/equipment history. Do not run independent CLI writers or SQL editors alongside demo cleanup.
 
 ## Five-minute fallback
 
-1. Current Stock: show paper/toner shortages and exact fractional cable quantities.
-2. Open A4 paper → New stock count → Review → Confirm; point out count evidence and correcting movement.
-3. Transfer a small valid amount Store → Branch; show paired history and unchanged total.
-4. Open DEMO-LT-003 → Return for repair → choose repair destination → Find an available spare. Show DEMO-LT-001's existing full lifecycle if time is short.
-5. Show DEMO-MON-002 Disposed and an unused record's guarded cleanup page. Finish with administrator-only writes and preserved history.
+1. Dashboard: open one actual shortage and show the never-counted/maintenance/spare queues.
+2. Start stocktake for Store: paper `8.25`, toner `4`, cable blank → Review → Confirm. Show one session, one discrepancy, unchanged cable and a printable report.
+3. LT-003 → Replace equipment with LT-002, explicit Repair Room/Branch destinations → Review → Confirm. Open both linked tags.
+4. Equipment select two tags → Print selected labels. Show optional serial-free identification.
+5. Show a direct unused Delete and the Demo data controls Clear/Restore buttons. If time permits, perform typed Clear and Restore; the login survives.
 
-## Reasonable supervisor questions
+## What changed
 
-**Can staff accidentally issue too much?** Server checks reject negative stock inside the locked transaction. UI availability is informational and rechecked on save.
+Direct row Delete and bulk cleanup are now usable from four listings. The isolated demo has complete/selective destructive controls. Batch stocktakes, linked equipment replacement and printable label sheets are new workflows, not renamed single-record forms. The dashboard is a real work queue. Existing exact stock arithmetic, history, permissions and lifecycle rules remain.
 
-**What stops double clicks?** Persistent submission keys replay matching completed operations and reject changed details. A new form/key represents a new intent; this is not duplicate-document matching.
+## Questions to expect
 
-**Can two people assign the same laptop?** Equipment locking plus the unique active reservation prevents two open custodians. Separate-process MariaDB tests verify the competing operations.
+**Why can't I delete this working item?** Balances/history/dependencies preserve its meaning. Correct mistakes with documented movements or later physical observations, then Archive when eligible.
 
-**Can old PCs be converted into assets?** Used stock types/units cannot be rewritten. First verify physical units, register them under a correctly classified asset Item, then record a reasoned signed correction removing the erroneous stock representation and archive the zero-stock legacy Item. Do not falsely claim a physical count of zero PCs or erase old movements.
+**What about old PCs recorded as stock?** Verify actual physical units, create the correct asset Item and register unique tags. Record a reasoned signed correction removing the erroneous stock representation, then archive the zero-stock legacy Item. Do not change a used type/unit or falsely count zero physical PCs.
 
-**Why not delete old transactions?** They explain the current state and who recorded it. Corrections add evidence. Model guards are not a tamper-proof database security system; privileged SQL can bypass them.
+**Does blank mean zero?** No. A blank stocktake input is uncounted and untouched. An entered zero is a real observation.
 
-**Does it track daily consumption automatically?** No. Known receipts/issues and periodic counts update recorded balances. Minimums are per position, not forecasts or purchase orders.
+**Can somebody claim the spare while I review?** Yes; review is not a reservation. Confirmation locks/rechecks both units and rejects stale intent atomically. Different-administrator MariaDB tests observe the conflict waiting on real locks.
 
-**Does Return move equipment?** No. Transfer or an explicitly chosen repair destination records physical movement. Cancelling after Return for repair leaves an Available unit at the previous location until another deliberate action.
+**Does retrying duplicate it?** Matching completed submission keys return the earlier result. Changed details are rejected. A new form/key represents new intent. Demo Clear/Restore retains replay protection.
 
-## Limits to state clearly
+**Are historical status panels current?** Replacement details describe the handover. Open a unit for its current state and later activity.
 
-No purchasing/accounting, depreciation, repair-vendor integration, legal disposal approval, recipient account directory, automatic replacement wizard or bulk cleanup. Activity dates are precise to seconds; same-second ordering is stable for display but not evidence of subsecond sequence. Catalogue metadata uses ordinary last-write-wins edits, and hierarchy checks do not claim concurrent reparenting guarantees. Direct SQL/bulk writes bypass model protections. The demo reset path has guards and confirmation but is destructive to the explicitly named demo database; it is never a working-data maintenance tool.
+**Is printing guaranteed for our label printer?** No hardware integration is claimed. Use normal A4 browser printing and test the scale on your own printer/paper.
+
+**Is history tamper-proof?** Model/service guards and restrictive foreign keys protect normal operations. Privileged SQL/bulk updates can bypass them. Demo-only deletion is deliberately separate from working audit handling.
+
+## Honest limits
+
+No saved stocktake drafts/offline capture (up to 200 submitted positions per session), recipient account directory, purchasing/approval flow, vendor ticket integration, scanner/barcode system or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.

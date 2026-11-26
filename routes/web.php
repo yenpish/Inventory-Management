@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AssetLabelController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\EquipmentActionController;
@@ -25,6 +26,8 @@ Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (
 
 Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function (): void {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::get('/equipment-labels', [AssetLabelController::class, 'index'])->name('labels.index');
+    Route::get('/equipment/{equipment}/label', [AssetLabelController::class, 'show'])->whereNumber('equipment')->withTrashed()->name('labels.show');
     Route::get('/replacements', [EquipmentReplacementController::class, 'index'])->name('replacements.index');
     Route::get('/replacements/{replacement}', [EquipmentReplacementController::class, 'show'])->whereNumber('replacement')->name('replacements.show');
     Route::get('/stocktakes', [StocktakeController::class, 'index'])->name('stocktakes.index');

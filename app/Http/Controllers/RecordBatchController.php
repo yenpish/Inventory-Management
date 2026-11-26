@@ -10,9 +10,14 @@ use Illuminate\Validation\Rule;
 
 class RecordBatchController extends Controller
 {
-    public function preview(Request $request, RecordBatchManager $manager): View
+    public function preview(Request $request, RecordBatchManager $manager): View|RedirectResponse
     {
-        $data = $request->validate(['kind' => ['required', Rule::in(['categories', 'items', 'locations', 'equipment'])], 'action' => ['required', Rule::in(['delete', 'archive', 'restore'])], 'ids' => ['required', 'array', 'min:1', 'max:100'], 'ids.*' => ['required', 'integer', 'min:1', 'distinct']]);
+        $data = $request->validate(['kind' => ['required', Rule::in(['categories', 'items', 'locations', 'equipment'])], 'action' => ['required', Rule::in(['delete', 'archive', 'restore', 'labels'])], 'ids' => ['required', 'array', 'min:1', 'max:100'], 'ids.*' => ['required', 'integer', 'min:1', 'distinct']]);
+        if ($data['action'] === 'labels') {
+            abort_unless($data['kind'] === 'equipment', 422);
+
+            return to_route('labels.index', ['ids' => $data['ids']]);
+        }
         $rows = $manager->preview($data['kind'], $data['ids'], $data['action']);
         $token = $manager->seal($request->user(), ['purpose' => 'records', 'kind' => $data['kind'], 'action' => $data['action'], 'rows' => $rows]);
 

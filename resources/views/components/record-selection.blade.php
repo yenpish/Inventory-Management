@@ -7,5 +7,6 @@
         <button name="action" value="delete" class="button-danger disabled:cursor-not-allowed disabled:opacity-50">Delete selected</button>
         <button name="action" value="archive" class="button-secondary disabled:cursor-not-allowed disabled:opacity-50">Archive selected</button>
         <button name="action" value="restore" class="button-secondary disabled:cursor-not-allowed disabled:opacity-50">Restore selected</button>
+        @if($kind === 'equipment')<button name="action" value="labels" class="button-secondary disabled:cursor-not-allowed disabled:opacity-50">Print selected labels</button>@endif
     </form>
 @endcan

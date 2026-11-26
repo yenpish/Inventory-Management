@@ -29,7 +29,7 @@ class RecordManager
             $record instanceof ItemCategory => [['items', 'item_category_id']],
             $record instanceof Item => [['stock_balances', 'item_id'], ['stock_movements', 'item_id'], ['stock_counts', 'item_id'], ['stock_transfers', 'item_id'], ['equipment', 'item_id']],
             $record instanceof Location => [['stocktakes', 'location_id'], ['locations', 'parent_id'], ['stock_balances', 'location_id'], ['stock_movements', 'location_id'], ['stock_counts', 'location_id'], ['stock_transfers', 'from_location_id'], ['stock_transfers', 'to_location_id'], ['equipment', 'location_id'], ['equipment_events', 'from_location_id'], ['equipment_events', 'to_location_id']],
-            $record instanceof Equipment => [['equipment_assignments', 'equipment_id'], ['equipment_events', 'equipment_id']],
+            $record instanceof Equipment => [['equipment_replacements', 'faulty_equipment_id'], ['equipment_replacements', 'spare_equipment_id'], ['equipment_assignments', 'equipment_id'], ['equipment_events', 'equipment_id']],
         };
         foreach ($references as [$table, $column]) {
             if (DB::table($table)->where($column, $record->id)->lockForUpdate()->first() !== null) {
@@ -75,7 +75,7 @@ class RecordManager
             $first instanceof ItemCategory => [['items', 'item_category_id']],
             $first instanceof Item => [['stock_balances', 'item_id'], ['stock_movements', 'item_id'], ['stock_counts', 'item_id'], ['stock_transfers', 'item_id'], ['equipment', 'item_id']],
             $first instanceof Location => [['stocktakes', 'location_id'], ['locations', 'parent_id'], ['stock_balances', 'location_id'], ['stock_movements', 'location_id'], ['stock_counts', 'location_id'], ['stock_transfers', 'from_location_id'], ['stock_transfers', 'to_location_id'], ['equipment', 'location_id'], ['equipment_events', 'from_location_id'], ['equipment_events', 'to_location_id']],
-            $first instanceof Equipment => [['equipment_assignments', 'equipment_id'], ['equipment_events', 'equipment_id']],
+            $first instanceof Equipment => [['equipment_replacements', 'faulty_equipment_id'], ['equipment_replacements', 'spare_equipment_id'], ['equipment_assignments', 'equipment_id'], ['equipment_events', 'equipment_id']],
         };
         $ids = $records->modelKeys();
         $used = [];

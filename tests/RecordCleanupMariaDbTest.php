@@ -1,6 +1,10 @@
 <?php
 
 use App\DemoWorkspace;
+use App\EquipmentAssignmentManager;
+use App\EquipmentReplacementManager;
+use App\Models\Equipment;
+use App\Models\EquipmentReplacement;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Location;
@@ -11,6 +15,7 @@ use App\StockManager;
 use App\StocktakeManager;
 use Database\Seeders\DemoInventorySeeder;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -124,6 +129,39 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
         expect($worker->getOutput())->toContain('changed after review');
         expect(Stocktake::count())->toBe($sessionsBefore);
         expect($cable->stockBalances()->where('location_id', $store->id)->sole()->quantity)->toBe('37.2500');
+        $faulty = Equipment::where('asset_tag', 'DEMO-LT-003')->sole();
+        $spare = Equipment::where('asset_tag', 'DEMO-LT-002')->sole();
+        $repair = Location::where('code', 'DEMO-REPAIR')->sole();
+        $replacementScope = app(EquipmentReplacementManager::class)->preview($faulty->id, $spare->id, $repair->id, $faulty->location_id, 'Concurrent fault', 'Concurrent replacement');
+        $replacementToken = $operations->seal($actor, $replacementScope);
+        $replacementsBefore = EquipmentReplacement::count();
+        DB::beginTransaction();
+        $claimed = app(EquipmentAssignmentManager::class)->assign($spare, 'Concurrent fictional recipient', null, $actor, (string) Str::uuid());
+        $worker = new Process([PHP_BINARY, base_path('tests/RecordCleanupWorker.php'), (string) $actor->id, $replacementToken], base_path(), timeout: 30);
+        $worker->start();
+        $output = '';
+        expect($worker->waitUntil(function (string $type, string $chunk) use (&$output): bool {
+            $output .= $chunk;
+
+            return preg_match('/READY:([0-9]+)/', $output) === 1;
+        }))->toBeTrue();
+        $waiting = false;
+        $deadline = microtime(true) + 10;
+        while (microtime(true) < $deadline) {
+            $waiting = (int) $observer->selectOne("SELECT COUNT(*) AS total FROM information_schema.INNODB_TRX WHERE trx_state = 'LOCK WAIT'")->total > 0;
+            if ($waiting) {
+                break;
+            }
+            usleep(20000);
+        }
+        expect($waiting)->toBeTrue();
+        DB::commit();
+        expect($worker->wait())->toBe(2);
+        expect($worker->getOutput())->toContain('changed after review');
+        expect(EquipmentReplacement::count())->toBe($replacementsBefore);
+        expect($faulty->fresh()->status)->toBe('assigned');
+        expect($faulty->fresh()->currentAssignment->recipient_name)->toBe('Fictional Daniel');
+        app(EquipmentAssignmentManager::class)->returnEquipment($spare, $claimed, $actor, (string) Str::uuid());
         $category = ItemCategory::factory()->create(['code' => 'BROWSER-DELETE', 'name' => 'Unused review category']);
         ItemCategory::factory()->create(['code' => 'BROWSER-DELETE-2', 'name' => 'Second unused review category']);
         if (getenv('INVENTORY_CLEANUP_BROWSER') === '1') {

@@ -13,10 +13,10 @@
             @if($plan['action'] === 'restore')
                 <p class="text-sm">Recreate the fictional stock, equipment and history described in the demo guide. Existing accounts are preserved.</p>
             @else
-                <p class="text-sm text-red-800">The following demo records will be permanently removed. Both sides of selected items' transfers are included. Accounts, schema and replay protection are preserved.</p>
+                <p class="text-sm text-red-800">The following demo records will be permanently removed. Both sides of selected items' transfers are included. Linked replacement records are also removed; unselected units and their custody stay unchanged. Accounts, schema and replay protection are preserved.</p>
                 <dl class="grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-4 text-sm">
                     @foreach($plan['counts'] as $table => $count)
-                        <dt>{{ ['stocktakes' => 'Stocktake sessions', 'stocktake_entries' => 'Stocktake observations', 'equipment_submissions' => 'Equipment submission keys', 'equipment_assignments' => 'Assignments and returns', 'equipment_events' => 'Equipment activity', 'equipment' => 'Equipment registrations', 'stock_transfers' => 'Linked transfers', 'stock_counts' => 'Physical counts', 'stock_movements' => 'Stock movements', 'stock_balances' => 'Stock positions', 'items' => 'Items', 'item_categories' => 'Categories', 'locations' => 'Locations'][$table] }}</dt><dd class="text-right font-mono">{{ $count }}</dd>
+                        <dt>{{ ['equipment_replacements' => 'Linked replacement records', 'stocktakes' => 'Stocktake sessions', 'stocktake_entries' => 'Stocktake observations', 'equipment_submissions' => 'Equipment submission keys', 'equipment_assignments' => 'Assignments and returns', 'equipment_events' => 'Equipment activity', 'equipment' => 'Equipment registrations', 'stock_transfers' => 'Linked transfers', 'stock_counts' => 'Physical counts', 'stock_movements' => 'Stock movements', 'stock_balances' => 'Stock positions', 'items' => 'Items', 'item_categories' => 'Categories', 'locations' => 'Locations'][$table] }}</dt><dd class="text-right font-mono">{{ $count }}</dd>
                     @endforeach
                 </dl>
             @endif

@@ -102,6 +102,7 @@ class DemoWorkspace
         $assignmentIds = DB::table('equipment_assignments')->when($equipmentIds !== null, fn (Builder $query) => $query->whereIn('equipment_id', $equipmentIds))->pluck('id');
         $eventIds = DB::table('equipment_events')->when($equipmentIds !== null, fn (Builder $query) => $query->whereIn('equipment_id', $equipmentIds))->pluck('id');
         $queries = [
+            'equipment_replacements' => DB::table('equipment_replacements')->when($equipmentIds !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereIn('faulty_equipment_id', $equipmentIds)->orWhereIn('spare_equipment_id', $equipmentIds))),
             'equipment_submissions' => DB::table('equipment_submissions')->when($equipmentIds !== null, fn (Builder $query) => $query->where(fn (Builder $query) => $query->whereIn('assignment_id', $assignmentIds)->orWhereIn('event_id', $eventIds))),
             'equipment_assignments' => DB::table('equipment_assignments')->when($equipmentIds !== null, fn (Builder $query) => $query->whereIn('equipment_id', $equipmentIds)),
             'equipment_events' => DB::table('equipment_events')->when($equipmentIds !== null, fn (Builder $query) => $query->whereIn('equipment_id', $equipmentIds)),

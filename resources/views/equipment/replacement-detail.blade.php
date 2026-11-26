@@ -1,0 +1,9 @@
+<x-app-layout :title="'Replacement #'.$replacement->id">
+    <p class="mb-3 text-sm text-slate-600">{{ $replacement->completed_at->timezone('Asia/Kuala_Lumpur')->format('d M Y, H:i:s') }} · {{ $replacement->user->name }}</p>
+    <p class="mb-4 text-sm">Recipient at handover: <strong>{{ $replacement->returnedAssignment->recipient_name }}</strong></p>
+    <div class="mb-4 grid gap-4 sm:grid-cols-2">
+        <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-4"><h2 class="text-xs font-medium text-slate-500">Faulty unit · sent for repair</h2><a class="block font-mono text-lg font-semibold text-emerald-800" href="{{ route('equipment.show', $replacement->faultyEquipment) }}">{{ $replacement->faultyEquipment->asset_tag }}</a><p class="text-sm">{{ $replacement->repairEvent->fromLocation->name }} → {{ $replacement->repairEvent->toLocation->name }}</p><p class="text-sm">{{ $replacement->problem }}</p><p class="text-xs text-slate-500">Assignment #{{ $replacement->returned_assignment_id }} returned</p></section>
+        <section class="space-y-2 rounded-xl border border-slate-200 bg-white p-4"><h2 class="text-xs font-medium text-slate-500">Replacement · assigned at handover</h2><a class="block font-mono text-lg font-semibold text-emerald-800" href="{{ route('equipment.show', $replacement->spareEquipment) }}">{{ $replacement->spareEquipment->asset_tag }}</a><p class="text-sm">{{ $replacement->spareTransferEvent ? $replacement->spareTransferEvent->fromLocation->name.' → '.$replacement->spareTransferEvent->toLocation->name : 'No physical transfer recorded' }}</p><p class="text-sm">{{ $replacement->reason }}</p><p class="text-xs text-slate-500">Assignment #{{ $replacement->replacement_assignment_id }} recorded</p></section>
+    </div>
+    <p class="text-xs text-slate-500">This page records the handover. Open either unit for its current status and later activity.</p>
+</x-app-layout>

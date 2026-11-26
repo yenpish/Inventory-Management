@@ -1,6 +1,7 @@
 <?php
 
 use App\DemoWorkspace;
+use App\EquipmentReplacementManager;
 use App\Models\User;
 use App\RecordBatchManager;
 use App\StocktakeManager;
@@ -30,7 +31,11 @@ $scope = $operations->open($actor, $argv[2] ?? '');
 echo 'READY:'.DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n";
 flush();
 try {
-    $result = ($scope['purpose'] ?? null) === 'stocktake' ? ['stocktake' => app(StocktakeManager::class)->confirm($actor, $scope)?->id] : app(DemoWorkspace::class)->perform($actor, $scope, $operations);
+    $result = match ($scope['purpose'] ?? null) {
+        'stocktake' => ['stocktake' => app(StocktakeManager::class)->confirm($actor, $scope)?->id],
+        'replacement' => ['replacement' => app(EquipmentReplacementManager::class)->confirm($actor, $scope)?->id],
+        default => app(DemoWorkspace::class)->perform($actor, $scope, $operations),
+    };
 } catch (ValidationException $exception) {
     echo json_encode($exception->errors(), JSON_THROW_ON_ERROR);
     exit(2);

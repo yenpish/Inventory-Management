@@ -5,6 +5,7 @@ use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\EquipmentActionController;
 use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
+use App\Http\Controllers\EquipmentReplacementController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OperationalDetailController;
 use App\Http\Controllers\RecordBatchController;
@@ -24,6 +25,8 @@ Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (
 
 Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function (): void {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::get('/replacements', [EquipmentReplacementController::class, 'index'])->name('replacements.index');
+    Route::get('/replacements/{replacement}', [EquipmentReplacementController::class, 'show'])->whereNumber('replacement')->name('replacements.show');
     Route::get('/stocktakes', [StocktakeController::class, 'index'])->name('stocktakes.index');
     Route::get('/stocktakes/{stocktake}', [StocktakeController::class, 'show'])->whereNumber('stocktake')->name('stocktakes.show');
     Route::get('/dashboard', [InventoryController::class, 'dashboard'])->name('dashboard');
@@ -37,6 +40,9 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/equipment/{equipment}/replace', [EquipmentReplacementController::class, 'create'])->name('replacements.create');
+    Route::post('/equipment/{equipment}/replace/preview', [EquipmentReplacementController::class, 'preview'])->name('replacements.preview');
+    Route::post('/replacements', [EquipmentReplacementController::class, 'store'])->name('replacements.store');
     Route::get('/stocktakes/create', [StocktakeController::class, 'create'])->name('stocktakes.create');
     Route::post('/stocktakes/preview', [StocktakeController::class, 'preview'])->name('stocktakes.preview');
     Route::post('/stocktakes', [StocktakeController::class, 'store'])->name('stocktakes.store');

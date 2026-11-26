@@ -4,6 +4,7 @@ use App\DemoWorkspace;
 use App\EquipmentAssignmentManager;
 use App\EquipmentLifecycleManager;
 use App\Models\Equipment;
+use App\Models\EquipmentReplacement;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\User;
@@ -43,11 +44,11 @@ test('whole demo cleanup preserves accounts schema and replay ledger through res
     $preview = $this->post(route('demo-data.preview'), ['action' => 'clear'])->assertOk()->assertSee('Stock movements')->assertSee('Accounts, schema');
     $data = ['token' => $preview->viewData('token'), 'confirmation' => 'DEMO'];
     $this->post(route('demo-data.store'), $data)->assertSessionHasNoErrors();
-    foreach (['stocktakes', 'stocktake_entries', 'items', 'locations', 'item_categories', 'stock_movements', 'stock_counts', 'stock_transfers', 'stock_balances', 'equipment', 'equipment_events', 'equipment_assignments', 'equipment_submissions'] as $table) {
+    foreach (['equipment_replacements', 'stocktakes', 'stocktake_entries', 'items', 'locations', 'item_categories', 'stock_movements', 'stock_counts', 'stock_transfers', 'stock_balances', 'equipment', 'equipment_events', 'equipment_assignments', 'equipment_submissions'] as $table) {
         $this->assertDatabaseCount($table, 0);
     }
     $this->assertDatabaseCount('users', 1);
-    $this->assertDatabaseCount('record_operations', 2);
+    $this->assertDatabaseCount('record_operations', 3);
     $restore = $this->post(route('demo-data.preview'), ['action' => 'restore'])->assertOk();
     $this->post(route('demo-data.store'), ['token' => $restore->viewData('token'), 'confirmation' => 'DEMO'])->assertSessionHasNoErrors();
     $this->assertDatabaseCount('users', 1);
@@ -120,7 +121,19 @@ test('demo cleanup rolls back all earlier history deletion when a later statemen
     });
     expect(fn () => $workspace->perform($this->admin, $scope, $operations))->toThrow(RuntimeException::class);
     $this->assertDatabaseCount('equipment', 7);
-    $this->assertDatabaseCount('equipment_assignments', 3);
+    $this->assertDatabaseCount('equipment_assignments', 4);
     $this->assertDatabaseCount('stock_transfers', 2);
-    $this->assertDatabaseCount('record_operations', 1);
+    $this->assertDatabaseCount('record_operations', 2);
+});
+
+test('selective demo cleanup removes a cross unit replacement link and preserves the unselected spare custody', function () {
+    allowIsolatedDemoCleanup();
+    $replacement = EquipmentReplacement::factory()->create();
+    $spare = $replacement->spareEquipment;
+    $preview = $this->post(route('demo-data.preview'), ['action' => 'reset-equipment', 'ids' => [$replacement->faulty_equipment_id]])->assertOk()->assertSee('Linked replacement records');
+    expect($preview->viewData('plan')['counts']['equipment_replacements'])->toBe(1);
+    $this->post(route('demo-data.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'DEMO'])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('equipment_replacements', 0);
+    expect($spare->fresh()->status)->toBe('assigned');
+    expect($spare->fresh()->currentAssignment->recipient_name)->toBe('Fictional recipient');
 });

@@ -3,11 +3,14 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\InventoryFilterRequest;
+use App\Models\Equipment;
+use App\Models\EquipmentReplacement;
 use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\StockBalance;
 use App\Models\StockMovement;
+use App\Models\Stocktake;
 use App\RecordManager;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -17,19 +20,24 @@ class InventoryController extends Controller
 {
     public function dashboard(): View
     {
+        $stock = StockBalance::operational();
+        $spares = Equipment::operational()->where('status', 'available')->whereDoesntHave('currentAssignment');
+        $maintenance = Equipment::where('status', 'maintenance');
+
         return view('inventory.dashboard', [
-            'metrics' => [
-                'items' => Item::count(),
-                'categories' => ItemCategory::count(),
-                'locations' => Location::count(),
-                'movements' => StockMovement::count(),
+            'queues' => [
+                'low' => (clone $stock)->whereColumn('quantity', '<', 'minimum_quantity')->count(),
+                'uncounted' => (clone $stock)->uncounted()->count(),
+                'maintenance' => (clone $maintenance)->count(),
+                'spares' => (clone $spares)->count(),
             ],
-            'stockItems' => Item::where('tracking_type', 'stock')->count(),
-            'assetItems' => Item::where('tracking_type', 'asset')->count(),
-            'positiveBalances' => StockBalance::where('quantity', '>', 0)->count(),
-            'zeroBalances' => StockBalance::where('quantity', 0)->count(),
+            'lowPositions' => (clone $stock)->with(['item', 'location'])->whereColumn('quantity', '<', 'minimum_quantity')->orderBy('item_id')->orderBy('location_id')->limit(5)->get(),
+            'uncountedPositions' => (clone $stock)->with(['item', 'location'])->uncounted()->orderBy('item_id')->orderBy('location_id')->limit(5)->get(),
+            'maintenanceUnits' => (clone $maintenance)->with(['item', 'location'])->orderBy('asset_tag')->limit(5)->get(),
+            'spareUnits' => (clone $spares)->with(['item', 'location'])->orderBy('asset_tag')->limit(5)->get(),
+            'recentStocktakes' => Stocktake::with(['location', 'user'])->withCount('entries')->latest('id')->limit(5)->get(),
+            'recentReplacements' => EquipmentReplacement::with(['faultyEquipment', 'spareEquipment', 'returnedAssignment'])->latest('id')->limit(5)->get(),
             'recentMovements' => StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation'])->latest('id')->limit(5)->get(),
-            'categoryOverview' => ItemCategory::withCount('items')->orderByDesc('items_count')->orderBy('name')->limit(5)->get(),
         ]);
     }
 
@@ -86,7 +94,9 @@ class InventoryController extends Controller
 
     public function balances(InventoryFilterRequest $request): View
     {
-        $query = StockBalance::withCountStatus()->with(['item', 'location']);
+        $query = StockBalance::withCountStatus()->with(['item', 'location'])
+            ->when($request->validated('operational'), fn (Builder $query) => $query->operational())
+            ->when($request->validated('count_status') === 'never', fn (Builder $query) => $query->uncounted());
         $search = trim($request->validated('q') ?? '');
         $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
             ->whereHas('item', fn (Builder $query) => $query->where(fn (Builder $query) => $query

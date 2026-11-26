@@ -45,8 +45,7 @@ test('dashboard metrics and recent activity reflect real records', function () {
     Item::factory()->for($item->category, 'category')->create(['tracking_type' => 'asset']);
 
     $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()
-        ->assertViewHas('metrics', ['items' => 2, 'categories' => 1, 'locations' => 1, 'movements' => 1])
-        ->assertViewHas('positiveBalances', 1)->assertViewHas('zeroBalances', 0)
+        ->assertViewHas('queues', ['low' => 0, 'uncounted' => 1, 'maintenance' => 0, 'spares' => 0])
         ->assertSee($item->name)->assertSee('+2.5');
 });
 

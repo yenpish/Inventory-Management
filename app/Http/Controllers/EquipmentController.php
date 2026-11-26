@@ -37,6 +37,8 @@ class EquipmentController extends Controller
     {
         $search = trim($request->validated('q') ?? '');
         $equipment = Equipment::with(['item', 'location'])
+            ->when($request->validated('operational'), fn (Builder $query) => $query->operational())
+            ->when($request->validated('operational') && $request->validated('status') === 'available', fn (Builder $query) => $query->whereDoesntHave('currentAssignment'))
             ->when($request->validated('records') === 'archived', fn (Builder $query) => $query->onlyTrashed())
             ->when($request->validated('records') === 'all', fn (Builder $query) => $query->withTrashed())
             ->when($search !== '', function (Builder $query) use ($search): void {

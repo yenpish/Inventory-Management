@@ -3,6 +3,7 @@
         <div class="mb-4"><a href="{{ route('equipment.create') }}" class="button-primary">Register equipment</a></div>
     @endcan
     <x-filters :reset-url="route('equipment.index')" placeholder="Asset tag, serial, item, brand or model">
+        @if(request('operational'))<input type="hidden" name="operational" value="1">@endif
         <x-select-filter name="item" label="Asset item" :options="$itemOptions" placeholder="All asset items" />
         <x-select-filter name="location" label="Location" :options="$locationOptions" placeholder="All locations" />
         <x-select-filter name="status" label="Status" :options="$statusOptions" placeholder="All statuses" />

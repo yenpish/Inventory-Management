@@ -19,6 +19,8 @@ class InventoryFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'operational' => ['nullable', 'boolean'],
+            'count_status' => ['nullable', Rule::in(['never'])],
             'q' => ['nullable', 'string', 'max:100'],
             'status' => ['nullable', Rule::in(['current', 'active', 'inactive', 'archived', 'all'])],
             'tracking_type' => ['nullable', Rule::in(['stock', 'asset'])],

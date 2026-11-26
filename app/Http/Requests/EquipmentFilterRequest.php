@@ -17,6 +17,7 @@ class EquipmentFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'operational' => ['nullable', 'boolean'],
             'q' => ['nullable', 'string', 'max:100'],
             'item' => ['nullable', 'integer', Rule::exists('items', 'id')],
             'location' => ['nullable', 'integer', Rule::exists('locations', 'id')],

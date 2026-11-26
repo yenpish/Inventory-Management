@@ -20,6 +20,18 @@ class StockBalance extends Model
         return $query->select('stock_balances.*')->selectRaw('quantity < minimum_quantity as below_minimum')->addSelect(['last_count_at' => StockCount::select('occurred_at')->whereColumn('item_id', 'stock_balances.item_id')->whereColumn('location_id', 'stock_balances.location_id')->latest('id')->limit(1)]);
     }
 
+    #[Scope]
+    protected function operational(Builder $query): Builder
+    {
+        return $query->whereHas('item', fn (Builder $query) => $query->whereNull('items.deleted_at')->where('is_active', true)->where('tracking_type', 'stock'))->whereHas('location', fn (Builder $query) => $query->whereNull('locations.deleted_at')->where('is_active', true));
+    }
+
+    #[Scope]
+    protected function uncounted(Builder $query): Builder
+    {
+        return $query->whereNotExists(fn (\Illuminate\Database\Query\Builder $query) => $query->selectRaw('1')->from('stock_counts')->whereColumn('stock_counts.item_id', 'stock_balances.item_id')->whereColumn('stock_counts.location_id', 'stock_balances.location_id'));
+    }
+
     /** @use HasFactory<StockBalanceFactory> */
     use HasFactory;
 

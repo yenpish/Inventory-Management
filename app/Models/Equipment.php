@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\EquipmentFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -56,6 +58,12 @@ class Equipment extends Model
                 throw ValidationException::withMessages(['equipment' => 'Return this equipment before archiving it.']);
             }
         });
+    }
+
+    #[Scope]
+    protected function operational(Builder $query): Builder
+    {
+        return $query->whereHas('item', fn (Builder $query) => $query->whereNull('items.deleted_at')->where('is_active', true)->where('tracking_type', 'asset'))->whereHas('location', fn (Builder $query) => $query->whereNull('locations.deleted_at')->where('is_active', true));
     }
 
     public function assignments(): HasMany

@@ -3,8 +3,12 @@
 use App\DemoWorkspace;
 use App\Models\Item;
 use App\Models\ItemCategory;
+use App\Models\Location;
+use App\Models\Stocktake;
 use App\Models\User;
 use App\RecordBatchManager;
+use App\StockManager;
+use App\StocktakeManager;
 use Database\Seeders\DemoInventorySeeder;
 use Illuminate\Support\Facades\DB;
 use Symfony\Component\Process\Process;
@@ -90,6 +94,36 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
         expect($worker->getOutput())->toContain('"replayed":true');
         $this->assertDatabaseCount('items', 0);
         app(DemoInventorySeeder::class)->run();
+        $cable = Item::where('code', 'DEMO-CABLE')->sole();
+        $store = Location::where('code', 'DEMO-STORE')->sole();
+        $stocktakeScope = app(StocktakeManager::class)->preview($store, [$cable->id => '37.25'], 'Concurrent storeroom check');
+        $stocktakeToken = $operations->seal($actor, $stocktakeScope);
+        $sessionsBefore = Stocktake::count();
+        DB::beginTransaction();
+        app(StockManager::class)->issue($cable, $store, '1', $actor);
+        $worker = new Process([PHP_BINARY, base_path('tests/RecordCleanupWorker.php'), (string) $actor->id, $stocktakeToken], base_path(), timeout: 30);
+        $worker->start();
+        $output = '';
+        expect($worker->waitUntil(function (string $type, string $chunk) use (&$output): bool {
+            $output .= $chunk;
+
+            return preg_match('/READY:([0-9]+)/', $output) === 1;
+        }))->toBeTrue();
+        $waiting = false;
+        $deadline = microtime(true) + 10;
+        while (microtime(true) < $deadline) {
+            $waiting = (int) $observer->selectOne("SELECT COUNT(*) AS total FROM information_schema.INNODB_TRX WHERE trx_state = 'LOCK WAIT'")->total > 0;
+            if ($waiting) {
+                break;
+            }
+            usleep(20000);
+        }
+        expect($waiting)->toBeTrue();
+        DB::commit();
+        expect($worker->wait())->toBe(2);
+        expect($worker->getOutput())->toContain('changed after review');
+        expect(Stocktake::count())->toBe($sessionsBefore);
+        expect($cable->stockBalances()->where('location_id', $store->id)->sole()->quantity)->toBe('37.2500');
         $category = ItemCategory::factory()->create(['code' => 'BROWSER-DELETE', 'name' => 'Unused review category']);
         ItemCategory::factory()->create(['code' => 'BROWSER-DELETE-2', 'name' => 'Second unused review category']);
         if (getenv('INVENTORY_CLEANUP_BROWSER') === '1') {

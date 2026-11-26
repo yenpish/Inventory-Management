@@ -108,3 +108,16 @@ html[data-sidebar="compact"] { --sidebar-width: 4.5rem; }
 @layer components {
  .button-danger { @apply inline-flex items-center justify-center rounded-lg bg-red-700 px-3 py-2 text-sm font-medium text-white hover:bg-red-800 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700; }
 }
+
+@media print {
+    .desktop-sidebar, header, #mobile-navigation, .print\:hidden { display: none !important; }
+    .application-shell { margin-left: 0 !important; padding-left: 0 !important; }
+    main { max-width: none !important; padding: 0 !important; }
+    .table-viewport { overflow: visible !important; }
+    .data-table { display: table !important; width: 100%; }
+    .data-table thead { display: table-header-group !important; }
+    .data-table tbody { display: table-row-group !important; }
+    .data-table tr { display: table-row !important; break-inside: avoid; }
+    .data-table th, .data-table td { display: table-cell !important; padding: 6pt !important; }
+    .data-table td::before { display: none !important; }
+}

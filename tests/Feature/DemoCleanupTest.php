@@ -43,11 +43,11 @@ test('whole demo cleanup preserves accounts schema and replay ledger through res
     $preview = $this->post(route('demo-data.preview'), ['action' => 'clear'])->assertOk()->assertSee('Stock movements')->assertSee('Accounts, schema');
     $data = ['token' => $preview->viewData('token'), 'confirmation' => 'DEMO'];
     $this->post(route('demo-data.store'), $data)->assertSessionHasNoErrors();
-    foreach (['items', 'locations', 'item_categories', 'stock_movements', 'stock_counts', 'stock_transfers', 'stock_balances', 'equipment', 'equipment_events', 'equipment_assignments', 'equipment_submissions'] as $table) {
+    foreach (['stocktakes', 'stocktake_entries', 'items', 'locations', 'item_categories', 'stock_movements', 'stock_counts', 'stock_transfers', 'stock_balances', 'equipment', 'equipment_events', 'equipment_assignments', 'equipment_submissions'] as $table) {
         $this->assertDatabaseCount($table, 0);
     }
     $this->assertDatabaseCount('users', 1);
-    $this->assertDatabaseCount('record_operations', 1);
+    $this->assertDatabaseCount('record_operations', 2);
     $restore = $this->post(route('demo-data.preview'), ['action' => 'restore'])->assertOk();
     $this->post(route('demo-data.store'), ['token' => $restore->viewData('token'), 'confirmation' => 'DEMO'])->assertSessionHasNoErrors();
     $this->assertDatabaseCount('users', 1);
@@ -122,5 +122,5 @@ test('demo cleanup rolls back all earlier history deletion when a later statemen
     $this->assertDatabaseCount('equipment', 7);
     $this->assertDatabaseCount('equipment_assignments', 3);
     $this->assertDatabaseCount('stock_transfers', 2);
-    $this->assertDatabaseCount('record_operations', 0);
+    $this->assertDatabaseCount('record_operations', 1);
 });

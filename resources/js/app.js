@@ -107,3 +107,5 @@ if (selectionForm) {
     window.addEventListener('pageshow', sync);
     sync();
 }
+
+document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));

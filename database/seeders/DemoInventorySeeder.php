@@ -10,8 +10,10 @@ use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\User;
+use App\RecordBatchManager;
 use App\RecordManager;
 use App\StockManager;
+use App\StocktakeManager;
 use Illuminate\Database\Seeder;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -21,7 +23,7 @@ class DemoInventorySeeder extends Seeder
     public function run(): void
     {
         app(DemoWorkspace::class)->assertSafe();
-        if (Item::withTrashed()->where('code', 'DEMO-PAPER')->exists()) {
+        if (Item::withTrashed()->exists() || ItemCategory::withTrashed()->exists() || Location::withTrashed()->exists() || Equipment::withTrashed()->exists()) {
             return;
         }
         DB::transaction(function (): void {
@@ -52,6 +54,10 @@ class DemoInventorySeeder extends Seeder
             $stock->count($toner, $store, '4', '4', '5', 'Opening physical check', $actor, (string) Str::uuid());
             $stock->receive($cable, $store, '50.5', $actor, 'Opening demo receipt');
             $stock->transfer($cable, $store, $branch, '12.25', 'Branch network work', 'DEMO-DIST-002', $actor, (string) Str::uuid());
+            $stocktakes = app(StocktakeManager::class);
+            $operations = app(RecordBatchManager::class);
+            $sessionScope = $stocktakes->preview($store, [$toner->id => '4', $cable->id => '38.25'], 'Opening storeroom stocktake');
+            $stocktakes->confirm($actor, $operations->open($actor, $operations->seal($actor, $sessionScope)));
             $create = fn (string $tag, Item $item, Location $location): Equipment => Equipment::create(['item_id' => $item->id, 'asset_tag' => $tag, 'brand' => 'Demo', 'model' => $item->id === $laptop->id ? 'Pro 14' : 'Display 24', 'location_id' => $location->id, 'status' => 'available']);
             $assignments = app(EquipmentAssignmentManager::class);
             $lifecycle = app(EquipmentLifecycleManager::class);

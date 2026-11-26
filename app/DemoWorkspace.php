@@ -108,6 +108,10 @@ class DemoWorkspace
             'equipment' => DB::table('equipment')->when($equipmentIds !== null, fn (Builder $query) => $query->whereIn('id', $equipmentIds)),
         ];
         if ($kind !== 'equipment') {
+            $selectedCounts = DB::table('stock_counts')->when($kind === 'items', fn (Builder $query) => $query->whereIn('item_id', $ids))->pluck('id');
+            $emptySessions = DB::table('stocktakes')->whereNotExists(fn (Builder $query) => $query->selectRaw('1')->from('stocktake_entries')->whereColumn('stocktake_id', 'stocktakes.id')->whereNotIn('stock_count_id', $selectedCounts))->pluck('id');
+            $queries['stocktake_entries'] = DB::table('stocktake_entries')->when($kind === 'items', fn (Builder $query) => $query->whereIn('stock_count_id', $selectedCounts));
+            $queries['stocktakes'] = DB::table('stocktakes')->when($kind === 'items', fn (Builder $query) => $query->whereIn('id', $emptySessions));
             foreach (['stock_transfers', 'stock_counts', 'stock_movements', 'stock_balances'] as $table) {
                 $queries[$table] = DB::table($table)->when($kind === 'items', fn (Builder $query) => $query->whereIn('item_id', $ids));
             }

@@ -12,6 +12,7 @@ use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StocktakeController;
 use App\Http\Controllers\StockTransferController;
 use Illuminate\Support\Facades\Route;
 
@@ -23,6 +24,8 @@ Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (
 
 Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function (): void {
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
+    Route::get('/stocktakes', [StocktakeController::class, 'index'])->name('stocktakes.index');
+    Route::get('/stocktakes/{stocktake}', [StocktakeController::class, 'show'])->whereNumber('stocktake')->name('stocktakes.show');
     Route::get('/dashboard', [InventoryController::class, 'dashboard'])->name('dashboard');
     Route::get('/items', [InventoryController::class, 'items'])->name('items.index');
     Route::get('/categories', [InventoryController::class, 'categories'])->name('categories.index');
@@ -34,6 +37,9 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/stocktakes/create', [StocktakeController::class, 'create'])->name('stocktakes.create');
+    Route::post('/stocktakes/preview', [StocktakeController::class, 'preview'])->name('stocktakes.preview');
+    Route::post('/stocktakes', [StocktakeController::class, 'store'])->name('stocktakes.store');
     Route::get('/demo-data', [DemoDataController::class, 'index'])->name('demo-data.index');
     Route::post('/demo-data/preview', [DemoDataController::class, 'preview'])->name('demo-data.preview');
     Route::post('/demo-data', [DemoDataController::class, 'store'])->name('demo-data.store');

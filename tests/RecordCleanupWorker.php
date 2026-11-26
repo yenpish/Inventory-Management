@@ -3,8 +3,10 @@
 use App\DemoWorkspace;
 use App\Models\User;
 use App\RecordBatchManager;
+use App\StocktakeManager;
 use Illuminate\Contracts\Console\Kernel;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\ValidationException;
 
 require __DIR__.'/../vendor/autoload.php';
 if (getenv('INVENTORY_DEMO_CLEANUP_VERIFY') !== '1' || getenv('DB_PORT') !== '3311') {
@@ -27,5 +29,10 @@ $operations = app(RecordBatchManager::class);
 $scope = $operations->open($actor, $argv[2] ?? '');
 echo 'READY:'.DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n";
 flush();
-$result = app(DemoWorkspace::class)->perform($actor, $scope, $operations);
+try {
+    $result = ($scope['purpose'] ?? null) === 'stocktake' ? ['stocktake' => app(StocktakeManager::class)->confirm($actor, $scope)?->id] : app(DemoWorkspace::class)->perform($actor, $scope, $operations);
+} catch (ValidationException $exception) {
+    echo json_encode($exception->errors(), JSON_THROW_ON_ERROR);
+    exit(2);
+}
 echo json_encode($result, JSON_THROW_ON_ERROR)."\n";

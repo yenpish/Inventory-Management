@@ -8,6 +8,7 @@
         ['Equipment', 'equipment.index', 'equipment'],
         ['Current Stock', 'balances.index', 'balances'],
         ['Stock History', 'movements.index', 'history'],
+        ['Stocktakes', 'stocktakes.index', 'balances'],
     ];
 @endphp
 <a href="{{ route('dashboard') }}" aria-label="Inventory Management home" class="sidebar-brand flex items-center gap-3 px-4 py-5 text-white">
@@ -19,6 +20,7 @@
         @if(in_array($route, ['items.index', 'equipment.index', 'balances.index'], true))<p class="sidebar-label mt-3 mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{{ match($route) { 'items.index' => 'Catalogue', 'equipment.index' => 'Equipment', default => 'Stock' } }}</p>@endif
         @php
             $isCurrent = request()->routeIs($route)
+                || ($route === 'stocktakes.index' && request()->routeIs('stocktakes.*'))
                 || ($route === 'equipment.index' && request()->routeIs('equipment.*'))
                 || ($route === 'balances.index' && request()->routeIs('stock.*', 'counts.*', 'transfers.*'))
                 || ($route === 'items.index' && request()->routeIs('items.show'))

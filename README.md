@@ -1,11 +1,16 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Inventory Management
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Internal Laravel inventory application using Blade, Tailwind CSS and small JavaScript behaviours. Stock tracks exact quantities per location; equipment tracks individual asset tags, custody and lifecycle history. All application data requires login and all writes require administrator access.
+
+## Demo-ready workflows
+
+Current Stock has one action area: Receive, Issue, Transfer and New stock count. Current Stock, Stock History and Count history are distinct tabs. Open an item or location to inspect related stock/equipment; open an asset tag for its state, custody and combined paginated Activity feed. Metadata edits cannot change equipment identity, status or physical location.
+
+Manage record permits permanent deletion only when no dependent records exist, with explicit DELETE confirmation. Otherwise eligible records can be archived/restored. Assigned equipment, positive stock and live dependent equipment/sub-locations prevent inappropriate archiving. Operational history has no delete action. Correct stock with a reasoned adjustment or a later physical count.
+
+The separate `inventory_demo` environment contains fictional stock, minimums, transfers, custody, repairs and disposal history. It never seeds working Inventory. Run `php artisan app:demo --account` interactively to prepare it and privately choose your login. No usable shared password is supplied. Reset is restricted to local, fixed-name, marked demo databases and requires explicit confirmation; `--no-interaction` refuses reset/account changes. The command leaves `.env` alone. Follow the separate-terminal startup instructions in [the demo walkthrough](docs/DEMO_WALKTHROUGH.md), including separate session/cache connections. Server permissions to create a database are required.
+
+No new migrations or dependencies were needed for this UI/cleanup/demo update. Normal migrations were applied only to new demo/disposable databases. Do not reset the working database to prepare a presentation.
 
 ## Fresh local clone
 
@@ -46,7 +51,7 @@ php artisan test --compact
 php artisan serve
 ```
 
-The account command prompts privately for your own credentials. There are no default credentials or demo records. Open the address printed by Artisan, or use a separately configured Herd site with the matching `APP_URL`. Keep the database service running: the default session and cache drivers use it. The compiled build is sufficient for this milestone; `npm run dev` is optional during frontend work. Do not use `composer run setup` as a shortcut: it regenerates the key and runs migrations before you can verify the target. No reset commands or seeders are needed.
+The account command prompts privately for your own credentials. There are no default credentials or automatically seeded working records. The optional isolated demo setup is documented below. Open the address printed by Artisan, or use a separately configured Herd site with the matching `APP_URL`. Keep the database service running: the default session and cache drivers use it. The compiled build is sufficient for this milestone; `npm run dev` is optional during frontend work. Do not use `composer run setup` as a shortcut: it regenerates the key and runs migrations before you can verify the target. No reset commands or seeders are needed.
 
 The normal tests run migrations against SQLite memory, including the administrator and submission-key migrations. This verifies a clean SQLite install; MariaDB schema conversion and locking have the separate opt-in checks documented below. The UTC correction migration is forward-only, so do not expect a full migration rollback to succeed.
 
@@ -54,7 +59,7 @@ The normal tests run migrations against SQLite memory, including the administrat
 
 After checking your own server and database, inspect `php artisan migrate:status` and run normal migrations. Five additive changes create stock counts, per-position minimums, equipment events, event-linked equipment submissions and linked stock transfers. The equipment submission extension is forward-only to preserve new history; do not use reset/fresh/rollback as an upgrade shortcut. No demo data is seeded.
 
-- **Stock count:** Current Stock → Stock count → Review count → Confirm. Records the recorded/observed quantities, correction, reason, actor and UTC confirmation date. Non-zero differences reuse StockManager adjustments; a matching count records an observation without a zero movement. A stale confirmation is rejected if recorded stock changed.
+- **Stock count:** Current Stock → New stock count → Review count → Confirm count → Item overview. Use the Count history tab for observations. Records the recorded/observed quantities, correction, reason, actor and UTC confirmation date. Non-zero differences reuse StockManager adjustments; a matching count records an observation without a zero movement. A stale confirmation is rejected if recorded stock changed.
 - **Minimums:** Optional for each item/location, maintained during a count and reused on later forms. Blank deliberately removes the minimum. Current Stock offers a Below minimum filter based on recorded quantities; counts are point-in-time observations, not automatic consumption tracking.
 - **Stock transfer:** Current Stock → Transfer. One transaction links the source issue and destination receipt under a shared transfer ID shown in Stock History. Both sides roll back if either fails.
 - **Equipment transfer:** Open an asset tag → Transfer. Physical location changes; recipient/custody stays unchanged.
@@ -62,7 +67,7 @@ After checking your own server and database, inspect `php artisan migrate:status
 - **Retirement/disposal:** Available or maintenance units can be retired with a reason. Record disposal is a separate action for retired equipment; neither deletes identity or history.
 - **Replacement:** Return/send the broken unit for repair, transfer a distinct available spare to the branch and assign the spare. Both units keep independent histories; no replacement wizard or order subsystem is implied.
 
-All new writes are administrator-only and use persistent submission tokens. Equipment actions share the existing token ledger. Normal Eloquent edits cannot silently change equipment location or lifecycle status. Direct SQL/bulk updates remain outside model protections.
+All writes are administrator-only. Stock and equipment operational writes use persistent submission tokens. Equipment actions share the existing token ledger. Normal Eloquent edits cannot silently change equipment location or lifecycle status. Direct SQL/bulk updates remain outside model protections.
 
 Run the new disposable MariaDB workflow/concurrency verification only on a server where creating a random test database is allowed:
 
@@ -84,7 +89,7 @@ For an existing installation, verify the server/database using the setup checks 
 
 Registration accepts only active, unarchived asset items and locations. It locks the item and location in a transaction and rechecks eligibility before insertion. A database unique index is the final duplicate-tag safeguard, including repeated submissions. Foreign keys restrict permanent parent deletion; relationships retain archived item/location references. Item type changes are blocked by the Item model while any equipment, including soft-deleted equipment, depends on it. The web registration and item-edit paths both lock the item first, serialising registration against type changes.
 
-Search covers tag, serial number, brand, model and item name/code. Filters cover asset item, location and status, with 20-row pagination. Registration does not create stock balances or stock movements. Open an asset tag for transfers, repair, retirement, assignments and history. There are no equipment edit/delete screens. Direct SQL/bulk updates bypass model guards.
+Search covers tag, serial number, brand, model and item name/code. Filters cover asset item, location and status, with 20-row pagination. Registration does not create stock balances or stock movements. Open an asset tag for transfers, repair, retirement, assignments and history. Edit details changes brand, model and serial only. Manage record offers dependency-checked deletion or archive/restore; assigned equipment cannot be archived. Direct SQL/bulk updates bypass model guards.
 
 ### Equipment assignments and returns
 
@@ -139,7 +144,7 @@ Create working demonstration records manually through the UI. Tests create ficti
 
 Each stock form carries a UUID persisted with its movement in the same StockManager transaction. An identical retry (including browser refresh/resubmission) returns the original movement without changing stock again. Reusing that key with different item, location, actor, operation, quantity, reason or reference is rejected. Save buttons disable during submission, and the redirect follows the POST/redirect/GET pattern. A newly opened form has a new key and represents a new transaction; identical details in separate forms are not automatically treated as duplicates. StockManager calls that omit the optional key remain non-idempotent. Automatically generated occurrence times are not compared on retries; the original recorded time is retained.
 
-Authorization is enforced by the `manage-inventory` gate on write routes and Form Requests. Standard session authentication and CSRF protections remain in place. No role package, additional dependencies or framework changes were added. No deletion, restore, adjustments UI, account-management UI or asset transaction workflow is included. Catalog edits use normal last-write-wins behavior; existing location hierarchy checks remain model-level and do not provide a new concurrent-reparenting guarantee.
+Authorization is enforced by the `manage-inventory` gate on write routes and Form Requests. Standard session authentication and CSRF protections remain in place. No role package, additional dependencies or framework changes were added. Manage record now provides safe delete/archive/restore for catalogue records and equipment. Item overviews provide reasoned stock corrections. Account management beyond provisioning/promotion remains out of scope. Catalog edits use normal last-write-wins behavior; existing location hierarchy checks remain model-level and do not provide a new concurrent-reparenting guarantee.
 
 Balance/history atomicity and item-row serialization remain in StockManager. The new unique submission index is the final duplicate safeguard; a conflicting insert rolls back its balance change. The new retry/concurrent-submission paths have SQLite coverage but have not been exercised with concurrent MariaDB connections in this update. Previous M2 MariaDB verification does not establish this new behavior. Direct SQL/bulk updates can still bypass model safeguards.
 
@@ -166,7 +171,7 @@ For deployment, use HTTPS, `APP_ENV=production`, and `APP_DEBUG=false`; secure s
 
 The dashboard uses actual current catalog counts, all recorded movement counts, retained positive/zero stock positions, recent movements in recording order, and category counts. It does not add quantities across different units. Listings support text search, relevant filters, and 20-row pagination. Catalog pages exclude archived records by default and can include them explicitly; balances and history retain archived item/location references. Quantities render as exact decimal strings. Display dates and movement date filters use `Asia/Kuala_Lumpur`; stored values remain UTC. A date range is inclusive of the selected local calendar days.
 
-The responsive layout includes a desktop sidebar with a compact icon-only mode, keyboard/hover tooltips, a native mobile drawer, an account menu, and reusable form/table/status/empty-state components. The sidebar preference is stored locally in the browser under `inventory.sidebar`; if storage is blocked, the toggle still works but cannot retain the preference after a reload. Tables switch to labelled rows according to their available container width. Stock history keeps quantities, staff, references and reasons available under each row's **Details** disclosure. Search forms work without JavaScript. The later demonstration update above adds protected catalog editing, receiving and issuing. Adjustments remain backend-only.
+The responsive layout includes a desktop sidebar with a compact icon-only mode, keyboard/hover tooltips, a native mobile drawer, an account menu, and reusable form/table/status/empty-state components. The sidebar preference is stored locally in the browser under `inventory.sidebar`; if storage is blocked, the toggle still works but cannot retain the preference after a reload. Tables switch to labelled rows according to their available container width. Stock history keeps quantities, staff, references and reasons available under each row's **Details** disclosure. Search forms work without JavaScript. The later demonstration update above adds protected catalog editing, receiving and issuing. Item overviews offer Record correction with a required reason; the existing StockManager performs the adjustment.
 
 Visible navigation uses **Current Stock** and **Stock History**. Internal route names, URLs, models and database names remain unchanged. The dashboard no longer contains a promotional banner, and page wording uses short labels and descriptions. Search/filter/pagination tests create fictional records for every listing in SQLite memory only; they never seed the working Inventory database.
 
@@ -214,52 +219,6 @@ The integration test verifies populated legacy timestamp conversion (including a
 - Exercise concurrent operations across locations, eligibility changes, and deadlock retries; verify successful calls have exactly one movement and failed calls leave no partial changes.
 - Exercise sustained contention, interrupted clients, and different MariaDB versions/isolation settings on a dedicated test server.
 
-## About Laravel
-
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
-
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
-
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
-
-## Learning Laravel
-
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework.
-
-In addition, [Laracasts](https://laracasts.com) contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
-
-You can also watch bite-sized lessons with real-world projects on [Laravel Learn](https://laravel.com/learn), where you will be guided through building a Laravel application from scratch while learning PHP fundamentals.
-
-## Agentic Development
-
-Laravel's predictable structure and conventions make it ideal for AI coding agents like Claude Code, Cursor, and GitHub Copilot. Install [Laravel Boost](https://laravel.com/docs/ai) to supercharge your AI workflow:
-
-```bash
-composer require laravel/boost --dev
-
-php artisan boost:install
-```
-
-Boost provides your agent 15+ tools and skills that help agents build Laravel applications while following best practices.
-
-## Contributing
-
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
-
-## Code of Conduct
-
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
 ## License
 
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+Built on Laravel, distributed under the MIT licence.

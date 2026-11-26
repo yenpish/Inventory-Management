@@ -233,7 +233,7 @@ An issue can represent a sensible bulk release to a department. Staff are not ex
 
 ### Physical counts and minimums
 
-Open Stock count from Current Stock, optionally from a specific row. See the selected recorded quantity before counting. Saved minimums are reused, so staff do not retype the existing threshold. Deliberate clearing is visible in the preview; the guidance says blank removes the minimum.
+Open New stock count in the Current Stock action area, or from an Item/Location overview with context preselected. See the selected recorded quantity before counting. Saved minimums are reused, so staff do not retype the existing threshold. Deliberate clearing is visible in the preview; the guidance says blank removes the minimum.
 
 Enter a count in the existing unit and a reason such as Weekly cupboard count. Review the correction and confirm. A positive discrepancy increases stock; a negative one reduces it. Zero is a valid observation. Zero difference is also valid, so counts remain readable separately from movements.
 
@@ -251,7 +251,7 @@ Dates display in Malaysian time. Date filters convert Malaysian calendar boundar
 
 Register one unit with unique internal tag, optional serial, brand, model, asset Item, Location and initial intake status. The company can attach a physical tag to an old unlabelled device. The application does not print/scan labels; it provides the identity and search.
 
-Search by tag, serial, brand, model or item code/name. Filter by item, location or status. Open the tag for state, custody controls, equipment activity and assignment history. Long valid text is bounded without covering account controls or forcing horizontal page scroll.
+Search by tag, serial, brand, model or item code/name. Filter by item, location or status. Open the tag for state, custody controls and a single paginated Activity feed combining assignments, returns and lifecycle events. Archived equipment remains inspectable through the Records filter. Long valid text is bounded without covering account controls or forcing horizontal page scroll.
 
 ### Assignment, return and lifecycle
 
@@ -402,10 +402,10 @@ Confirm administrator access and a running MariaDB service. The production front
 
 1. Receive 10.5 boxes at Demo headquarters.
 2. Open Current Stock and identify the item/location position.
-3. Open Stock count from its row and point out Recorded.
+3. Open the item, select New stock count and point out Recorded.
 4. Enter 8.25 physically counted, minimum 9, and a periodic-count reason.
 5. Review Recorded 10.5, Counted 8.25 and Correction -2.25.
-6. Confirm; show the observation in Stock counts and its adjustment in Stock History.
+6. Confirm; inspect the Item overview, then Count history and the linked adjustment in Stock History.
 7. Use Below minimum to find the position needing attention.
 8. Transfer 2.25 boxes to Demo branch and show their common transfer ID and both locations.
 9. Explain why company-wide recorded stock did not increase in that internal move.
@@ -496,7 +496,7 @@ If an operation is rejected during the presentation, read the validation message
 
 **Cast:** Conversion between database and PHP representations. decimal:4 returns the expected string; immutable_datetime supports date calculations without unexpectedly modifying the original object.
 
-**Soft deletion:** Marking deleted_at instead of removing a row physically. Relationships can retain archived parents. Supporting SoftDeletes does not imply this application offers a general delete/restore UI.
+**Soft deletion:** Marking deleted_at instead of removing a row physically. Relationships can retain archived parents. Manage record now exposes guarded archive/restore and unused-record deletion; SoftDeletes retains historical relationships.
 
 **Transaction:** A group of writes committed or rolled back together. It protects complete business operations such as both sides of a transfer.
 
@@ -564,9 +564,9 @@ Locking is conservative. Item-wide serialisation and related-row locks can limit
 
 Idempotency depends on retaining the original key. A fresh key means a new request. Internal optional-key APIs remain non-idempotent without keys. Session expiry can require login/reloading; a token does not replace a valid authenticated session and CSRF state.
 
-Initial registration may intake maintenance/retired units without inventing their pre-registration lifecycle. There is no retirement reversal, general equipment edit UI, bulk restore or delete workflow.
+Initial registration may intake maintenance/retired units without inventing their pre-registration lifecycle. There is no retirement reversal or bulk cleanup. Edit details changes brand/model/serial only; Manage record supports guarded single-record archive/restore or deletion when unused.
 
-Observe users before choosing the next feature. A small stocktake batch or last-count indicator may help more than additional statuses. If inconsistent recipient names become a problem, consider a modest directory with clear privacy/permissions. If replacement reasons become hard to follow, consider an explicit relationship between the two identities. Those ideas are not completed features.
+Observe users before choosing the next feature. A small stocktake batch may help more than additional statuses; a last-count indicator is already implemented. If inconsistent recipient names become a problem, consider a modest directory with clear privacy/permissions. If replacement reasons become hard to follow, consider an explicit relationship between the two identities. Those ideas are not completed features.
 
 ## 16. One-page quick revision sheet
 
@@ -593,3 +593,28 @@ Observe users before choosing the next feature. A small stocktake batch or last-
 **Do not claim:** Real-time consumption tracking, legal disposal approvals, vendor/ticket management, direct-SQL tamper protection, unlimited concurrency or a replacement wizard.
 
 **Before presenting:** Check database/migrations, build assets, use fictional recipients, confirm administrator/viewer boundaries, and never expose credentials or reset a working database.
+
+
+## 17. Demo-ready operational screens and safe cleanup
+
+Current Stock separates operations (Receive, Issue, Transfer, New stock count) from evidence (Stock History, Count history). Count history is searchable by item/code/reason and scoped by location/item. Empty history offers one useful action. The sidebar groups Catalogue, Equipment and Stock without adding another application framework.
+
+StockBalance::withCountStatus() supplies an exact database comparison with the minimum and a correlated latest-count timestamp. No PHP float comparison determines shortage. stock-positions.blade.php is shared by Current Stock and Item/Location overviews, so quantities, minimums, archived labels and last physical checks agree. A null minimum means not configured; a missing position means no recorded balance, not a generated zero everywhere.
+
+OperationalDetailController collects an Item's positions/recent operations/equipment or a Location's hierarchy/positions/filterable equipment. Pagination names are separate where several lists share a page. Contextual actions preselect known identifiers but validation and locked service checks remain authoritative.
+
+EquipmentAssignmentController builds the Activity feed with UNION ALL over actual assignments, their returns and equipment_events. It paginates the combined query instead of loading all history into PHP. Stored timestamps have second precision; same-second facts have stable display ordering, not a claimed subsecond chronology. No duplicate event history is written to support the screen.
+
+RecordManager centralises dependency checks and transactional cleanup. Deletion locks the target and checks all meaningful reference tables, including archived children and history. Foreign keys provide final protection against a concurrent new reference; integrity conflicts become a useful validation message. Archive is visibility, not retirement/disposal. Assigned units cannot disappear; Items/Locations with positive stock or live dependent equipment cannot be archived. Restore preserves status/active flags and requires archived parents to be restored first. Categories may be archived while retaining referenced items. All actions require the admin gate and CSRF; typing DELETE confirms irreversible removal. These safeguards apply through the service, not arbitrary SQL.
+
+Equipment metadata edits lock the unit and accept only brand/model/serial. Asset tag, item, location, custody and state cannot be forged through that form. Return for repair first closes the specific assignment, then opens the existing repair form; cancelling repair leaves the unit Available at its previous location. Repair destination is explicit. Find an available spare scopes the register to the same asset Item. Transfer/assignment remain separate deliberate decisions, with each unit keeping its own history. There is no replacement wizard or stored old/new replacement link.
+
+### Correcting a bad stock classification
+
+Do not turn a historically used stock Item into an asset or rewrite units/history. Verify what physically exists first. If PCs were incorrectly represented as quantity stock, create a correctly classified asset Item and register each real unit with its own tag. Remove the erroneous stock representation with Record correction on the old Item, using a signed change and a clear classification-correction reason/reference linking the new registrations. This is not a physical count of zero PCs. Reconcile each affected position, then archive the zero-stock legacy Item. Keep original movements and the correcting movement visible. If the true situation is uncertain, leave records unchanged until clarified. A mistaken physical observation is superseded by a new honest count, never erased.
+
+### Isolated demonstration environment
+
+PrepareDemo (app:demo) provisions only inventory_demo in local environment with a marker table. It refuses an existing unmarked database and cannot accept an arbitrary database name/connection URL. Reset is interactive, explicit and limited to that marked database. The seeder independently checks local environment, selected database and marker; all fictional operations use the existing services in one transaction. Re-running setup preserves the existing scenario; deliberate confirmed reset recreates it. The random initial password is unknown; --account privately sets your own login. The default DatabaseSeeder still does not seed company or demo data.
+
+See DEMO_WALKTHROUGH.md for startup, exact fictional examples, expected quantities and limitations. The working connection and .env are not rewritten. Demo/session/cache connections must be selected together in a separate terminal to keep runtime writes isolated. Test fixtures remain SQLite memory or guarded disposable MariaDB, never company records.

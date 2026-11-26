@@ -193,7 +193,7 @@ test('stock-changing and catalog-changing HTTP actions are unavailable', functio
 
     $this->assertDatabaseCount('stock_movements', 0);
     $this->assertDatabaseCount('stock_balances', 0);
-})->with([['/stock-balances', 405], ['/movements', 405], ['/items', 403], ['/stock/receive', 403], ['/stock/issue', 403], ['/stock/adjust', 404]]);
+})->with([['/stock-balances', 405], ['/movements', 405], ['/items', 403], ['/stock/receive', 403], ['/stock/issue', 403], ['/stock/adjust', 403]]);
 
 test('category and location searches find fictional records by code', function (string $modelClass, string $route, string $viewKey) {
     $match = $modelClass::factory()->create(['code' => 'FIC-OFFICE', 'name' => 'Fictional office records']);

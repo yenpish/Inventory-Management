@@ -40,6 +40,7 @@ test('stock item and location overviews combine real positions counts custody an
     $place = Location::factory()->create(['name' => 'Fictional branch']);
     app(StockManager::class)->count($stock, $place, '2.25', '0', '3', 'Fictional count', auth()->user(), (string) Str::uuid());
     $unit = Equipment::factory()->create(['location_id' => $place->id]);
+    expect(substr_count($this->get(route('equipment.index'))->assertOk()->getContent(), '>Current records</option>'))->toBe(1);
     app(EquipmentAssignmentManager::class)->assign($unit, 'Fictional recipient', null, auth()->user());
     $this->get(route('items.show', $stock))->assertOk()->assertSee('Recorded stock by location')->assertSee('2.25')->assertSee('Replenish')->assertSee($place->name)->assertSee('Count history');
     $this->get(route('locations.show', $place))->assertOk()->assertSee('Fictional A4 paper')->assertSee($unit->asset_tag)->assertSee('Fictional recipient');

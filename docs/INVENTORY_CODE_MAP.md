@@ -17,15 +17,15 @@ All inventory reads require authentication. Write routes additionally require th
 | GET /{kind}/{record}/edit; PUT /{kind}/{record} | CatalogController::edit/update: safe catalogue changes and stock/type guards |
 | GET /stock-balances, balances.index | InventoryController::balances: recorded positions, location/search/level filters |
 | GET /movements, movements.index | InventoryController::movements: history, Malaysian date filters, transfer-aware type filtering |
-| GET/POST /stock/{operation}, stock.create/store | StockController::create/store: receive/issue forms, server actor and service calls |
+| GET/POST /stock/{operation}, stock.create/store | StockController::create/store: receive/issue/adjust forms, server actor and existing service calls; adjustment reason required |
 | GET /stock-counts, counts.index | StockCountController::index: immutable observations with item/location scope and pagination |
 | GET /stock-counts/create, counts.create | StockCountController::create/options: eligible choices, recorded quantities, saved minimums, new token |
 | POST /stock-counts/preview, counts.preview | StockCountController::preview: exact discrepancy review without operational writes |
-| POST /stock-counts, counts.store | StockCountController::store: confirm against reviewed recorded quantity and redirect to observations |
+| POST /stock-counts, counts.store | StockCountController::store: confirm against reviewed recorded quantity and redirect to the Item overview |
 | GET /stock-transfers/create; POST /stock-transfers | StockTransferController::create/store: linked branch distribution form and service call |
 | GET /equipment, equipment.index | EquipmentController::index: search tag/serial/brand/model/item and filter item/location/status |
 | GET /equipment/create; POST /equipment | EquipmentController::create/store: register one asset unit with locked eligibility and duplicate-tag handling |
-| GET /equipment/{equipment}, equipment.show | EquipmentAssignmentController::show: current state/custody, independent assignment/activity pagination |
+| GET /equipment/{equipment}, equipment.show | EquipmentAssignmentController::show: current state/custody and a combined UNION ALL paginated Activity feed |
 | POST /equipment/{equipment}/assignments | EquipmentAssignmentController::store: validated assignment with token |
 | POST /equipment/{equipment}/assignments/{assignment}/return | EquipmentAssignmentController::update: return the specific assignment with token |
 | GET/POST /equipment/{equipment}/actions/{action} | EquipmentActionController::create/store: status-appropriate transfer/repair/complete-repair/retire/dispose forms and service call |
@@ -142,7 +142,7 @@ The earlier UTC correction is also forward-only. New installs use normal migrate
 | resources/views/inventory/transfer-form.blade.php | Linked source/destination stock entry |
 | resources/views/equipment/index.blade.php | Search/filter list and tag link |
 | resources/views/equipment/create.blade.php | Physical-unit registration and prerequisite links |
-| resources/views/equipment/show.blade.php | State, custody, contextual actions and two independently paginated histories |
+| resources/views/equipment/show.blade.php | State/location/custody workbench, metadata/cleanup links and one combined paginated Activity feed |
 | resources/views/equipment/action.blade.php | Compact transfer/repair/completion/retirement/disposal form |
 | resources/css/app.css | Tailwind import, shared controls and responsive table/sidebar rules |
 | resources/js/app.js | Sidebar preference, mobile drawer, submit interaction, labelled stock snapshot and minimum reuse |
@@ -189,4 +189,36 @@ The new engine check requires `INVENTORY_WORKFLOW_MARIADB=1`. It creates only `i
 
 ## What is deliberately not here
 
-No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, recipient accounts, automatic replacement wizard, scanner integration, delete/restore UI or legal disposal approvals. See the study guide's limitation section before describing future ideas as implemented features.
+No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, recipient accounts, automatic replacement wizard, scanner integration or legal disposal approvals. See the study guide's limitation section before describing future ideas as implemented features.
+
+
+## Demo-ready additions
+
+| Path | Responsibility |
+| --- | --- |
+| app/RecordManager.php | find(), deleteReason(), archiveReason(), change(): locked dependency-aware cleanup, historical retention and parent-aware restore |
+| app/Http/Controllers/RecordManagementController.php | Admin-only management screen; validate archive/restore/delete and DELETE confirmation; friendly feedback |
+| app/Http/Controllers/OperationalDetailController.php | Item/Location related-data queries, eager loading, context and separate pagination |
+| app/Http/Controllers/EquipmentController.php | edit()/update() lock and change validated metadata only |
+| app/Http/Requests/EquipmentMetadataRequest.php | Admin brand/model/optional serial validation |
+| app/Models/StockBalance.php | withCountStatus() scope: SQL minimum comparison and latest physical-count timestamp |
+| resources/views/components/stock-navigation.blade.php | Current Stock / Stock History / Count history tabs |
+| resources/views/components/stock-actions.blade.php | Single administrator action group, optional item/location context |
+| resources/views/components/stock-positions.blade.php | Shared readable positions/minimums/count status |
+| resources/views/components/equipment-registers.blade.php | Related equipment with current custody |
+| resources/views/inventory/item-detail.blade.php | Positions, shortages, count history, recent operations and correction action |
+| resources/views/inventory/location-detail.blade.php | Hierarchy, stock and status-filtered equipment |
+| resources/views/inventory/manage-record.blade.php | Eligibility explanations, archive/restore or confirmed unused deletion |
+| resources/views/equipment/edit.blade.php | Metadata only; no identity/status/location editing |
+| app/Console/Commands/PrepareDemo.php | app:demo, fixed marked local demo database; interactive reset/private account setup |
+| database/seeders/DemoInventorySeeder.php | Guarded fictional scenario using existing managers |
+| config/database.php | demo connection fixed to inventory_demo, no URL override, UTC session |
+| tests/Feature/RecordManagementTest.php | Unused delete, blocked dependencies, archive/restore, history and viewer permissions |
+| tests/Feature/OperationalPagesTest.php | Action uniqueness, counts, related details, metadata restrictions, reasoned corrections and repair shortcut |
+| tests/Feature/DemoEnvironmentTest.php | Refuse unsafe/nonlocal/noninteractive setup before network access |
+| tests/InventoryUxMariaDbTest.php | Opt-in disposable MariaDB detail/cleanup checks; optional real-browser server and post-journey DB assertions |
+| docs/DEMO_WALKTHROUGH.md | Safe demo startup, click sequence, fictional values/results, fallback and supervisor questions |
+
+Additional authenticated reads: GET /items/{item} (items.show), GET /locations/{location} (locations.show). Admin cleanup: GET/POST /records/{kind}/{record} (records.show/update), with whitelisted kinds. Equipment metadata: GET /equipment/{equipment}/edit and PUT /equipment/{equipment}. Stock correction: GET/POST /stock/adjust, using StockManager::adjust(), existing token protection and a required reason. ReturnEquipmentRequest accepts an optional next=repair shortcut; it does not itself move or repair equipment.
+
+INVENTORY_UX_BROWSER=layout starts the same disposable server for read-only layout/role checks without requiring the full mutation journey. The UX verification opts in via INVENTORY_UX_MARIADB=1 and creates only inventory_ux_verify_<24 hex>. INVENTORY_UX_BROWSER=1 additionally waits up to ten minutes for a manual browser journey on port 8010 and its disposable completion marker. It asserts final balances/history before stopping the server and dropping only its own database. These tests are outside the normal isolated Feature/Unit suites. Do not run them against a manually chosen database.

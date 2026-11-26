@@ -6,6 +6,8 @@
         <x-badge>{{ \App\Models\Equipment::Statuses[$unit->status] ?? $unit->status }}</x-badge>
     </div>
     <x-form-errors />
+    @can('manage-inventory')<div class="mb-3"><a class="text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['equipment', $unit->id]) }}">Manage record</a></div>@endcan
+    @if($unit->trashed())<p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Archived record. History is preserved; restore it before making changes.</p>@else
     @can('manage-inventory')
         <div class="mb-4 flex flex-wrap gap-2">
             @foreach($unit->availableActions() as $action)
@@ -34,6 +36,7 @@
             </form>
         @endif
     @endcan
+    @endif
     <h2 class="mb-3 text-sm font-semibold">Equipment activity <span class="font-normal text-slate-500">· Malaysian time</span></h2>
     <x-table-panel :records="$events" label="Equipment activity" empty-title="No transfers or lifecycle changes" empty-description="">
         <table class="data-table" aria-label="Equipment activity"><thead><tr><th scope="col">Date / recorded by</th><th scope="col">Action / location</th><th scope="col">Reason / outcome</th></tr></thead><tbody>

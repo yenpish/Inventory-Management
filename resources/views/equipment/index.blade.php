@@ -6,6 +6,7 @@
         <x-select-filter name="item" label="Asset item" :options="$itemOptions" placeholder="All asset items" />
         <x-select-filter name="location" label="Location" :options="$locationOptions" placeholder="All locations" />
         <x-select-filter name="status" label="Status" :options="$statusOptions" placeholder="All statuses" />
+        <x-select-filter name="records" label="Records" :options="['current' => 'Current records', 'archived' => 'Archived records', 'all' => 'All records']" placeholder="Current records" />
     </x-filters>
     <x-table-panel :records="$equipment" label="Equipment" empty-title="No equipment registered" empty-description="">
         <table class="data-table" aria-label="Equipment">
@@ -24,6 +25,8 @@
                         <td data-label="Asset tag / serial">
                             <div class="cell-content">
                                 <a href="{{ route('equipment.show', $unit) }}" class="font-mono text-sm font-medium text-indigo-700 underline">{{ $unit->asset_tag }}</a>
+                                @if($unit->trashed())<p class="text-xs text-amber-800">Archived</p>@endif
+                                @can('manage-inventory')<a class="mt-1 inline-block text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['equipment', $unit->id]) }}">Manage record</a>@endcan
                                 @if($unit->serial_number)
                                     <p class="mt-1 text-xs text-slate-500">Serial: {{ $unit->serial_number }}</p>
                                 @endif

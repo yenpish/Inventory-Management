@@ -25,7 +25,7 @@
                         <td data-label="Code"><span class="cell-content font-mono text-xs">{{ $location->code }}</span></td>
                         <td data-label="Part of"><div class="cell-content">{{ $location->parent?->name ?? 'Top-level location' }}@if($location->parent?->trashed())<p class="mt-1 text-xs text-amber-700">Parent location archived</p>@endif</div></td>
                         <td data-label="Sub-locations"><span class="cell-content tabular-nums">{{ $location->children_count }}</span></td>
-                        <td data-label="Status"><div class="cell-content"><x-status :record="$location" /></div></td>
+                        <td data-label="Status"><div class="cell-content"><x-status :record="$location" />@can('manage-inventory')<a class="mt-2 block text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['locations', $location->id]) }}">Manage record</a>@endcan</div></td>
                     </tr>
                 @endforeach
             </tbody>

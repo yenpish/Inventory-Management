@@ -30,7 +30,7 @@
                         <td data-label="Category"><div class="cell-content">{{ $item->category->name }}@if($item->category->trashed())<p class="mt-1 text-xs text-amber-700">Archived category</p>@endif</div></td>
                         <td data-label="Item type"><div class="cell-content"><x-badge :tone="$item->tracking_type === 'stock' ? 'blue' : 'slate'">{{ ucfirst($item->tracking_type) }}</x-badge></div></td>
                         <td data-label="Unit"><span class="cell-content text-xs">{{ $item->unit_of_measure }}</span></td>
-                        <td data-label="Status"><div class="cell-content"><x-status :record="$item" /></div></td>
+                        <td data-label="Status"><div class="cell-content"><x-status :record="$item" />@can('manage-inventory')<a class="mt-2 block text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['items', $item->id]) }}">Manage record</a>@endcan</div></td>
                     </tr>
                 @endforeach
             </tbody>

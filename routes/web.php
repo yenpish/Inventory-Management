@@ -5,6 +5,7 @@ use App\Http\Controllers\EquipmentActionController;
 use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
@@ -30,6 +31,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/records/{kind}/{record}', [RecordManagementController::class, 'show'])->where('kind', 'categories|items|locations|equipment')->whereNumber('record')->name('records.show');
+    Route::post('/records/{kind}/{record}', [RecordManagementController::class, 'update'])->where('kind', 'categories|items|locations|equipment')->whereNumber('record')->name('records.update');
     Route::get('/equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');
     Route::post('/equipment', [EquipmentController::class, 'store'])->name('equipment.store');
     Route::get('/stock-counts/create', [StockCountController::class, 'create'])->name('counts.create');
@@ -52,4 +55,4 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
 });
 
 Route::get('/equipment/{equipment}', [EquipmentAssignmentController::class, 'show'])
-    ->whereNumber('equipment')->middleware(['auth', 'cache.headers:no_store;private'])->name('equipment.show');
+    ->whereNumber('equipment')->withTrashed()->middleware(['auth', 'cache.headers:no_store;private'])->name('equipment.show');

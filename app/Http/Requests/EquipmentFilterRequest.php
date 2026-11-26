@@ -21,6 +21,7 @@ class EquipmentFilterRequest extends FormRequest
             'item' => ['nullable', 'integer', Rule::exists('items', 'id')],
             'location' => ['nullable', 'integer', Rule::exists('locations', 'id')],
             'status' => ['nullable', Rule::in(array_keys(Equipment::Statuses))],
+            'records' => ['nullable', Rule::in(['current', 'archived', 'all'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],
         ];
     }

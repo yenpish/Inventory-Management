@@ -20,6 +20,8 @@ class EquipmentController extends Controller
     {
         $search = trim($request->validated('q') ?? '');
         $equipment = Equipment::with(['item', 'location'])
+            ->when($request->validated('records') === 'archived', fn (Builder $query) => $query->onlyTrashed())
+            ->when($request->validated('records') === 'all', fn (Builder $query) => $query->withTrashed())
             ->when($search !== '', function (Builder $query) use ($search): void {
                 $query->where(function (Builder $query) use ($search): void {
                     $query->where('asset_tag', 'like', '%'.$search.'%')

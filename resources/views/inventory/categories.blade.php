@@ -24,7 +24,7 @@
                         </td>
                         <td data-label="Code"><span class="cell-content font-mono text-xs">{{ $category->code }}</span></td>
                         <td data-label="Items"><a href="{{ route('items.index', ['category' => $category->id]) }}" class="cell-content font-medium text-emerald-700 hover:underline">{{ $category->items_count }}</a></td>
-                        <td data-label="Status"><div class="cell-content"><x-status :record="$category" /></div></td>
+                        <td data-label="Status"><div class="cell-content"><x-status :record="$category" />@can('manage-inventory')<a class="mt-2 block text-xs font-medium text-slate-600 hover:underline" href="{{ route('records.show', ['categories', $category->id]) }}">Manage record</a>@endcan</div></td>
                     </tr>
                 @endforeach
             </tbody>

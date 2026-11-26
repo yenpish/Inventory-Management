@@ -5,6 +5,7 @@ use App\Http\Controllers\EquipmentActionController;
 use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\InventoryController;
+use App\Http\Controllers\OperationalDetailController;
 use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
@@ -35,6 +36,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::post('/records/{kind}/{record}', [RecordManagementController::class, 'update'])->where('kind', 'categories|items|locations|equipment')->whereNumber('record')->name('records.update');
     Route::get('/equipment/create', [EquipmentController::class, 'create'])->name('equipment.create');
     Route::post('/equipment', [EquipmentController::class, 'store'])->name('equipment.store');
+    Route::get('/equipment/{equipment}/edit', [EquipmentController::class, 'edit'])->name('equipment.edit');
+    Route::put('/equipment/{equipment}', [EquipmentController::class, 'update'])->name('equipment.update');
     Route::get('/stock-counts/create', [StockCountController::class, 'create'])->name('counts.create');
     Route::post('/stock-counts/preview', [StockCountController::class, 'preview'])->name('counts.preview');
     Route::post('/stock-counts', [StockCountController::class, 'store'])->name('counts.store');
@@ -50,9 +53,11 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
         Route::get('/{record}/edit', [CatalogController::class, 'edit'])->whereNumber('record')->name('catalog.edit');
         Route::put('/{record}', [CatalogController::class, 'update'])->whereNumber('record')->name('catalog.update');
     });
-    Route::get('/stock/{operation}', [StockController::class, 'create'])->where('operation', 'receive|issue')->name('stock.create');
-    Route::post('/stock/{operation}', [StockController::class, 'store'])->where('operation', 'receive|issue')->name('stock.store');
+    Route::get('/stock/{operation}', [StockController::class, 'create'])->where('operation', 'receive|issue|adjust')->name('stock.create');
+    Route::post('/stock/{operation}', [StockController::class, 'store'])->where('operation', 'receive|issue|adjust')->name('stock.store');
 });
 
 Route::get('/equipment/{equipment}', [EquipmentAssignmentController::class, 'show'])
     ->whereNumber('equipment')->withTrashed()->middleware(['auth', 'cache.headers:no_store;private'])->name('equipment.show');
+Route::get('/items/{item}', [OperationalDetailController::class, 'item'])->whereNumber('item')->withTrashed()->middleware(['auth', 'cache.headers:no_store;private'])->name('items.show');
+Route::get('/locations/{location}', [OperationalDetailController::class, 'location'])->whereNumber('location')->withTrashed()->middleware(['auth', 'cache.headers:no_store;private'])->name('locations.show');

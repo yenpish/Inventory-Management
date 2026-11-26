@@ -2,6 +2,7 @@
     <div class="mx-auto max-w-2xl space-y-4"><x-form-errors />
         <div class="rounded-xl border border-slate-200 bg-white p-5">
             <p class="text-xs font-medium uppercase tracking-wider text-slate-500">{{ ucfirst($kind) }}</p><h2 class="mt-1 text-lg font-semibold wrap-anywhere">{{ $record->name ?? $record->asset_tag }}</h2><p class="mt-1 text-sm text-slate-500">{{ $record->code ?? $record->serial_number }}</p>
+            @unless($record->trashed())<a class="button-secondary mt-3" href="{{ $kind === 'equipment' ? route('equipment.edit', $record) : route('catalog.edit', ['kind' => $kind, 'record' => $record->id]) }}">Edit details</a>@endunless
             @if($record->trashed())
                 <p class="mt-4 text-sm">Restore makes this record visible again. It does not restore parents or change operational status.</p><form class="mt-4" method="POST" action="{{ route('records.update', [$kind, $record->id]) }}">@csrf<input type="hidden" name="action" value="restore"><button class="button-primary">Restore record</button></form>
             @else

@@ -13,7 +13,7 @@
                     <tr>
                         <td data-label="Item">
                             <div class="cell-content">
-                                <p class="font-medium text-slate-800">{{ $item->name }}</p>
+                                <a class="font-medium text-slate-900 hover:text-emerald-800 hover:underline" href="{{ route('items.show', $item) }}">{{ $item->name }}</a>
                                 <p class="mt-1 font-mono text-xs text-slate-500">{{ $item->code }}</p>
                                 @can('manage-inventory')
                                     @unless($item->trashed())

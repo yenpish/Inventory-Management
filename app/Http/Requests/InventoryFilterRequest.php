@@ -2,6 +2,7 @@
 
 namespace App\Http\Requests;
 
+use App\Models\Equipment;
 use Illuminate\Foundation\Http\FormRequest;
 use Illuminate\Validation\Rule;
 
@@ -26,6 +27,7 @@ class InventoryFilterRequest extends FormRequest
             'item' => ['nullable', 'integer', Rule::exists('items', 'id')],
             'type' => ['nullable', Rule::in(['receipt', 'issue', 'adjustment', 'transfer'])],
             'balance' => ['nullable', Rule::in(['positive', 'zero', 'low'])],
+            'equipment_status' => ['nullable', Rule::in(array_keys(Equipment::Statuses))],
             'from' => ['nullable', 'date_format:Y-m-d'],
             'to' => ['nullable', 'date_format:Y-m-d', Rule::when($this->filled('from'), ['after_or_equal:from'])],
             'page' => ['nullable', 'integer', 'min:1', 'max:100000'],

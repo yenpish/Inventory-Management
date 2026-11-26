@@ -166,8 +166,8 @@ test('viewer history is paginated and recipient text is escaped', function () {
     }
     $manager->assign($this->unit, '<script>demo()</script>', null, $this->admin);
     $this->actingAs(User::factory()->create());
-    $this->get(route('equipment.show', $this->unit))->assertOk()->assertDontSee('<script>demo()</script>', false)->assertSee('&lt;script&gt;demo()&lt;/script&gt;', false)->assertViewHas('history', fn ($history): bool => $history->total() === 17 && $history->count() === 15);
-    $this->get(route('equipment.show', [$this->unit, 'page' => 2]))->assertOk()->assertSee('Demo Recipient 1');
+    $this->get(route('equipment.show', $this->unit))->assertOk()->assertDontSee('<script>demo()</script>', false)->assertSee('&lt;script&gt;demo()&lt;/script&gt;', false)->assertViewHas('timeline', fn ($history): bool => $history->total() === 33 && $history->count() === 15);
+    $this->get(route('equipment.show', [$this->unit, 'page' => 3]))->assertOk()->assertSee('Demo Recipient 1');
 });
 
 test('long equipment details and recipients retain readable content and bounded layout', function () {

@@ -1,0 +1,12 @@
+<x-app-layout :title="$item->name">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm text-slate-600 wrap-anywhere">{{ $item->code }} · {{ $item->category->name }} · {{ $item->unit_of_measure }}</p><div class="mt-2 flex gap-2"><x-badge>{{ $item->tracking_type === 'stock' ? 'Quantity-based stock' : 'Individually tracked equipment' }}</x-badge><x-status :record="$item" /></div></div>@can('manage-inventory')<div class="flex gap-2">@unless($item->trashed())<a class="button-secondary" href="{{ route('catalog.edit', ['kind' => 'items', 'record' => $item->id]) }}">Edit item</a>@endunless<a class="button-secondary" href="{{ route('records.show', ['items', $item->id]) }}">Manage record</a></div>@endcan</div>
+    @if($item->description)<p class="mb-4 text-sm text-slate-600 wrap-anywhere">{{ $item->description }}</p>@endif
+    @if($item->tracking_type === 'stock')
+        @if(!$item->trashed() && $item->is_active)<div class="mb-4"><x-stock-actions :item="$item->id" /></div>@endif
+        <div class="mb-3 flex flex-wrap justify-between gap-3"><h2 class="font-semibold">Recorded stock by location</h2><a class="text-sm text-slate-600 hover:underline" href="{{ route('counts.index', ['item' => $item->id]) }}">Count history</a></div>
+        <x-table-panel :records="$balances" label="Item stock" empty-title="No recorded stock positions" empty-description="Receive stock or record a physical count to establish a position."><x-stock-positions :balances="$balances" /></x-table-panel>
+        <div class="mt-5 mb-3 flex flex-wrap items-center justify-between gap-3"><h2 class="font-semibold">Recent operations</h2>@can('manage-inventory')@if(!$item->trashed() && $item->is_active)<a class="text-sm text-slate-600 hover:underline" href="{{ route('stock.create', ['operation' => 'adjust', 'item' => $item->id]) }}">Record correction</a>@endif @endcan</div><x-table-panel :records="$movements" label="Item operations" empty-title="No stock operations recorded" empty-description="Receipts, issues, corrections and linked transfers will appear here."><x-movement-table :movements="$movements" /></x-table-panel>
+    @else
+        <div class="mb-3 flex flex-wrap justify-between gap-3"><h2 class="font-semibold">Registered units</h2>@can('manage-inventory')@if(!$item->trashed() && $item->is_active)<a class="button-primary" href="{{ route('equipment.create', ['item' => $item->id]) }}">Register equipment</a>@endif @endcan</div><x-equipment-registers :equipment="$equipment" />
+    @endif
+</x-app-layout>

@@ -9,7 +9,7 @@
                     <tr>
                         <td data-label="Location">
                             <div class="cell-content">
-                                <p class="font-medium text-slate-800">{{ $location->name }}</p>
+                                <a class="font-medium text-slate-900 hover:text-emerald-800 hover:underline" href="{{ route('locations.show', $location) }}">{{ $location->name }}</a>
                                 @can('manage-inventory')
                                     @unless($location->trashed())
                                         <a class="mt-1 inline-block text-sm font-medium text-emerald-700 underline" href="{{ route('catalog.edit', ['kind' => 'locations', 'record' => $location->id]) }}">

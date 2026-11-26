@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\EquipmentFilterRequest;
+use App\Http\Requests\EquipmentMetadataRequest;
 use App\Http\Requests\StoreEquipmentRequest;
 use App\Models\Equipment;
 use App\Models\Item;
@@ -16,6 +17,21 @@ use Illuminate\Validation\ValidationException;
 
 class EquipmentController extends Controller
 {
+    public function edit(Equipment $equipment): View
+    {
+        return view('equipment.edit', ['unit' => $equipment]);
+    }
+
+    public function update(EquipmentMetadataRequest $request, Equipment $equipment): RedirectResponse
+    {
+        DB::transaction(function () use ($equipment, $request): void {
+            $unit = Equipment::whereKey($equipment->id)->lockForUpdate()->firstOrFail();
+            $unit->fill($request->validated())->save();
+        }, attempts: 3);
+
+        return to_route('equipment.show', $equipment)->with('status', 'Equipment details updated.');
+    }
+
     public function index(EquipmentFilterRequest $request): View
     {
         $search = trim($request->validated('q') ?? '');

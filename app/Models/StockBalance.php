@@ -4,6 +4,8 @@ namespace App\Models;
 
 use Database\Factories\StockBalanceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Attributes\Scope;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -12,6 +14,12 @@ use LogicException;
 #[Fillable(['item_id', 'location_id', 'quantity'])]
 class StockBalance extends Model
 {
+    #[Scope]
+    protected function withCountStatus(Builder $query): Builder
+    {
+        return $query->select('stock_balances.*')->selectRaw('quantity < minimum_quantity as below_minimum')->addSelect(['last_count_at' => StockCount::select('occurred_at')->whereColumn('item_id', 'stock_balances.item_id')->whereColumn('location_id', 'stock_balances.location_id')->latest('id')->limit(1)]);
+    }
+
     /** @use HasFactory<StockBalanceFactory> */
     use HasFactory;
 

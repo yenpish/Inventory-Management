@@ -22,7 +22,7 @@
                     <select id="item_id" name="item_id" required class="form-control mt-1" aria-describedby="item-help" @if($errors->has('item_id')) aria-invalid="true" @endif>
                         <option value="">Choose an asset item</option>
                         @foreach($items as $item)
-                            <option value="{{ $item->id }}" @selected((string) old('item_id') === (string) $item->id)>{{ $item->code }} — {{ $item->name }}</option>
+                            <option value="{{ $item->id }}" @selected((string) old('item_id', request('item')) === (string) $item->id)>{{ $item->code }} — {{ $item->name }}</option>
                         @endforeach
                     </select>
                     <p id="item-help" class="mt-1 text-xs text-slate-500">One registration per physical asset. Stock items are excluded.</p>
@@ -32,7 +32,7 @@
                     <select id="location_id" name="location_id" required class="form-control mt-1" @if($errors->has('location_id')) aria-invalid="true" @endif>
                         <option value="">Choose a location</option>
                         @foreach($locations as $location)
-                            <option value="{{ $location->id }}" @selected((string) old('location_id') === (string) $location->id)>{{ $location->code }} — {{ $location->name }}</option>
+                            <option value="{{ $location->id }}" @selected((string) old('location_id', request('location')) === (string) $location->id)>{{ $location->code }} — {{ $location->name }}</option>
                         @endforeach
                     </select>
                 </div>

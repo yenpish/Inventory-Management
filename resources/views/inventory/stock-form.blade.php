@@ -1,4 +1,4 @@
-<x-app-layout :title="$operation === 'receive' ? 'Receive Stock' : 'Issue Stock'">
+<x-app-layout :title="match($operation) { 'receive' => 'Receive Stock', 'issue' => 'Issue Stock', default => 'Stock correction' }">
     <div class="mx-auto w-full max-w-3xl">
         <form data-submit-once data-stock-form data-availability="{{ json_encode($availability) }}" method="POST" action="{{ route('stock.store', ['operation' => $operation]) }}"
             class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -24,7 +24,7 @@
                     <select id="item_id" name="item_id" required class="form-control mt-1" @if($errors->has('item_id')) aria-invalid="true" @endif>
                         <option value="">Choose an item</option>
                         @foreach($items as $item)
-                            <option value="{{ $item->id }}" data-unit="{{ $item->unit_of_measure }}" @selected((string) old('item_id') === (string) $item->id)>{{ $item->code }} — {{ $item->name }} ({{ $item->unit_of_measure }})</option>
+                            <option value="{{ $item->id }}" data-unit="{{ $item->unit_of_measure }}" @selected((string) old('item_id', request('item')) === (string) $item->id)>{{ $item->code }} — {{ $item->name }} ({{ $item->unit_of_measure }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -33,7 +33,7 @@
                     <select id="location_id" name="location_id" required class="form-control mt-1" @if($errors->has('location_id')) aria-invalid="true" @endif>
                         <option value="">Choose a location</option>
                         @foreach($locations as $location)
-                            <option value="{{ $location->id }}" @selected((string) old('location_id') === (string) $location->id)>{{ $location->code }} — {{ $location->name }}</option>
+                            <option value="{{ $location->id }}" @selected((string) old('location_id', request('location')) === (string) $location->id)>{{ $location->code }} — {{ $location->name }}</option>
                         @endforeach
                     </select>
                 </div>
@@ -43,20 +43,20 @@
                     <noscript><span>Check Current Stock before issuing.</span></noscript>
                 </div>
                 <div class="min-w-0">
-                    <label for="quantity" class="block text-sm font-medium">Quantity <x-required-mark /></label>
-                    <input id="quantity" name="quantity" type="text" inputmode="decimal" required maxlength="19" value="{{ old('quantity') }}" placeholder="e.g. 2.25" aria-describedby="quantity-help" @if($errors->has('quantity')) aria-invalid="true" @endif class="form-control mt-1">
-                    <p id="quantity-help" class="mt-1 text-xs leading-relaxed text-slate-500">Up to 4 decimal places.</p>
+                    <label for="quantity" class="block text-sm font-medium">{{ $operation === 'adjust' ? 'Quantity change' : 'Quantity' }} <x-required-mark /></label>
+                    <input id="quantity" name="quantity" type="text" inputmode="decimal" required maxlength="{{ $operation === 'adjust' ? 20 : 19 }}" value="{{ old('quantity') }}" placeholder="{{ $operation === 'adjust' ? 'e.g. -2.25' : 'e.g. 2.25' }}" aria-describedby="quantity-help" @if($errors->has('quantity')) aria-invalid="true" @endif class="form-control mt-1">
+                    <p id="quantity-help" class="mt-1 text-xs leading-relaxed text-slate-500">{{ $operation === 'adjust' ? 'Positive adds; negative removes. Explain the correction below.' : 'Up to 4 decimal places.' }}</p>
                 </div>
                 <x-record-input name="reference" label="Reference" placeholder="e.g. PO-2026-014" hint="Delivery or request number." />
             </div>
             <div>
-                <label for="reason" class="block text-sm font-medium">Reason or notes <span class="font-normal text-slate-500">(optional)</span></label>
-                <textarea id="reason" name="reason" rows="2" maxlength="5000" class="form-control mt-1">{{ old('reason') }}</textarea>
+                <label for="reason" class="block text-sm font-medium">{{ $operation === 'adjust' ? 'Correction reason' : 'Reason or notes' }} @if($operation === 'adjust')<x-required-mark />@else<span class="font-normal text-slate-500">(optional)</span>@endif</label>
+                <textarea id="reason" name="reason" rows="2" maxlength="5000" @required($operation === 'adjust') class="form-control mt-1">{{ old('reason') }}</textarea>
             </div>
             <div class="flex flex-wrap items-center gap-3 border-t border-slate-100 pt-4">
 
                 <div class="flex flex-wrap gap-3">
-                    <button class="button-primary disabled:opacity-50" @disabled($items->isEmpty() || $locations->isEmpty())>{{ $operation === 'receive' ? 'Receive stock' : 'Issue stock' }}</button>
+                    <button class="button-primary disabled:opacity-50" @disabled($items->isEmpty() || $locations->isEmpty())>{{ match($operation) { 'receive' => 'Receive stock', 'issue' => 'Issue stock', default => 'Record correction' } }}</button>
                     <a href="{{ route('balances.index') }}" class="button-secondary">Cancel</a>
                 </div>
             </div>

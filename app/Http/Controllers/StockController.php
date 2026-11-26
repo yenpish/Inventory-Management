@@ -33,7 +33,9 @@ class StockController extends Controller
     public function store(StockRequest $request, StockManager $manager, string $operation): RedirectResponse
     {
         $data = $request->validated();
-        $method = $operation === 'receive' ? 'receive' : 'issue';
+        $method = match ($operation) {
+            'receive' => 'receive', 'issue' => 'issue', 'adjust' => 'adjust'
+        };
         $movement = $manager->$method(
             Item::withTrashed()->findOrFail($data['item_id']),
             Location::withTrashed()->findOrFail($data['location_id']),
@@ -45,7 +47,7 @@ class StockController extends Controller
         $quantity = QuantityFormatter::format(ltrim($movement->quantity_change, '-'));
         $balance = QuantityFormatter::format($movement->quantity_after);
         $message = $movement->wasRecentlyCreated
-            ? ($operation === 'receive' ? 'Received ' : 'Issued ').$quantity.' '.$unit.' of '.$movement->item->name.' at '.$movement->location->name.'. Balance: '.$balance.' '.$unit.'.'
+            ? ($operation === 'adjust' ? 'Correction '.QuantityFormatter::format($movement->quantity_change) : ($operation === 'receive' ? 'Received ' : 'Issued ').$quantity).' '.$unit.' of '.$movement->item->name.' at '.$movement->location->name.'. Balance: '.$balance.' '.$unit.'.'
             : 'Already recorded. No stock changed.';
 
         return to_route('balances.index', ['q' => $movement->item->code, 'location' => $movement->location_id])

@@ -240,7 +240,7 @@ test('equipment navigation and rendered pages are clean and maintain section con
             expect($link->getAttribute('href'))->toBe(route('equipment.index'));
         }
     }
-    $this->put('/equipment/1', [])->assertStatus(405);
+    $this->put('/equipment/1', [])->assertSessionHasErrors(['brand', 'model']);
     $this->delete('/equipment/1')->assertStatus(405);
 });
 

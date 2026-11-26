@@ -36,7 +36,7 @@ class StockCountController extends Controller
         $data = $request->validated();
         $count = $manager->count(Item::withTrashed()->findOrFail($data['item_id']), Location::withTrashed()->findOrFail($data['location_id']), $data['counted_quantity'], $data['expected_quantity'], $data['minimum_quantity'] ?? null, $data['reason'], $request->user(), $data['submission_key']);
 
-        return to_route('counts.index', ['item' => $count->item_id, 'location' => $count->location_id])->with('status', $count->wasRecentlyCreated ? 'Stock count recorded.' : 'Already recorded. No stock changed.');
+        return to_route('items.show', $count->item_id)->with('status', $count->wasRecentlyCreated ? 'Stock count recorded.' : 'Already recorded. No stock changed.');
     }
 
     public function index(InventoryFilterRequest $request): View

@@ -7,6 +7,7 @@ use App\Models\Equipment;
 use App\Models\EquipmentReplacement;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\StocktakeEntry;
 use App\Models\User;
 use App\RecordBatchManager;
 use App\StockManager;
@@ -137,3 +138,34 @@ test('selective demo cleanup removes a cross unit replacement link and preserves
     expect($spare->fresh()->status)->toBe('assigned');
     expect($spare->fresh()->currentAssignment->recipient_name)->toBe('Fictional recipient');
 });
+
+test('selective stock item cleanup preserves other observations in a shared stocktake', function () {
+    allowIsolatedDemoCleanup();
+    app(DemoInventorySeeder::class)->run();
+    $cable = Item::where('code', 'DEMO-CABLE')->sole();
+    $toner = Item::where('code', 'DEMO-TONER')->sole();
+    $preview = $this->post(route('demo-data.preview'), ['action' => 'reset-items', 'ids' => [$cable->id]])->assertOk();
+    $this->post(route('demo-data.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'DEMO'])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('stocktakes', 1);
+    $this->assertDatabaseCount('stocktake_entries', 1);
+    expect(StocktakeEntry::sole()->item_id)->toBe($toner->id);
+    $preview = $this->post(route('demo-data.preview'), ['action' => 'reset-items', 'ids' => [$toner->id]])->assertOk();
+    $this->post(route('demo-data.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'DEMO'])->assertSessionHasNoErrors();
+    $this->assertDatabaseCount('stocktakes', 0);
+    $this->assertDatabaseCount('stocktake_entries', 0);
+});
+
+test('misconfigured demo connection refuses working and other database names before opening a transaction', function (string $name) {
+    app()->detectEnvironment(fn () => 'local');
+    config(['database.connections.demo' => ['driver' => 'mysql', 'host' => '127.0.0.1', 'port' => 1, 'database' => $name, 'username' => 'unused', 'password' => '', 'url' => null]]);
+    $this->withSession(['_token' => 'isolated-misconfiguration-check'])->withHeader('X-CSRF-TOKEN', 'isolated-misconfiguration-check');
+    DB::setDefaultConnection('demo');
+    try {
+        $this->post(route('demo-data.preview'), ['action' => 'clear'])->assertForbidden();
+        $this->post(route('demo-data.store'), ['token' => 'anything', 'confirmation' => 'DEMO'])->assertForbidden();
+    } finally {
+        DB::purge('demo');
+        DB::setDefaultConnection('sqlite');
+    }
+    $this->assertDatabaseCount('users', 1);
+})->with(['inventory_management', 'helpdesk', 'unmarked_database']);

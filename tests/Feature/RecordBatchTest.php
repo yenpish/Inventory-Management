@@ -87,3 +87,11 @@ test('a mid batch failure rolls back earlier deletions and the replay ledger', f
     $this->assertDatabaseCount('item_categories', 2);
     $this->assertDatabaseCount('record_operations', 0);
 });
+
+test('sealed cleanup confirmation cannot cross connection targets with the same database name', function () {
+    $manager = app(RecordBatchManager::class);
+    $token = $manager->seal($this->admin, ['purpose' => 'records']);
+    config(['database.connections.sqlite.port' => '9999']);
+    DB::purge('sqlite');
+    expect(fn () => $manager->open($this->admin, $token))->toThrow(ValidationException::class);
+});

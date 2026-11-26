@@ -33,7 +33,7 @@ class RecordBatchManager
 
     public function seal(User $user, array $details): string
     {
-        return Crypt::encryptString(json_encode([...$details, 'key' => (string) Str::uuid(), 'user' => $user->id, 'database' => DB::connection()->getDatabaseName(), 'expires' => now()->addMinutes(30)->timestamp], JSON_THROW_ON_ERROR));
+        return Crypt::encryptString(json_encode([...$details, 'key' => (string) Str::uuid(), 'user' => $user->id, 'database' => DB::connection()->getDatabaseName(), 'target' => $this->target(), 'expires' => now()->addMinutes(30)->timestamp], JSON_THROW_ON_ERROR));
     }
 
     public function open(User $user, string $token): array
@@ -43,11 +43,18 @@ class RecordBatchManager
         } catch (DecryptException|\JsonException $exception) {
             throw ValidationException::withMessages(['operation' => 'Invalid confirmation. Review the selection again.']);
         }
-        if (($scope['user'] ?? null) !== $user->id || ($scope['database'] ?? null) !== DB::connection()->getDatabaseName() || ($scope['expires'] ?? 0) < now()->timestamp) {
+        if (($scope['user'] ?? null) !== $user->id || ($scope['database'] ?? null) !== DB::connection()->getDatabaseName() || ($scope['target'] ?? null) !== $this->target() || ($scope['expires'] ?? 0) < now()->timestamp) {
             throw ValidationException::withMessages(['operation' => 'Confirmation expired or belongs to another account/workspace. Review again.']);
         }
 
         return $scope;
+    }
+
+    private function target(): string
+    {
+        $connection = DB::connection();
+
+        return hash('sha256', json_encode(['driver' => $connection->getDriverName(), 'database' => $connection->getDatabaseName(), 'host' => $connection->getConfig('host'), 'port' => (string) $connection->getConfig('port'), 'socket' => (string) $connection->getConfig('unix_socket')], JSON_THROW_ON_ERROR));
     }
 
     public function execute(User $user, array $scope, Closure $operation): array

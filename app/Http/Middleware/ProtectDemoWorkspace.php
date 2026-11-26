@@ -15,6 +15,8 @@ class ProtectDemoWorkspace
     public function handle(Request $request, Closure $next): Response
     {
         if (! $request->isMethodSafe() && $this->workspace->candidate()) {
+            $this->workspace->assertSafe();
+
             return DB::transaction(function () use ($request, $next): Response {
                 $this->workspace->lock();
 

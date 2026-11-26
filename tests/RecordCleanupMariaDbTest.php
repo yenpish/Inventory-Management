@@ -39,9 +39,15 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
     $workspace = app(DemoWorkspace::class);
     $workspace->assertSafe();
     $this->artisan('migrate', ['--database' => 'demo', '--no-interaction' => true])->assertSuccessful();
+    $dates = DB::select("SELECT TABLE_NAME, DATA_TYPE, EXTRA FROM information_schema.COLUMNS WHERE TABLE_SCHEMA = DATABASE() AND TABLE_NAME IN ('stocktakes', 'equipment_replacements') AND COLUMN_NAME = 'completed_at'");
+    expect($dates)->toHaveCount(2);
+    foreach ($dates as $date) {
+        expect($date->DATA_TYPE)->toBe('datetime')->and(strtolower($date->EXTRA))->not->toContain('on update');
+    }
     $actor = User::where('is_admin', true)->firstOrFail();
     $actor->forceFill(['email' => 'browser-review@example.test', 'password' => 'password'])->save();
     $this->actingAs($actor)->withSession(['_token' => 'disposable-cleanup-csrf'])->withHeader('X-CSRF-TOKEN', 'disposable-cleanup-csrf');
+    $accountCount = User::count();
     $operations = app(RecordBatchManager::class);
     $worker = $browser = null;
     $done = sys_get_temp_dir().DIRECTORY_SEPARATOR.'inventory-cleanup-browser.done';
@@ -58,7 +64,7 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
         $this->post(route('demo-data.store'), $clear)->assertSessionHasNoErrors();
         $this->assertDatabaseCount('items', 0);
         $this->assertDatabaseCount('equipment', 0);
-        $this->assertDatabaseCount('users', 1);
+        $this->assertDatabaseCount('users', $accountCount);
         $restore = $this->post(route('demo-data.preview'), ['action' => 'restore'])->assertOk();
         $this->post(route('demo-data.store'), ['token' => $restore->viewData('token'), 'confirmation' => 'DEMO'])->assertSessionHasNoErrors();
         $this->post(route('demo-data.store'), $clear)->assertSessionHas('status', 'Already completed. Nothing changed.');
@@ -99,13 +105,14 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
         expect($worker->getOutput())->toContain('"replayed":true');
         $this->assertDatabaseCount('items', 0);
         app(DemoInventorySeeder::class)->run();
+        $otherActor = User::where('email', 'concurrent-admin@example.test')->first() ?? User::factory()->administrator()->create(['email' => 'concurrent-admin@example.test']);
         $cable = Item::where('code', 'DEMO-CABLE')->sole();
         $store = Location::where('code', 'DEMO-STORE')->sole();
         $stocktakeScope = app(StocktakeManager::class)->preview($store, [$cable->id => '37.25'], 'Concurrent storeroom check');
         $stocktakeToken = $operations->seal($actor, $stocktakeScope);
         $sessionsBefore = Stocktake::count();
         DB::beginTransaction();
-        app(StockManager::class)->issue($cable, $store, '1', $actor);
+        app(StockManager::class)->issue($cable, $store, '1', $otherActor);
         $worker = new Process([PHP_BINARY, base_path('tests/RecordCleanupWorker.php'), (string) $actor->id, $stocktakeToken], base_path(), timeout: 30);
         $worker->start();
         $output = '';
@@ -136,7 +143,7 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
         $replacementToken = $operations->seal($actor, $replacementScope);
         $replacementsBefore = EquipmentReplacement::count();
         DB::beginTransaction();
-        $claimed = app(EquipmentAssignmentManager::class)->assign($spare, 'Concurrent fictional recipient', null, $actor, (string) Str::uuid());
+        $claimed = app(EquipmentAssignmentManager::class)->assign($spare, 'Concurrent fictional recipient', null, $otherActor, (string) Str::uuid());
         $worker = new Process([PHP_BINARY, base_path('tests/RecordCleanupWorker.php'), (string) $actor->id, $replacementToken], base_path(), timeout: 30);
         $worker->start();
         $output = '';
@@ -164,6 +171,9 @@ test('disposable demo server verifies real cleanup guards atomicity replays and 
         app(EquipmentAssignmentManager::class)->returnEquipment($spare, $claimed, $actor, (string) Str::uuid());
         $category = ItemCategory::factory()->create(['code' => 'BROWSER-DELETE', 'name' => 'Unused review category']);
         ItemCategory::factory()->create(['code' => 'BROWSER-DELETE-2', 'name' => 'Second unused review category']);
+        if (! User::where('email', 'viewer-review@example.test')->exists()) {
+            User::factory()->create(['email' => 'viewer-review@example.test']);
+        }
         if (getenv('INVENTORY_CLEANUP_BROWSER') === '1') {
             if (is_file($done)) {
                 unlink($done);

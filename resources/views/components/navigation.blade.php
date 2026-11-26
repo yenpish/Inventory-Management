@@ -39,7 +39,7 @@
         </a>
     @endforeach
     @can('manage-inventory')
-        @if(app(\App\DemoWorkspace::class)->candidate())
+        @if(app()->environment('local') && app(\App\DemoWorkspace::class)->candidate())
             <a href="{{ route('demo-data.index') }}" class="sidebar-link flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium text-amber-200" aria-label="Demo data controls"><x-icon name="categories" /><span class="sidebar-label">Demo data controls</span></a>
         @endif
     @endcan

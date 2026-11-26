@@ -22,6 +22,9 @@ class StocktakeManager
         $rows = [];
         ksort($counts, SORT_NUMERIC);
         foreach ($counts as $id => $quantity) {
+            if (! ctype_digit((string) $id) || (int) $id < 1 || (string) (int) $id !== (string) $id) {
+                throw ValidationException::withMessages(['counts' => 'Use valid stock position identifiers.']);
+            }
             if ($quantity === null || $quantity === '') {
                 continue;
             }

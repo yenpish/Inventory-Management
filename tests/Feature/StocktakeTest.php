@@ -84,6 +84,7 @@ test('stocktake validates blank negative and excessive precision counts and reje
     foreach (['-1', '1.00001', '1e3'] as $quantity) {
         $this->post(route('stocktakes.preview'), [...$base, 'counts' => [$item->id => $quantity]])->assertSessionHasErrors('counted_quantity');
     }
+    $this->post(route('stocktakes.preview'), [...$base, 'counts' => ['0'.$item->id => '1', $item->id => '2']])->assertSessionHasErrors('counts');
     $other = Location::factory()->create();
     $this->post(route('stocktakes.preview'), [...$base, 'location_id' => $other->id, 'counts' => [$item->id => '1']])->assertSessionHasErrors('counts');
     $location->update(['is_active' => false]);

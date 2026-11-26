@@ -1,6 +1,6 @@
 <x-app-layout title="Start stocktake">
     <x-form-errors />
-    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2"><label class="min-w-0 text-sm font-medium">Location<select name="location" class="form-control mt-1" required><option value="">Choose a location</option>@foreach($locations as $place)<option value="{{ $place->id }}" @selected($location?->id === $place->id)>{{ $place->name }}</option>@endforeach</select></label><button class="button-secondary">Load stock positions</button></form>
+    <form method="GET" class="mb-4 flex flex-wrap items-end gap-2"><label class="min-w-0 text-sm font-medium">Location <x-required-mark /><select name="location" class="form-control mt-1" required><option value="">Choose a location</option>@foreach($locations as $place)<option value="{{ $place->id }}" @selected($location?->id === $place->id)>{{ $place->name }}</option>@endforeach</select></label><button class="button-secondary">Load stock positions</button></form>
     @if($location)
         @if($balances->isEmpty())
             <x-empty-state title="No eligible stock positions" description="Receive stock at this location before starting a stocktake." />

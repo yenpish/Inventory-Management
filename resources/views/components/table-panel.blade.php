@@ -6,6 +6,7 @@
 <section class="min-w-0 rounded-xl border border-slate-200 bg-white" aria-label="{{ $label }}">
     @if($records->isEmpty())
         <x-empty-state :title="$hasFilters ? 'No results found' : $emptyTitle" :description="$hasFilters ? 'Try another search or clear the filters.' : $emptyDescription" />
+        @isset($emptyActions)<div class="px-4 pb-6 text-center">{{ $emptyActions }}</div>@endisset
     @else
         <div class="table-viewport">{{ $slot }}</div>
         <div class="min-w-0 border-t border-slate-100 px-4 py-3">

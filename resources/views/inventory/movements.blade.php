@@ -1,5 +1,6 @@
 <x-app-layout title="Stock History">
-    <div class="mb-3 flex flex-wrap gap-3 text-xs text-slate-500"><span>Latest recorded first · Malaysian time</span><a href="{{ route('counts.index') }}" class="text-emerald-700 underline">Stock counts</a></div>
+    <x-stock-navigation />
+    <p class="mb-3 text-xs text-slate-500">Recorded operations · latest first · Malaysian time</p>
     <x-filters :reset-url="route('movements.index')" placeholder="Item, reference or reason">
         <x-select-filter name="type" label="Transaction" :options="['receipt' => 'Received', 'issue' => 'Issued', 'adjustment' => 'Adjusted', 'transfer' => 'Transferred']" placeholder="All transactions" />
         <x-select-filter name="location" label="Location" :options="$locationOptions" placeholder="All locations" />

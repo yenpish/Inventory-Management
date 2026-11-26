@@ -1,4 +1,4 @@
-<x-app-layout title="Stock count">
+<x-app-layout title="New stock count">
     <div class="mx-auto w-full max-w-3xl">
         <form method="POST" action="{{ $preview ? route('counts.store') : route('counts.preview') }}" @unless($preview) data-stock-form data-stock-label="Recorded" data-availability="{{ json_encode($availability) }}" data-minimums="{{ json_encode($minimums) }}" @endunless class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             @csrf

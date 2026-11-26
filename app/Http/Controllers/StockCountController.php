@@ -41,7 +41,10 @@ class StockCountController extends Controller
 
     public function index(InventoryFilterRequest $request): View
     {
-        return view('inventory.counts', ['counts' => StockCount::with(['item', 'location', 'user'])->when($request->validated('item'), fn ($query, $id) => $query->where('item_id', $id))->when($request->validated('location'), fn ($query, $id) => $query->where('location_id', $id))->latest('id')->paginate(20)->withQueryString()]);
+        $search = trim($request->validated('q') ?? '');
+        $query = StockCount::with(['item', 'location', 'user'])->when($search !== '', fn ($query) => $query->where(fn ($query) => $query->where('reason', 'like', '%'.$search.'%')->orWhereHas('item', fn ($query) => $query->where('name', 'like', '%'.$search.'%')->orWhere('code', 'like', '%'.$search.'%'))));
+
+        return view('inventory.counts', ['counts' => $query->when($request->validated('item'), fn ($query, $id) => $query->where('item_id', $id))->when($request->validated('location'), fn ($query, $id) => $query->where('location_id', $id))->latest('id')->paginate(20)->withQueryString(), 'locationOptions' => Location::withTrashed()->orderBy('name')->pluck('name', 'id')]);
     }
 
     private function options(): array

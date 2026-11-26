@@ -7,6 +7,7 @@ use App\Models\Item;
 use App\Models\ItemCategory;
 use App\Models\Location;
 use App\Models\StockBalance;
+use App\Models\StockCount;
 use App\Models\StockMovement;
 use Carbon\CarbonImmutable;
 use Illuminate\Contracts\View\View;
@@ -76,7 +77,7 @@ class InventoryController extends Controller
 
     public function balances(InventoryFilterRequest $request): View
     {
-        $query = StockBalance::with(['item', 'location']);
+        $query = StockBalance::with(['item', 'location'])->select('stock_balances.*')->selectRaw('quantity < minimum_quantity as below_minimum')->addSelect(['last_count_at' => StockCount::select('occurred_at')->whereColumn('item_id', 'stock_balances.item_id')->whereColumn('location_id', 'stock_balances.location_id')->latest('id')->limit(1)]);
         $search = trim($request->validated('q') ?? '');
         $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
             ->whereHas('item', fn (Builder $query) => $query->where(fn (Builder $query) => $query

@@ -1,5 +1,5 @@
 <x-app-layout title="Demo data controls">
-    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">Isolated demo workspace · inventory_demo. Destructive cleanup is unavailable in working Inventory.</div>
+    <div class="mb-4 rounded-lg border border-amber-200 bg-amber-50 px-3 py-2 text-sm text-amber-950">Isolated demo workspace · inventory_demo. These controls affect only the demo workspace.</div>
     <x-form-errors />
     @if($plan)
         @php

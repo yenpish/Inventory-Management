@@ -18,7 +18,7 @@
 </a>
 <nav aria-label="Main navigation" class="flex flex-col gap-1 px-3 py-2">
     @foreach ($navigation as [$label, $route, $icon])
-        @if(in_array($route, ['items.index', 'equipment.index', 'balances.index'], true))<p class="sidebar-label mt-3 mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{{ match($route) { 'items.index' => 'Catalogue', 'equipment.index' => 'Equipment', default => 'Stock' } }}</p>@endif
+        @if(in_array($route, ['items.index', 'equipment.index', 'balances.index'], true))<span class="sidebar-group-separator" aria-hidden="true"></span><p class="sidebar-label mt-3 mb-1 px-3 text-[10px] font-semibold uppercase tracking-widest text-slate-500">{{ match($route) { 'items.index' => 'Catalogue', 'equipment.index' => 'Equipment', default => 'Stock' } }}</p>@endif
         @php
             $isCurrent = request()->routeIs($route)
                 || ($route === 'replacements.index' && request()->routeIs('replacements.*'))

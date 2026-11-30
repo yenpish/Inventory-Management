@@ -231,8 +231,8 @@ INVENTORY_UX_BROWSER=layout starts the same disposable server for read-only layo
 | POST /record-batches/preview; POST /record-batches | RecordBatchController previews exact selection and confirms typed CONFIRM; labels action redirects equipment selection to a read-only sheet |
 | app/RecordBatchManager.php | preview(), seal(), open(), target(), execute(), confirm(): eligibility/snapshots, encrypted connection/user-bound expiry, durable replay hash, ordered locks and all-or-nothing writes |
 | app/RecordManager.php | Existing changes plus batched listing eligibility, restore reasons and current locking dependency reads |
-| resources/views/components/record-selection.blade.php | Displayed-row count and Delete/Archive/Restore selected; equipment Print selected labels |
-| resources/views/components/record-row-actions.blade.php | Direct supported View/Edit/Delete/Archive/Restore and accessible blocked explanations |
+| resources/views/components/record-selection.blade.php | One selected count, visible select-all and concise Delete/Archive/Restore/Clear selection; equipment labels |
+| resources/views/components/record-row-actions.blade.php | Stable View/Edit/Archive/Delete controls; dependency explanations move to the review page |
 | resources/views/inventory/confirm-records.blade.php | Named selection, consequences, mixed-block feedback and one typed confirmation |
 | GET /demo-data; POST /demo-data/preview; POST /demo-data | DemoDataController: strict guard, complete/selective plans, typed DEMO and result feedback |
 | app/DemoWorkspace.php | candidate(), assertSafe(), lock(), plan(), fingerprint(), perform(), queries(): fixed marked local demo only, exact dependent counts, stale-preview rejection, atomic ordered deletions/restoration |
@@ -278,3 +278,20 @@ Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFacto
 - tests/RecordCleanupMariaDbTest.php with RecordCleanupWorker.php: separately initialised temporary MariaDB only; real server/marker/environment guard checks, clear replay and distinct-user stocktake/replacement lock waits. Optional bounded live browser server on port 8010. No ordinary database name can substitute for its strict server/datadir guard.
 
 Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Working Inventory's three new migrations remain an explicit upgrade step once its own server is available. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.
+
+## Local maintenance correction
+
+| File | Responsibility |
+| --- | --- |
+| app/LocalMaintenance.php | Actual local-server identity, encrypted eight-hour enablement grant and reentrant advisory mutex |
+| config/local-maintenance.php | Default-off local flag; no production bypass |
+| app/Console/Commands/EnableLocalMaintenance.php | Interactive terminal enablement with exact database name; no data writes |
+| app/InventoryPurger.php | Current dependency graph, preview, affected-data JSON, fingerprint and FK-ordered transactional purge |
+| app/Http/Controllers/LocalMaintenanceController.php | Admin-only index/preview/export/confirmation, typed DB and history acknowledgement |
+| app/Http/Middleware/ProtectLocalMaintenance.php | Serialises HTTP writes with confirmed local cleanup while enabled |
+| resources/views/inventory/local-maintenance.blade.php | Expanded scope, preserved counterparts, backup and deliberate clear/purge forms |
+| tests/Feature/LocalMaintenanceTest.php | Isolated dependency/permissions/stale/replay/export/rollback checks; guard is mocked only for SQLite tests |
+| tests/Feature/SelectionLayoutTest.php | Accessible toolbar, stable actions and collapsed navigation markup on all four listings |
+| tests/LocalMaintenanceMariaDbTest.php, tests/LocalMaintenanceWorker.php | Strictly disposable server identity, actual FK/lock checks and optional real-browser fixture |
+
+Admin routes: GET /local-maintenance, POST /local-maintenance/preview, POST /local-maintenance/export and POST /local-maintenance. GET /local-maintenance/preview safely returns the maintenance page after a validation redirect or reload. All use authentication, CSRF for POST, no-store and the existing administrator gate. Account menu links to maintenance only in a local Inventory configuration; backend identity/grant checks remain authoritative.

@@ -169,3 +169,10 @@ test('misconfigured demo connection refuses working and other database names bef
     }
     $this->assertDatabaseCount('users', 1);
 })->with(['inventory_management', 'helpdesk', 'unmarked_database']);
+
+test('returning to a demo preview safely reopens controls without repeating a mutation', function () {
+    allowIsolatedDemoCleanup();
+    Item::factory()->create();
+    $this->get(route('demo-data.recover'))->assertOk()->assertSee('Clear demo data');
+    $this->assertDatabaseCount('items', 1);
+});

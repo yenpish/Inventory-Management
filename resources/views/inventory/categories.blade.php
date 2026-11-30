@@ -4,15 +4,15 @@
     <x-form-errors />
     <x-record-selection kind="categories" />
     <x-table-panel :records="$categories" label="Categories" empty-title="No categories found" empty-description="">
-        <table class="data-table" aria-label="Categories">
+        <table class="data-table wide-data-table" aria-label="Categories">
             <thead><tr>@can('manage-inventory')
-                    <th scope="col"><input type="checkbox" data-select-all aria-label="Select all displayed records" class="size-4 accent-emerald-700"></th>
+                    <th scope="col"><span class="sr-only">Selection</span></th>
                 @endcan<th scope="col">Category</th><th scope="col">Code</th><th scope="col">Items</th><th scope="col">Status</th>@can('manage-inventory')<th scope="col">Actions</th>@endcan</tr></thead>
             <tbody>
                 @foreach($categories as $category)
                     <tr>
                         @can('manage-inventory')
-                            <td data-label="Select"><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $category->id }}" data-record-select aria-label="Select {{ $category->name ?? $category->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                            <td data-label="" data-selection-cell><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $category->id }}" data-record-select aria-label="Select {{ $category->name ?? $category->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
                         @endcan
                         <td data-label="Category">
                             <div class="cell-content">
@@ -26,7 +26,7 @@
                         <td data-label="Items"><a href="{{ route('items.index', ['category' => $category->id]) }}" class="cell-content font-medium text-emerald-700 hover:underline">{{ $category->items_count }}</a></td>
                         <td data-label="Status"><div class="cell-content"><x-status :record="$category" /></div></td>
                         @can('manage-inventory')
-                            <td data-label="Actions"><x-record-row-actions :record="$category" kind="categories" :eligibility="$recordActions[$category->id]" /></td>
+                            <td data-label="Actions" data-actions-cell><x-record-row-actions :record="$category" kind="categories" :eligibility="$recordActions[$category->id]" /></td>
                         @endcan
                     </tr>
                 @endforeach

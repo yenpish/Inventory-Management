@@ -1,12 +1,17 @@
 @props(['kind'])
 @can('manage-inventory')
-    <form id="bulk-records" method="POST" action="{{ route('record-batches.preview') }}" class="mb-3 flex flex-wrap items-center gap-2" data-record-selection>
+    <form id="bulk-records" method="POST" action="{{ route('record-batches.preview') }}" class="record-toolbar mb-3 flex min-h-8 flex-wrap items-center gap-3 text-xs" data-record-selection>
         @csrf
         <input type="hidden" name="kind" value="{{ $kind }}">
-        <span class="text-sm" role="status" data-selected-count>0 selected</span>
-        <button name="action" value="delete" class="button-danger disabled:cursor-not-allowed disabled:opacity-50">Delete selected</button>
-        <button name="action" value="archive" class="button-secondary disabled:cursor-not-allowed disabled:opacity-50">Archive selected</button>
-        <button name="action" value="restore" class="button-secondary disabled:cursor-not-allowed disabled:opacity-50">Restore selected</button>
-        @if($kind === 'equipment')<button name="action" value="labels" class="button-secondary disabled:cursor-not-allowed disabled:opacity-50">Print selected labels</button>@endif
+        <input type="checkbox" data-select-all aria-label="Select all displayed records" title="Select all displayed records" class="size-4 rounded border-slate-300 accent-emerald-700">
+        <span class="text-slate-500 tabular-nums" role="status" aria-live="polite" data-selected-count>0 selected</span>
+        <div class="flex flex-wrap items-center gap-3" data-selection-actions hidden>
+            <button name="action" value="delete" class="font-medium text-red-700 hover:underline" aria-label="Delete selected records">Delete</button>
+            <button name="action" value="archive" class="font-medium text-slate-700 hover:underline" aria-label="Archive selected records">Archive</button>
+            <button name="action" value="restore" class="font-medium text-slate-700 hover:underline" aria-label="Restore selected records">Restore</button>
+            <button type="button" data-clear-selection class="text-slate-500 hover:underline">Clear selection</button>
+            @if($kind === 'equipment')<button name="action" value="labels" class="text-slate-700 hover:underline">Print labels</button>@endif
+        </div>
+        <noscript><button name="action" value="delete">Delete</button> · <button name="action" value="archive">Archive</button> · <button name="action" value="restore">Restore</button></noscript>
     </form>
 @endcan

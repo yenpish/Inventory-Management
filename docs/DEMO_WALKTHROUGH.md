@@ -61,12 +61,12 @@ Explain: staff can start with work needing attention rather than generic databas
 ## 2. Direct Delete, bulk cleanup and Archive/Restore
 
 1. Categories → Add category. Code `DEMO-TRIAL-A`, name `Trial stationery A` → Save category. Add `DEMO-TRIAL-B`, name `Trial stationery B`.
-2. Search `DEMO-TRIAL` → Apply. The Actions column provides View, Edit, red Delete and Archive. No generic management page is required to find Delete.
-3. Tick Select all displayed records. The counter reads **2 selected**. Delete selected opens the two exact names and permanent-deletion consequence. Type `CONFIRM` → Confirm delete of 2 records. Both disappear; unrelated categories remain.
+2. Search `DEMO-TRIAL` → Apply. The Actions column provides View, Edit, Archive and red Delete. No generic management page is required to find Delete.
+3. Tick Select all displayed records. The counter reads **2 selected**. Delete opens the two exact names and permanent-deletion consequence. Type `CONFIRM` → Confirm delete of 2 records. Both disappear; unrelated categories remain.
 4. In Categories, the seeded Accidental demo category has its own direct **Delete** button. Clicking it reviews that one record. Cancel if you want to retain it for another example.
-5. Items → A4 paper row. **Delete unavailable** expands the dependency explanation. Positive stock also blocks Archive. Selecting used and unused rows together for deletion produces blocked reasons and no confirmation button; nothing is silently skipped.
-6. Items → Status Archived → Apply. The Archived legacy label row offers Restore. Review → type `CONFIRM` → Confirm restore. It returns to the ordinary list. Tick it and use Archive selected to hide it again without destroying its identity.
-7. Equipment → DEMO-TEMP row: direct Delete is supported while unused. Assigned DEMO-LT-003 shows why Archive/Delete are unavailable.
+5. Items → A4 paper row. **Delete** opens the dependency review with Archive and local-cleanup alternatives. Positive stock also blocks Archive. Selecting used and unused rows together for deletion produces blocked reasons and no confirmation button; nothing is silently skipped.
+6. Items → Status Archived → Apply. The Archived legacy label row offers Restore. Review → type `CONFIRM` → Confirm restore. It returns to the ordinary list. Tick it and use Archive to hide it again without destroying its identity.
+7. Equipment → DEMO-TEMP row: direct Delete is supported while unused. Assigned DEMO-LT-003 still offers Delete; its review explains why normal deletion and archiving are blocked.
 
 Explain: Delete really removes an eligible unused row. Archive controls visibility; it is separate from retirement and disposal. Working operational history is corrected through new evidence, not erased.
 
@@ -116,7 +116,7 @@ Explain: one transaction reuses the existing return/repair/transfer/assignment m
 4. **Clear demo data** → review all dependent counts → type `DEMO` → Confirm clear entire demo workspace. Items/locations/categories/equipment/stock/history/stocktakes/replacements are empty, but the schema and login remain usable.
 5. **Restore sample demo** → type `DEMO` → Confirm restore sample demo. Original fictional names/quantities return without changing your account. Old completed clear requests cannot erase the restored scenario.
 
-Explain: this destructive capability exists only in the strictly marked local inventory_demo connection. Working Inventory never gets demo-history deletion. The small confirmation-result ledger is retained deliberately for replay protection; it is not operational stock/equipment history. Do not run independent CLI writers or SQL editors alongside demo cleanup.
+Explain: these demo controls operate only on the strictly marked local inventory_demo connection. A separate Account menu → Local maintenance path can deliberately purge fictional data in a verified local inventory_management after terminal enablement; see README. The small confirmation-result ledger is retained deliberately for replay protection; it is not operational stock/equipment history. Do not run independent CLI writers or SQL editors alongside demo cleanup.
 
 ## Five-minute fallback
 
@@ -151,3 +151,7 @@ Direct row Delete and bulk cleanup are now usable from four listings. The isolat
 ## Honest limits
 
 No saved stocktake drafts/offline capture (up to 200 submitted positions per session), recipient account directory, purchasing/approval flow, vendor ticket integration, scanner/barcode system or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.
+
+## Local cleanup verification
+
+Use a disposable server for destructive review, never real company data. The local maintenance workflow is described in README: enable the private eight-hour grant, open a row/bulk Delete review and choose Delete permanently with related data. Check the actual database and expanded scope, download affected data if needed, type PURGE plus that database name and acknowledge history removal. Cancel must leave the record intact. Reload after deletion to confirm it is gone. For a complete clean slate, use Account menu → Local maintenance → Review deletion scope, type the exact database name and accept all-history removal. The login stays usable and all catalogue/operational listings become empty. Demo Clear/Restore remains separate.

@@ -4,15 +4,15 @@
     <x-form-errors />
     <x-record-selection kind="locations" />
     <x-table-panel :records="$locations" label="Locations" empty-title="No locations found" empty-description="">
-        <table class="data-table" aria-label="Locations">
+        <table class="data-table wide-data-table" aria-label="Locations">
             <thead><tr>@can('manage-inventory')
-                    <th scope="col"><input type="checkbox" data-select-all aria-label="Select all displayed records" class="size-4 accent-emerald-700"></th>
+                    <th scope="col"><span class="sr-only">Selection</span></th>
                 @endcan<th scope="col">Location</th><th scope="col">Code</th><th scope="col">Part of</th><th scope="col">Sub-locations</th><th scope="col">Status</th>@can('manage-inventory')<th scope="col">Actions</th>@endcan</tr></thead>
             <tbody>
                 @foreach($locations as $location)
                     <tr>
                         @can('manage-inventory')
-                            <td data-label="Select"><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $location->id }}" data-record-select aria-label="Select {{ $location->name ?? $location->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                            <td data-label="" data-selection-cell><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $location->id }}" data-record-select aria-label="Select {{ $location->name ?? $location->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
                         @endcan
                         <td data-label="Location">
                             <div class="cell-content">
@@ -27,7 +27,7 @@
                         <td data-label="Sub-locations"><span class="cell-content tabular-nums">{{ $location->children_count }}</span></td>
                         <td data-label="Status"><div class="cell-content"><x-status :record="$location" /></div></td>
                         @can('manage-inventory')
-                            <td data-label="Actions"><x-record-row-actions :record="$location" kind="locations" :eligibility="$recordActions[$location->id]" /></td>
+                            <td data-label="Actions" data-actions-cell><x-record-row-actions :record="$location" kind="locations" :eligibility="$recordActions[$location->id]" /></td>
                         @endcan
                     </tr>
                 @endforeach

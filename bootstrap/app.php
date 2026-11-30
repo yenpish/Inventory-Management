@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Middleware\ProtectDemoWorkspace;
+use App\Http\Middleware\ProtectLocalMaintenance;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
@@ -13,7 +14,7 @@ return Application::configure(basePath: dirname(__DIR__))
         health: '/up',
     )
     ->withMiddleware(function (Middleware $middleware): void {
-        $middleware->web(append: [ProtectDemoWorkspace::class]);
+        $middleware->web(append: [ProtectLocalMaintenance::class, ProtectDemoWorkspace::class]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(

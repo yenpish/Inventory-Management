@@ -12,10 +12,10 @@
     <x-form-errors />
     <x-record-selection kind="equipment" />
     <x-table-panel :records="$equipment" label="Equipment" empty-title="No equipment registered" empty-description="">
-        <table class="data-table" aria-label="Equipment">
+        <table class="data-table wide-data-table" aria-label="Equipment">
             <thead>
                 <tr>@can('manage-inventory')
-                    <th scope="col"><input type="checkbox" data-select-all aria-label="Select all displayed records" class="size-4 accent-emerald-700"></th>
+                    <th scope="col"><span class="sr-only">Selection</span></th>
                 @endcan
                     <th scope="col">Asset tag / serial</th>
                     <th scope="col">Item</th>
@@ -29,7 +29,7 @@
                 @foreach($equipment as $unit)
                     <tr>
                         @can('manage-inventory')
-                            <td data-label="Select"><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $unit->id }}" data-record-select aria-label="Select {{ $unit->name ?? $unit->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                            <td data-label="" data-selection-cell><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $unit->id }}" data-record-select aria-label="Select {{ $unit->name ?? $unit->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
                         @endcan
                         <td data-label="Asset tag / serial">
                             <div class="cell-content">
@@ -66,7 +66,7 @@
                         </td>
                         <td data-label="Status"><div class="cell-content"><x-badge :tone="match($unit->status) { 'available' => 'emerald', 'maintenance' => 'amber', default => 'slate' }">{{ $statusOptions[$unit->status] ?? $unit->status }}</x-badge></div></td>
                         @can('manage-inventory')
-                            <td data-label="Actions"><x-record-row-actions :record="$unit" kind="equipment" :eligibility="$recordActions[$unit->id]" /></td>
+                            <td data-label="Actions" data-actions-cell><x-record-row-actions :record="$unit" kind="equipment" :eligibility="$recordActions[$unit->id]" /></td>
                         @endcan
                     </tr>
                 @endforeach

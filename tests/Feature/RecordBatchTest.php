@@ -19,7 +19,7 @@ beforeEach(function () {
 
 test('admin catalogue tables expose working selection and direct row delete actions', function (string $kind, string $model) {
     $record = $model::factory()->create();
-    $page = $this->get(route($kind === 'equipment' ? 'equipment.index' : $kind.'.index'))->assertOk()->assertSee('Actions')->assertSee('Delete selected')->assertSee('data-select-all', false);
+    $page = $this->get(route($kind === 'equipment' ? 'equipment.index' : $kind.'.index'))->assertOk()->assertSee('Actions')->assertSee('Delete selected records')->assertSee('data-select-all', false);
     $page->assertSee('Delete '.($record->name ?? $record->asset_tag));
     $page->assertDontSee('@endcan')->assertDontSee('@endif');
     $preview = $this->post(route('record-batches.preview'), ['kind' => $kind, 'ids' => [$record->id], 'action' => 'delete'])->assertOk()->assertSee('Permanent deletion cannot be undone.');
@@ -68,7 +68,7 @@ test('changed or forged confirmations and missing selection cannot change record
 test('viewer cannot preview or submit cleanup and cannot see selection controls', function () {
     ItemCategory::factory()->create();
     $this->actingAs(User::factory()->create());
-    $this->get(route('categories.index'))->assertOk()->assertDontSee('Delete selected')->assertDontSee('data-record-select', false);
+    $this->get(route('categories.index'))->assertOk()->assertDontSee('Delete selected records')->assertDontSee('data-record-select', false);
     $this->post(route('record-batches.preview'), [])->assertForbidden();
     $this->post(route('record-batches.store'), [])->assertForbidden();
 });
@@ -94,4 +94,8 @@ test('sealed cleanup confirmation cannot cross connection targets with the same 
     config(['database.connections.sqlite.port' => '9999']);
     DB::purge('sqlite');
     expect(fn () => $manager->open($this->admin, $token))->toThrow(ValidationException::class);
+});
+
+test('returning to a batch preview after an error or reload offers safe recovery', function () {
+    $this->get(route('record-batches.recover'))->assertRedirect(route('items.index'));
 });

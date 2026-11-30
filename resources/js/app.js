@@ -96,12 +96,14 @@ if (selectionForm) {
     const sync = () => {
         const selected = boxes.filter(box => box.checked).length;
         selectionForm.querySelector('[data-selected-count]').textContent = `${selected} selected`;
+        selectionForm.querySelector('[data-selection-actions]').hidden = selected === 0;
         selectionForm.querySelectorAll('button').forEach(button => { button.disabled = selected === 0; });
         if (all) {
             all.checked = boxes.length > 0 && selected === boxes.length;
             all.indeterminate = selected > 0 && selected < boxes.length;
         }
     };
+    selectionForm.querySelector('[data-clear-selection]')?.addEventListener('click', () => { boxes.forEach(box => { box.checked = false; }); sync(); });
     boxes.forEach(box => box.addEventListener('change', sync));
     all?.addEventListener('change', () => { boxes.forEach(box => { box.checked = all.checked; }); sync(); });
     window.addEventListener('pageshow', sync);

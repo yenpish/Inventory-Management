@@ -10,6 +10,12 @@ use Illuminate\Validation\Rule;
 
 class RecordBatchController extends Controller
 {
+    public function recover(Request $request): RedirectResponse
+    {
+        return to_route('items.index')->withErrors($request->session()->get('errors')?->getBag('default') ?? [])
+            ->with('status', 'Select records and review the operation again.');
+    }
+
     public function preview(Request $request, RecordBatchManager $manager): View|RedirectResponse
     {
         $data = $request->validate(['kind' => ['required', Rule::in(['categories', 'items', 'locations', 'equipment'])], 'action' => ['required', Rule::in(['delete', 'archive', 'restore', 'labels'])], 'ids' => ['required', 'array', 'min:1', 'max:100'], 'ids.*' => ['required', 'integer', 'min:1', 'distinct']]);

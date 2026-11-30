@@ -22,17 +22,20 @@ test('admin catalogue tables expose working selection and direct row delete acti
     $page = $this->get(route($kind === 'equipment' ? 'equipment.index' : $kind.'.index'))->assertOk()->assertSee('Actions')->assertSee('Delete selected records')->assertSee('data-select-all', false);
     $page->assertSee('Delete '.($record->name ?? $record->asset_tag));
     $page->assertDontSee('@endcan')->assertDontSee('@endif');
-    $preview = $this->post(route('record-batches.preview'), ['kind' => $kind, 'ids' => [$record->id], 'action' => 'delete'])->assertOk()->assertSee('Permanent deletion cannot be undone.');
+    $preview = $this->post(route('record-batches.preview'), ['kind' => $kind, 'ids' => [$record->id], 'action' => 'delete'])->assertOk()->assertSee('Delete permanently');
     $this->post(route('record-batches.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'CONFIRM'])->assertSessionHasNoErrors();
     expect($model::withTrashed()->find($record->id))->toBeNull();
 })->with([['categories', ItemCategory::class], ['items', Item::class], ['locations', Location::class], ['equipment', Equipment::class]]);
 
-test('bulk deletion is atomic and mixed eligibility explains the blocked record', function () {
-    $unused = Item::factory()->create(['name' => 'Unused paper']);
-    $used = Item::factory()->create(['tracking_type' => 'stock', 'name' => 'Used paper']);
-    app(StockManager::class)->receive($used, Location::factory()->create(), '1');
-    $preview = $this->post(route('record-batches.preview'), ['kind' => 'items', 'ids' => [$unused->id, $used->id], 'action' => 'delete'])->assertOk()->assertSee('Used paper')->assertSee('Nothing will be changed')->assertDontSee('Confirm delete of');
-    $this->post(route('record-batches.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'CONFIRM'])->assertSessionHasErrors('record');
+test('bulk deletion is atomic when one location has history outside the selection', function () {
+    $unused = Location::factory()->create();
+    $used = Location::factory()->create();
+    $outside = Location::factory()->create();
+    $item = Item::factory()->create(['tracking_type' => 'stock']);
+    app(StockManager::class)->receive($item, $used, '1');
+    app(StockManager::class)->receive($item, $outside, '1');
+    $preview = $this->post(route('record-batches.preview'), ['kind' => 'locations', 'ids' => [$unused->id, $used->id], 'action' => 'delete'])->assertOk()->assertSee('Stock history also uses other locations')->assertDontSee('Delete permanently');
+    $this->post(route('record-batches.store'), ['token' => $preview->viewData('token')])->assertSessionHasErrors('operation');
     expect($unused->fresh())->not->toBeNull();
     expect($used->fresh())->not->toBeNull();
     $this->assertDatabaseCount('record_operations', 0);
@@ -61,7 +64,8 @@ test('changed or forged confirmations and missing selection cannot change record
     $record->update(['name' => 'Changed after review']);
     $this->post(route('record-batches.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'CONFIRM'])->assertSessionHasErrors('operation');
     $this->post(route('record-batches.store'), ['token' => 'forged', 'confirmation' => 'CONFIRM'])->assertSessionHasErrors('operation');
-    $this->post(route('record-batches.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'wrong'])->assertSessionHasErrors('confirmation');
+    $archive = $this->post(route('record-batches.preview'), ['kind' => 'categories', 'action' => 'archive', 'ids' => [$record->id]])->assertOk();
+    $this->post(route('record-batches.store'), ['token' => $archive->viewData('token'), 'confirmation' => 'wrong'])->assertSessionHasErrors('confirmation');
     expect($record->fresh())->not->toBeNull();
 });
 
@@ -76,10 +80,10 @@ test('viewer cannot preview or submit cleanup and cannot see selection controls'
 test('a mid batch failure rolls back earlier deletions and the replay ledger', function () {
     $records = ItemCategory::factory()->count(2)->create();
     $manager = app(RecordBatchManager::class);
-    $rows = $manager->preview('categories', $records->modelKeys(), 'delete');
-    $scope = $manager->open($this->admin, $manager->seal($this->admin, ['purpose' => 'records', 'kind' => 'categories', 'action' => 'delete', 'rows' => $rows]));
+    $review = $manager->review($this->admin, 'categories', $records->modelKeys(), 'delete');
+    $scope = $manager->open($this->admin, $review['token']);
     DB::listen(function ($query): void {
-        if (str_starts_with(strtolower($query->sql), 'delete') && str_contains($query->sql, 'item_categories') && (int) ($query->bindings[0] ?? 0) === 2) {
+        if (str_starts_with(strtolower($query->sql), 'delete') && str_contains($query->sql, 'item_categories')) {
             throw new RuntimeException('Simulated second deletion failure');
         }
     });

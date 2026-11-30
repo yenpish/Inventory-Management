@@ -20,18 +20,18 @@ beforeEach(function () {
 test('unused accidental records can be deleted only after explicit confirmation', function (string $kind, string $class) {
     $record = $class::factory()->create();
     $other = $class::factory()->create();
-    $this->get(route('records.show', [$kind, $record->id]))->assertOk()->assertSee('Permanently delete');
-    $this->post(route('records.update', [$kind, $record->id]), ['action' => 'delete'])->assertSessionHasErrors('confirmation');
-    $this->post(route('records.update', [$kind, $record->id]), ['action' => 'delete', 'confirmation' => 'DELETE'])->assertSessionHasNoErrors();
+    $confirmation = $this->get(route('records.show', [$kind, $record->id]))->assertOk()->assertSee('Delete permanently');
+    $this->post(route('records.update', [$kind, $record->id]), ['action' => 'delete'])->assertSessionHasErrors('token');
+    $this->post(route('records.update', [$kind, $record->id]), ['action' => 'delete', 'token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
     expect($class::withTrashed()->find($record->id))->toBeNull()->and($other->fresh())->not->toBeNull();
 })->with([['categories', ItemCategory::class], ['items', Item::class], ['locations', Location::class], ['equipment', Equipment::class]]);
-test('stock history prevents deletion but zero stock can be archived and restored without losing history', function () {
+test('zero stock can be archived and restored without losing history or bypassing delete confirmation', function () {
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     $location = Location::factory()->create();
     app(StockManager::class)->receive($item, $location, '3');
     $url = route('records.update', ['items', $item->id]);
-    $this->get(route('records.show', ['items', $item->id]))->assertOk()->assertSee('recorded stock positions')->assertDontSee('Permanently delete')->assertDontSee('>Archive record<', false);
-    $this->post($url, ['action' => 'delete', 'confirmation' => 'DELETE'])->assertSessionHasErrors('record');
+    $this->get(route('records.show', ['items', $item->id]))->assertOk()->assertSee('Delete permanently')->assertDontSee('>Archive record<', false);
+    $this->post($url, ['action' => 'delete', 'confirmation' => 'DELETE'])->assertSessionHasErrors('token');
     $this->post($url, ['action' => 'archive'])->assertSessionHasErrors('record');
     app(StockManager::class)->count($item, $location, '0', '3', null, 'Mistaken demo classification corrected to zero', $this->admin, (string) Str::uuid());
     $this->post($url, ['action' => 'archive'])->assertSessionHasNoErrors();
@@ -53,7 +53,7 @@ test('used equipment preserves custody history and assigned units cannot be arch
     $this->post($url, ['action' => 'archive'])->assertSessionHasNoErrors();
     $this->get(route('equipment.index', ['records' => 'archived']))->assertOk()->assertSee($unit->asset_tag);
     $this->get(route('equipment.show', $unit))->assertOk()->assertSee('Fictional person')->assertSee('Archived record')->assertDontSee('Assign equipment');
-    $this->post($url, ['action' => 'delete', 'confirmation' => 'DELETE'])->assertSessionHasErrors('record');
+    $this->post($url, ['action' => 'delete', 'confirmation' => 'DELETE'])->assertSessionHasErrors('token');
     $this->post($url, ['action' => 'restore'])->assertSessionHasNoErrors();
     expect($unit->fresh()->status)->toBe('available');
     $this->assertDatabaseCount('equipment_assignments', 1);
@@ -77,7 +77,7 @@ test('referenced categories and locations retain history and restoration respect
     $manager->change('locations', $child->id, 'restore');
     expect($child->fresh()->parent->id)->toBe($parent->id);
 });
-test('cleanup is admin only and never offers operational history deletion', function () {
+test('cleanup is admin only and cannot target operational tables directly', function () {
     $item = Item::factory()->create();
     $this->actingAs(User::factory()->create());
     $this->get(route('records.show', ['items', $item->id]))->assertForbidden();

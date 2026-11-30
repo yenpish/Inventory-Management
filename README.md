@@ -12,33 +12,32 @@ A Laravel 13 application for exact stock quantities and individually tagged equi
 - **Asset labels:** Print asset label on an equipment record, or select equipment rows and Print selected labels. A4 print CSS includes asset tag, item, brand/model and optional serial. No scanner, barcode package or physical-print guarantee is implied.
 - **Operational dashboard:** actionable low-stock, never-counted, maintenance and spare queues, plus recent stocktakes, replacements and movements. Counts use actual records, with no forecasts or mixed-unit quantity totals.
 
-## Delete, Archive and bulk cleanup
+## Delete and Archive
 
-Categories, Items, Locations and Equipment have administrator **Actions** columns with View, supported Edit, Archive/Restore and Delete in a stable Actions area. Delete always opens a review: unused records can be deleted normally; used records show their dependencies and supported alternatives. Ordinary deletion never erases operational history.
+Administrators use **Delete** on Categories, Items, Locations and Equipment, including archived records. One compact confirmation names the selection, summarises related data and offers **Cancel** or **Delete permanently**. Delete requires no typed word or developer enablement. Archive and Restore remain separate actions.
 
-A compact toolbar shows one selected count, a select-all-displayed checkbox and Delete, Archive, Restore and Clear selection. Accessible row checkboxes have no repeated visible labels. Bulk actions review up to 100 records of one type. Typed CONFIRM completes the exact selection. Mixed eligibility makes no changes; changed records/dependencies are rechecked under locks and the whole operation rolls back on failure. Selection does not extend silently to other pages. Sealed confirmations bind the user, database, action and reviewed records, expire after 30 minutes and use a persistent replay ledger. Reusing a completed confirmation cannot repeat an archive after restoration or a destructive clear after sample restoration.
+Bulk Delete handles up to 100 records of one type in one transaction. It shows a scrollable selection and one related-record total; it never silently skips a blocked record. Signed confirmations expire after 30 minutes, bind the account and database target, reject changes since confirmation and retain completed results so retries cannot repeat deletion. Any operational data change may require reopening the confirmation.
 
-Archive controls visibility, independently of retirement/disposal. Assigned equipment cannot be archived. Positive stock, live dependent equipment and active sub-locations prevent inappropriate parent archiving. Restoration requires archived parents to be restored first and preserves active/status flags. Brand/model/serial edits cannot change equipment identity, location or lifecycle state.
+Deleting an Item includes its balances, movements, counts, transfer pairs and registered equipment/history. Category deletion includes its Items. Equipment deletion removes custody, activity, submission keys and replacement links; unselected units retain their own state and assignments. Shared stocktakes retain surviving lines; empty sessions are removed. Location deletion includes its subtree only when that does not erase stock history at outside locations or equipment now kept elsewhere; otherwise one concise reason blocks the complete selection.
 
-Ordinary operations preserve working audit records. The explicitly enabled local maintenance path below is only for deliberately removing fictional experiments. Correct a mistaken movement using **Item → Record correction** with a reason; supersede an incorrect count with an honest new count/stocktake. Return an incorrect current custody assignment and record the correct one. Do not rewrite stock types/units after history exists. For wrongly classified PCs, verify the actual units, register them under a new asset Item, record a documented signed correction removing the erroneous stock representation, then archive the zero-stock legacy Item. Do not falsely report that the physical PCs disappeared.
+**Deletion is permanent, including the displayed related history.** Use Archive when you want to retain records and history. Archive does not retire equipment or correct stock; existing operational restrictions still apply. Correct stock mistakes with a new reasoned correction/count rather than rewriting a transaction.
 
-## Local developer cleanup (disabled by default)
+## Developer cleanup (CLI only)
 
-For fictional experiments on your own machine only. **No setup command clears existing data.** As an administrator, open **Account menu → Local maintenance**. The page identifies the actual database/server and explains enablement. Do not enable this on a deployed/company environment.
+There are no Local maintenance or demo-reset pages or links in the company application. Full workspace clears are terminal-only and disabled by default. They are for fictional local experiments, never a deployed company database.
 
-1. Set `INVENTORY_LOCAL_MAINTENANCE=true` in your private local environment (`APP_ENV=local`). If configuration was cached, run `php artisan config:clear` and restart a long-running local server.
-2. Run `php artisan app:enable-local-maintenance` interactively. Check the displayed server/database, then type its exact name. This creates a private, encrypted eight-hour grant in ignored storage; it changes no database records. Only the local loopback server on this machine, the verified connection and `inventory_management` (or marked `inventory_demo`) are permitted. Remote servers, other database names and production environment are refused.
-3. For one or several records: select up to 100 rows of the same type in Categories, Items, Locations or Equipment → **Delete** → **Delete permanently with related data**. Review names, grouped counts, replacement counterparts and stocktake effects; optionally **Download affected data**. Type `PURGE inventory_management` (or `PURGE inventory_demo`) and accept permanent history removal, then confirm.
-4. To clear the workspace: **Local maintenance → Clear all inventory data → Review deletion scope**. Type the exact displayed database name, acknowledge removal of all listed history, then confirm. Accounts, schema, migrations, login and the replay ledger remain. No migration reset, TRUNCATE or foreign-key disabling is used.
-5. Turn maintenance off by setting the flag to false (clear cached configuration/restart if applicable) or deleting `storage/app/private/local-maintenance.grant`. An expired grant blocks writes while the flag remains on; renew or disable it.
+For your own verified local `inventory_management` or marked `inventory_demo`: set the private `INVENTORY_LOCAL_MAINTENANCE=true` flag with `APP_ENV=local`, clear cached configuration if needed, then run `php artisan app:enable-local-maintenance` interactively. Check the actual server/database and type its name. The encrypted private grant lasts eight hours; enablement deletes nothing.
 
-Category purges expand to their items; Item purges include equipment and stock history across locations. Equipment purges remove its activity, custody, submission keys and replacement links, preserving the other unit's custody/status. Shared stocktakes keep surviving lines and derive their displayed totals from them; empty headers are removed.
+`php artisan app:purge-inventory --help` describes the command. Supply your local administrator ID and either a record type/IDs or `--clear`; `--export` saves affected-data JSON in ignored private storage. For example, after substituting your own verified IDs:
 
-Location purges include descendants and any equipment with current **or historical** references to those locations. For stock items touching that subtree, **all positions, counts, transfers and movements across every location are reset**, while unselected Item definitions remain. This broad scope prevents leaving one transfer side or an inconsistent later balance; review it carefully before confirming. It can affect records outside the selection.
+```shell
+php artisan app:purge-inventory 1 items 12 13 --export
+php artisan app:purge-inventory 1 --clear --export
+```
 
-Confirmations expire after 30 minutes, bind the user/server/grant and fingerprint all operational records. Changes require a new preview. Transactions, restrictive foreign keys, a MariaDB advisory mutex shared by HTTP writes and retained operation results protect atomicity, stale previews and repeat submissions. Stop other application instances, independent CLI jobs and SQL editors first: those writers do not take the HTTP mutex. Close old operational forms after purging; intentionally removed stock/equipment history also removes its submission keys.
+The command prints the scope, requires `PURGE inventory_management` or `CLEAR inventory_management` (or the actual demo name), then asks separately about erasing history. Unattended use and non-administrator accounts are refused. Users, schema, migrations and replay protection remain. Location cleanup in this developer tool can deliberately reset broader histories across locations; the terminal warns about this. It is separate from the narrower company Delete rules.
 
-The optional affected-data JSON contains no user/password/session tables. It is a data snapshot, **not a complete restorable backup**; keep it privately and use a full local database backup when needed. Export is capped at 50,000 rows. This maintenance implementation is intended for small local prototypes, uses a whole-workspace fingerprint and does not support remote/container-hosted database identity matching. No maintenance flag or grant has been enabled on the real working database during verification.
+Stop other application instances, CLI jobs and SQL editors before developer cleanup. Its advisory mutex also serialises HTTP writes in the enabled local instance. Disable the flag or remove `storage/app/private/local-maintenance.grant` afterwards; expired grants block writes until renewed/disabled. The JSON snapshot excludes account/session tables and is not a complete restorable backup. Export is capped at 50,000 records and restoration requires developer assistance. Close old operational forms after developer purging. The local identity guard intentionally refuses remote/container-hosted database servers.
 
 ## Fresh local clone
 
@@ -96,15 +95,8 @@ No applied migration was rewritten. Verify your active server/database, review m
 
 In your local project, `php artisan app:demo --account` prepares only the marked `inventory_demo` database and privately sets your chosen login. It does not edit `.env` or seed working Inventory. An unknown random initial password prevents a shared default login. Existing demo activity is preserved on repeat setup. Use the separate-terminal connection/session/cache settings in [DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md).
 
-The demo-only sidebar **Demo data controls** provides:
+The company sidebar contains no demo controls. To recreate the fictional sample, use `php artisan app:demo --reset --account` interactively on the fixed marked demo connection before the demonstration. This explicitly rebuilds only `inventory_demo`, including its demo account; choose your own private login again. For account-preserving developer clears, use the guarded CLI cleanup above, then `app:demo` to restore the sample into the empty marked workspace. No setup command silently clears working Inventory.
 
-- **Clear demo data**: typed DEMO confirmation removes fictional catalogue, balances, stock/equipment history, stocktakes and replacements while retaining schema, users, login and the replay ledger.
-- **Restore sample demo**: restores the documented fictional scenario into an empty workspace without replacing accounts.
-- **Selective cleanup**: select Items or Equipment and review all affected history before typed confirmation. Item deletion removes both transfer sides. Selected asset Items also remove their registrations/history. Shared stocktakes retain other items' observations; empty session headers are removed. Linked replacement records are removed when a selected device is removed, while unselected devices and their custody remain intact.
-
-Every control checks local environment, the actual selected database, fixed demo connection and marker. HTTP writes in this demo are serialised with the marker lock so another request cannot add records between cleanup checks and deletion. Stale previews are rejected. Raw SQL and independently running CLI writers bypass that HTTP mutex: do not run them alongside demo cleanup. These demo controls remain independent of the separately enabled local maintenance path below.
-
-The old CLI `app:demo --reset --account` remains a separate, explicitly confirmed rebuild of only the fixed marked demo database; it replaces the demo account too. Prefer UI Clear/Restore for experiments. This command cannot reset working Inventory or Helpdesk.
 
 ## Data integrity and limits
 
@@ -144,4 +136,6 @@ See [the study guide](docs/INVENTORY_STUDY_GUIDE.md), [code map](docs/INVENTORY_
 
 Built on Laravel, distributed under the MIT licence.
 
-`tests/LocalMaintenanceMariaDbTest.php` is opt-in with `INVENTORY_LOCAL_CLEANUP_VERIFY=1` and `DB_PORT=3311`. It verifies the separately initialised `inventory-cleanup-maria-<32 hex>` datadir before creating a temporary **inventory_management** on that disposable server; it refuses an existing database or grant. It tests actual local identity, expired grants, foreign keys, a waiting stale purge, clear/replay and preserved accounts. `INVENTORY_LOCAL_CLEANUP_BROWSER=1` exposes that temporary workspace on port 8010 for bounded browser checks and asserts every inventory table is empty afterwards. Never direct it at the ordinary server.
+`tests/LocalMaintenanceMariaDbTest.php` is opt-in with `INVENTORY_LOCAL_CLEANUP_VERIFY=1` and `DB_PORT=3311`. It checks the separately initialised temporary server, local grant rejection, foreign keys, locking and developer clear/replay safety. No maintenance HTTP routes exist.
+
+`tests/RecordDeletionMariaDbTest.php` uses `INVENTORY_DELETE_VERIFY=1`, the same strictly disposable server guard and a random `inventory_delete_verify_*` database. It verifies incoming-receipt/deletion and shared-stocktake lock waits, stale confirmations, replacement preservation and replays. `INVENTORY_DELETE_BROWSER=1` serves a bounded fictional fixture on port 8010 and checks the actual browser deletion results before removing its database.

@@ -1,45 +1,40 @@
-<x-app-layout :title="ucfirst($action).' selected records'">
-    <div class="mx-auto max-w-3xl space-y-4">
+@php
+    $single = count($rows) === 1;
+    $heading = ucfirst($action).' '.($single ? $rows[0]['name'] : count($rows).' records').'?';
+    $blocked = $action === 'delete' ? $deletion['blocked'] : (collect($rows)->firstWhere('reason', '!=', null)['reason'] ?? null);
+    $relatedCount = $action === 'delete' ? array_sum($deletion['counts']) - count($rows) : 0;
+@endphp
+<x-app-layout :title="$heading" :wrap-title="true">
+    <div class="mx-auto max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <x-form-errors />
-        <p class="text-sm">{{ ucfirst($action) }} {{ count($rows) }} selected {{ count($rows) === 1 ? ['categories' => 'category', 'items' => 'item', 'locations' => 'location', 'equipment' => 'equipment record'][$kind] : $kind }}. {{ $action === 'delete' ? 'Permanent deletion cannot be undone.' : 'Identity and operational history will be preserved.' }}</p>
-        <ul class="divide-y divide-slate-100 rounded-xl border border-slate-200 bg-white px-4">
-            @foreach($rows as $row)
-                <li class="py-3"><p class="font-medium wrap-anywhere">{{ $row['name'] }} @if($row['code'] !== $row['name'])<span class="font-mono text-xs text-slate-500">{{ $row['code'] }}</span>@endif</p><p class="mt-1 text-sm {{ $row['reason'] ? 'text-red-800' : 'text-slate-600' }}">{{ $row['reason'] ?? 'Eligible' }}</p></li>
-            @endforeach
-        </ul>
-        @if(collect($rows)->contains(fn ($row) => $row['reason'] !== null))
-            <p role="alert" class="text-sm text-red-800">Nothing will be changed by ordinary deletion. Choose another option or change the selection.</p>
-        @else
+        @if(!$single)
+            <ul aria-label="Selected records" class="max-h-60 space-y-2 overflow-y-auto text-sm">
+                @foreach($rows as $row)
+                    <li class="min-w-0 wrap-anywhere"><span class="font-medium">{{ $row['name'] }}</span>@if($row['code'] !== $row['name'])<span class="ml-1 text-xs text-slate-500">{{ $row['code'] }}</span>@endif
+                        @if(!empty($row['summary']))<span class="block text-xs text-slate-500">{{ $row['summary'] }}</span>@endif
+                    </li>
+                @endforeach
+            </ul>
+        @elseif($rows[0]['code'] !== $rows[0]['name'])
+            <p class="text-sm text-slate-500 wrap-anywhere">{{ $rows[0]['code'] }}</p>
+        @endif
+        @if($blocked)
+            <p role="alert" class="text-sm text-red-800">{{ $blocked }}</p>
+        @elseif($action === 'delete' && $relatedCount > 0)
+            <p class="text-sm text-slate-600">Also deletes <strong class="text-slate-800">{{ $relatedCount }} related {{ $relatedCount === 1 ? 'record' : 'records' }}</strong>@if($deletion['impact']) ({{ $deletion['impact'] }})@endif{{ $deletion['counterparts'] ? '; other equipment and its assignments are kept.' : '.' }}</p>
+        @endif
+        @unless($blocked)
             <form method="POST" action="{{ route('record-batches.store') }}" class="space-y-3" data-submit-once>
                 @csrf
                 <input type="hidden" name="token" value="{{ $token }}">
-                <x-record-input name="confirmation" label="Type CONFIRM" placeholder="CONFIRM" required />
-                <button class="{{ $action === 'delete' ? 'button-danger' : 'button-primary' }}">Confirm {{ $action }} of {{ count($rows) }} {{ count($rows) === 1 ? 'record' : 'records' }}</button>
+                @if($action !== 'delete')<x-record-input name="confirmation" label="Type CONFIRM" placeholder="CONFIRM" required />@endif
+                <div class="flex flex-wrap justify-end gap-2">
+                    <a class="button-secondary" href="{{ route($kind.'.index') }}">Cancel</a>
+                    <button class="{{ $action === 'delete' ? 'button-danger' : 'button-primary' }}">{{ $action === 'delete' ? 'Delete permanently' : ucfirst($action) }}</button>
+                </div>
             </form>
-        @endif
-        @if($action === 'delete')
-            <section class="space-y-2 rounded-lg border border-slate-200 bg-white p-3">
-                <h2 class="text-sm font-semibold">Other options</h2>
-                <form method="POST" action="{{ route('record-batches.preview') }}">
-                    @csrf
-                    <input type="hidden" name="kind" value="{{ $kind }}"><input type="hidden" name="action" value="archive">
-                    @foreach($rows as $row)<input type="hidden" name="ids[]" value="{{ $row['id'] }}">@endforeach
-                    <button class="button-secondary">Review Archive</button>
-                </form>
-                @if(app()->environment('local') && in_array(config('database.connections.'.config('database.default').'.database'), ['inventory_management', 'inventory_demo'], true))
-                    @if(app(\App\LocalMaintenance::class)->candidate())
-                        <form method="POST" action="{{ route('local-maintenance.preview') }}">
-                            @csrf
-                            <input type="hidden" name="kind" value="{{ $kind }}"><input type="hidden" name="action" value="purge">
-                            @foreach($rows as $row)<input type="hidden" name="ids[]" value="{{ $row['id'] }}">@endforeach
-                            <button class="button-danger">Delete permanently with related data</button>
-                        </form>
-                    @else
-                        <a href="{{ route('local-maintenance.index') }}" class="text-sm font-medium text-red-800 underline">Local cleanup options</a>
-                    @endif
-                @endif
-            </section>
-        @endif
-        <a class="button-secondary" href="{{ route($kind === 'equipment' ? 'equipment.index' : $kind.'.index') }}">Cancel</a>
+        @else
+            <div class="flex justify-end"><a class="button-secondary" href="{{ route($kind.'.index') }}">Cancel</a></div>
+        @endunless
     </div>
 </x-app-layout>

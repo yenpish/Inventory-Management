@@ -5,6 +5,7 @@ namespace App;
 use App\Models\User;
 use Closure;
 use Illuminate\Contracts\Encryption\DecryptException;
+use Illuminate\Database\QueryException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
@@ -12,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class RecordBatchManager
 {
-    public function __construct(private RecordManager $records) {}
+    public function __construct(private RecordManager $records, private InventoryPurger $purger) {}
 
     public function preview(string $kind, array $ids, string $action): array
     {
@@ -21,7 +22,7 @@ class RecordBatchManager
         foreach ($ids as $id) {
             $record = $this->records->find($kind, (int) $id);
             $reason = match ($action) {
-                'delete' => $this->records->deleteReason($record),
+                'delete' => null,
                 'archive' => $record->trashed() ? 'Already archived. Choose Restore instead.' : $this->records->archiveReason($record),
                 'restore' => ! $record->trashed() ? 'Not archived. Choose Archive instead.' : $this->records->restoreReason($record),
             };
@@ -29,6 +30,26 @@ class RecordBatchManager
         }
 
         return $rows;
+    }
+
+    public function review(User $user, string $kind, array $ids, string $action): array
+    {
+        return DB::transaction(function () use ($user, $kind, $ids, $action): array {
+            $ids = array_map('intval', $ids);
+            sort($ids, SORT_NUMERIC);
+            $rows = $this->preview($kind, $ids, $action);
+            $deletion = $action === 'delete' ? $this->purger->deletionPlan($kind, $ids) : null;
+            if ($deletion !== null) {
+                $summaries = $this->purger->recordSummaries($kind, $ids);
+                foreach ($rows as &$row) {
+                    $row['summary'] = implode(' · ', $summaries[$row['id']]);
+                }
+                unset($row);
+            }
+            $token = $this->seal($user, ['purpose' => 'records', 'kind' => $kind, 'action' => $action, 'rows' => $rows, 'deletion' => $deletion]);
+
+            return compact('kind', 'ids', 'action', 'rows', 'deletion', 'token');
+        });
     }
 
     public function seal(User $user, array $details): string
@@ -81,6 +102,24 @@ class RecordBatchManager
 
     public function confirm(User $user, array $scope): array
     {
+        if ($scope['action'] === 'delete') {
+            if (($scope['deletion']['purpose'] ?? null) !== 'record-deletion' || $scope['deletion']['kind'] !== $scope['kind'] || $scope['deletion']['ids'] !== array_column($scope['rows'], 'id')) {
+                throw ValidationException::withMessages(['operation' => 'Open Delete again.']);
+            }
+            try {
+                return $this->execute($user, $scope, function () use ($scope): int {
+                    $this->purger->deleteRecords($scope['deletion']);
+
+                    return count($scope['rows']);
+                });
+            } catch (QueryException $exception) {
+                if ((string) $exception->getCode() !== '23000') {
+                    throw $exception;
+                }
+                throw ValidationException::withMessages(['operation' => 'Related records changed. Open Delete again.']);
+            }
+        }
+
         return $this->execute($user, $scope, function () use ($scope): int {
             foreach ($scope['rows'] as $row) {
                 $record = $this->records->find($scope['kind'], $row['id'], true);

@@ -35,7 +35,7 @@ Open Artisan's printed address and sign in with the private credentials just cho
 
 ## Clean sample starting state
 
-Demo data controls appears only to an administrator using the local demo connection. For a repeatable start, select **Clear demo data**, review the affected tables, type `DEMO` and confirm. Your account/login and schema stay. Select **Restore sample demo**, type `DEMO` and confirm. The sample reappears. Restoration is blocked while operational/catalogue records remain. Auto-increment IDs are not reset, so use names/tags rather than hardcoded session numbers.
+Use the terminal before the presentation to recreate fictional data with `php artisan app:demo --reset --account` on the fixed marked demo connection. Confirm and privately choose the demo login again. The company interface has no reset controls. For an account-preserving local clear, use the guarded CLI tooling in README, then `app:demo` to restore the sample. Use names/tags rather than hardcoded IDs.
 
 | Record | Expected state after sample restoration |
 | --- | --- |
@@ -58,17 +58,15 @@ Click **Stock below minimum**. Current Stock opens with exactly the eligible sho
 
 Explain: staff can start with work needing attention rather than generic database counters. Minimums are based on recorded quantities; they are not purchase orders or consumption forecasts.
 
-## 2. Direct Delete, bulk cleanup and Archive/Restore
+## 2. Delete and Archive
 
-1. Categories → Add category. Code `DEMO-TRIAL-A`, name `Trial stationery A` → Save category. Add `DEMO-TRIAL-B`, name `Trial stationery B`.
-2. Search `DEMO-TRIAL` → Apply. The Actions column provides View, Edit, Archive and red Delete. No generic management page is required to find Delete.
-3. Tick Select all displayed records. The counter reads **2 selected**. Delete opens the two exact names and permanent-deletion consequence. Type `CONFIRM` → Confirm delete of 2 records. Both disappear; unrelated categories remain.
-4. In Categories, the seeded Accidental demo category has its own direct **Delete** button. Clicking it reviews that one record. Cancel if you want to retain it for another example.
-5. Items → A4 paper row. **Delete** opens the dependency review with Archive and local-cleanup alternatives. Positive stock also blocks Archive. Selecting used and unused rows together for deletion produces blocked reasons and no confirmation button; nothing is silently skipped.
-6. Items → Status Archived → Apply. The Archived legacy label row offers Restore. Review → type `CONFIRM` → Confirm restore. It returns to the ordinary list. Tick it and use Archive to hide it again without destroying its identity.
-7. Equipment → DEMO-TEMP row: direct Delete is supported while unused. Assigned DEMO-LT-003 still offers Delete; its review explains why normal deletion and archiving are blocked.
+1. Create two fictional categories with codes `DEMO-TRIAL-A` and `DEMO-TRIAL-B`.
+2. Search `DEMO-TRIAL`, select both displayed records and choose **Delete**. One confirmation shows their names and the related-record total, if any. **Cancel** changes nothing; **Delete permanently** removes the exact selection.
+3. A row **Delete** names that record directly. No typed CONFIRM is required.
+4. Used stock/equipment can be deleted with the listed related data. Deleting one replacement unit keeps the other unit and its assignments. Location deletion is blocked if it would erase stock history at another location or equipment now kept elsewhere.
+5. Archive/Restore remain separate actions with existing operational checks and typed CONFIRM. Delete never presents Archive as an alternative panel.
 
-Explain: Delete really removes an eligible unused row. Archive controls visibility; it is separate from retirement and disposal. Working operational history is corrected through new evidence, not erased.
+Deletion permanently erases the selected records and related history. Use fictional data for this demonstration.
 
 ## 3. Count several supplies in one stocktake
 
@@ -108,15 +106,9 @@ Explain: one transaction reuses the existing return/repair/transfer/assignment m
 2. Equipment list → select LT-001 and LT-002 → **Print selected labels**. The sheet contains only those selected tags.
 3. **Print labels** uses browser printing. A4 CSS gives two text-label columns and hides navigation/account controls. Check printer scale/margins and your paper or label stock before printing. The app does not print, scan or attach a physical label by itself.
 
-## 7. Complete and selective demo cleanup
+## 7. Developer cleanup stays in the terminal
 
-1. **Demo data controls** → choose DEMO-LT-004 under Equipment → Review selected equipment. The preview counts its custody/events/submission records. Typed `DEMO` deletes that registration and its demo history, not unrelated units.
-2. Choose DEMO-PAPER under Items → Review selected items. The preview includes balances, counts, movements, both linked transfer sides and any affected stocktake links/empty headers. Typed `DEMO` removes the complete selected demo scenario. Other stock items stay unchanged.
-3. A selected device's linked replacement headers are explicitly included. Unselected devices retain their own current custody/history. Shared stocktake sessions retain other items' observations; a session with no remaining observations is removed.
-4. **Clear demo data** → review all dependent counts → type `DEMO` → Confirm clear entire demo workspace. Items/locations/categories/equipment/stock/history/stocktakes/replacements are empty, but the schema and login remain usable.
-5. **Restore sample demo** → type `DEMO` → Confirm restore sample demo. Original fictional names/quantities return without changing your account. Old completed clear requests cannot erase the restored scenario.
-
-Explain: these demo controls operate only on the strictly marked local inventory_demo connection. A separate Account menu → Local maintenance path can deliberately purge fictional data in a verified local inventory_management after terminal enablement; see README. The small confirmation-result ledger is retained deliberately for replay protection; it is not operational stock/equipment history. Do not run independent CLI writers or SQL editors alongside demo cleanup.
+Full database clears are not a company-user workflow. The guarded `app:purge-inventory` command supports explicit local cleanup and an optional private JSON snapshot; see README for enablement and confirmations. Company administrators use Delete on the four record listings without environment settings or terminal steps.
 
 ## Five-minute fallback
 
@@ -124,15 +116,15 @@ Explain: these demo controls operate only on the strictly marked local inventory
 2. Start stocktake for Store: paper `8.25`, toner `4`, cable blank → Review → Confirm. Show one session, one discrepancy, unchanged cable and a printable report.
 3. LT-003 → Replace equipment with LT-002, explicit Repair Room/Branch destinations → Review → Confirm. Open both linked tags.
 4. Equipment select two tags → Print selected labels. Show optional serial-free identification.
-5. Show a direct unused Delete and the Demo data controls Clear/Restore buttons. If time permits, perform typed Clear and Restore; the login survives.
+5. Show one Delete confirmation, cancel it, then demonstrate confirmed deletion of fictional data.
 
 ## What changed
 
-Direct row Delete and bulk cleanup are now usable from four listings. The isolated demo has complete/selective destructive controls. Batch stocktakes, linked equipment replacement and printable label sheets are new workflows, not renamed single-record forms. The dashboard is a real work queue. Existing exact stock arithmetic, history, permissions and lifecycle rules remain.
+Direct row Delete and bulk cleanup are now usable from four listings. Full local resets are developer CLI operations. Batch stocktakes, linked equipment replacement and printable label sheets are new workflows, not renamed single-record forms. The dashboard is a real work queue. Existing exact stock arithmetic, history, permissions and lifecycle rules remain.
 
 ## Questions to expect
 
-**Why can't I delete this working item?** Balances/history/dependencies preserve its meaning. Correct mistakes with documented movements or later physical observations, then Archive when eligible.
+**What does Delete remove?** The selected record and its confirmed related data. Outside-location conflicts block the entire selection; unselected replacement units and surviving stocktake lines remain.
 
 **What about old PCs recorded as stock?** Verify actual physical units, create the correct asset Item and register unique tags. Record a reasoned signed correction removing the erroneous stock representation, then archive the zero-stock legacy Item. Do not change a used type/unit or falsely count zero physical PCs.
 
@@ -152,6 +144,6 @@ Direct row Delete and bulk cleanup are now usable from four listings. The isolat
 
 No saved stocktake drafts/offline capture (up to 200 submitted positions per session), recipient account directory, purchasing/approval flow, vendor ticket integration, scanner/barcode system or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.
 
-## Local cleanup verification
+## Deletion verification
 
-Use a disposable server for destructive review, never real company data. The local maintenance workflow is described in README: enable the private eight-hour grant, open a row/bulk Delete review and choose Delete permanently with related data. Check the actual database and expanded scope, download affected data if needed, type PURGE plus that database name and acknowledge history removal. Cancel must leave the record intact. Reload after deletion to confirm it is gone. For a complete clean slate, use Account menu → Local maintenance → Review deletion scope, type the exact database name and accept all-history removal. The login stays usable and all catalogue/operational listings become empty. Demo Clear/Restore remains separate.
+On disposable data, open single/bulk confirmations, cancel without changes, delete used stock/equipment, reload to confirm removal, check archived-record Delete and verify viewers have no mutation controls. A location with outside stock/equipment references must show one concise blocked reason and no destructive button. Check mobile/desktop layouts, token expiry, stale requests, rollback and replay protection. No maintenance/reset links should appear in the account menu or sidebar.

@@ -68,6 +68,94 @@ class InventoryPurger
         ];
     }
 
+    public function recordSummaries(string $kind, array $ids): array
+    {
+        $references = match ($kind) {
+            'categories' => [['items', 'item_category_id', 'items']],
+            'items' => [['equipment', 'item_id', 'units'], ['stock_balances', 'item_id', 'balances'], ['stock_movements', 'item_id', 'movements'], ['stock_counts', 'item_id', 'counts']],
+            'locations' => [['locations', 'parent_id', 'sub-locations'], ['equipment', 'location_id', 'units'], ['stock_balances', 'location_id', 'balances']],
+            'equipment' => [['equipment_assignments', 'equipment_id', 'assignments'], ['equipment_events', 'equipment_id', 'activities']],
+        };
+        $summaries = array_fill_keys($ids, []);
+        foreach ($references as [$table, $column, $label]) {
+            foreach (DB::table($table)->whereIn($column, $ids)->select($column)->selectRaw('COUNT(*) AS total')->groupBy($column)->get() as $row) {
+                $caption = (int) $row->total === 1 ? ($label === 'activities' ? 'activity' : rtrim($label, 's')) : $label;
+                $summaries[$row->{$column}][] = $row->total.' '.$caption;
+            }
+        }
+
+        return $summaries;
+    }
+
+    public function deletionPlan(string $kind, array $ids): array
+    {
+        $plan = $this->plan($kind, $ids);
+        $queries = $this->queries($kind, $ids);
+        $locks = [];
+        foreach (['item_categories', 'items', 'locations', 'equipment'] as $table) {
+            $locks[$table] = array_column($plan['records'][$table], 'id');
+        }
+        foreach (['stock_balances', 'stock_movements', 'stock_counts', 'stock_transfers'] as $table) {
+            $locks['items'] = array_values(array_unique([...$locks['items'], ...(clone $queries[$table])->pluck('item_id')->all()]));
+        }
+        $locks['stocktakes'] = array_values(array_unique([...(clone $queries['stocktakes'])->pluck('id')->all(), ...(clone $queries['stocktake_entries'])->pluck('stocktake_id')->all()]));
+        $locks['equipment_replacements'] = (clone $queries['equipment_replacements'])->pluck('id')->all();
+        $blocked = null;
+        if ($kind === 'locations') {
+            $places = $locks['locations'];
+            if (DB::table('equipment')->whereIn('id', $locks['equipment'])->whereNotIn('location_id', $places)->exists()) {
+                $blocked = 'Equipment now at another location still refers to this location.';
+            }
+            foreach (['stock_balances', 'stock_movements', 'stock_counts', 'stocktakes'] as $table) {
+                if ((clone $queries[$table])->whereNotIn('location_id', $places)->exists()) {
+                    $blocked = 'Stock history also uses other locations; delete the affected items separately.';
+                }
+            }
+            if ((clone $queries['stock_transfers'])->where(fn (Builder $q) => $q->whereNotIn('from_location_id', $places)->orWhereNotIn('to_location_id', $places))->exists()) {
+                $blocked = 'Stock transfers also use other locations; delete the affected items separately.';
+            }
+        }
+
+        $impact = [];
+        foreach (['items' => 'item', 'equipment' => 'unit', 'locations' => 'sub-location'] as $table => $label) {
+            $count = $plan['counts'][$table] - ($kind === $table ? count($ids) : 0);
+            if ($count > 0) {
+                $impact[] = $count.' '.$label.($count === 1 ? '' : 's');
+            }
+        }
+        if (array_sum(array_intersect_key($plan['counts'], array_flip(['stock_balances', 'stock_movements', 'stock_counts', 'stock_transfers', 'stocktakes', 'stocktake_entries']))) > 0) {
+            $impact[] = 'stock balances and history';
+        }
+        if (array_sum(array_intersect_key($plan['counts'], array_flip(['equipment_assignments', 'equipment_events', 'equipment_submissions']))) > 0) {
+            $impact[] = 'assignments and equipment history';
+        }
+        if ($plan['counts']['equipment_replacements'] > 0) {
+            $impact[] = 'replacement links';
+        }
+
+        return [...$plan, 'purpose' => 'record-deletion', 'locks' => $locks, 'blocked' => $blocked, 'impact' => implode(', ', $impact)];
+    }
+
+    public function deleteRecords(array $plan): void
+    {
+        foreach ($plan['locks'] as $table => $ids) {
+            DB::table($table)->whereIn('id', $ids)->orderBy('id')->lockForUpdate()->get();
+        }
+        $current = $this->deletionPlan($plan['kind'], $plan['ids']);
+        if ($current['fingerprint'] !== $plan['fingerprint']) {
+            throw ValidationException::withMessages(['operation' => 'Records changed. Open Delete again.']);
+        }
+        if ($current['blocked'] !== null) {
+            throw ValidationException::withMessages(['operation' => $current['blocked']]);
+        }
+        foreach ($this->queries($plan['kind'], $plan['ids']) as $table => $query) {
+            if ($table === 'locations') {
+                (clone $query)->update(['parent_id' => null]);
+            }
+            $query->delete();
+        }
+    }
+
     public function fingerprint(): string
     {
         $hash = hash_init('sha256');

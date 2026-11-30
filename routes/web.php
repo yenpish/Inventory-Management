@@ -2,13 +2,11 @@
 
 use App\Http\Controllers\AssetLabelController;
 use App\Http\Controllers\CatalogController;
-use App\Http\Controllers\DemoDataController;
 use App\Http\Controllers\EquipmentActionController;
 use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentReplacementController;
 use App\Http\Controllers\InventoryController;
-use App\Http\Controllers\LocalMaintenanceController;
 use App\Http\Controllers\OperationalDetailController;
 use App\Http\Controllers\RecordBatchController;
 use App\Http\Controllers\RecordManagementController;
@@ -50,15 +48,6 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::get('/stocktakes/create', [StocktakeController::class, 'create'])->name('stocktakes.create');
     Route::post('/stocktakes/preview', [StocktakeController::class, 'preview'])->name('stocktakes.preview');
     Route::post('/stocktakes', [StocktakeController::class, 'store'])->name('stocktakes.store');
-    Route::get('/local-maintenance', [LocalMaintenanceController::class, 'index'])->name('local-maintenance.index');
-    Route::get('/local-maintenance/preview', [LocalMaintenanceController::class, 'index'])->name('local-maintenance.recover');
-    Route::post('/local-maintenance/preview', [LocalMaintenanceController::class, 'preview'])->name('local-maintenance.preview');
-    Route::post('/local-maintenance/export', [LocalMaintenanceController::class, 'export'])->name('local-maintenance.export');
-    Route::post('/local-maintenance', [LocalMaintenanceController::class, 'store'])->name('local-maintenance.store');
-    Route::get('/demo-data', [DemoDataController::class, 'index'])->name('demo-data.index');
-    Route::get('/demo-data/preview', [DemoDataController::class, 'index'])->name('demo-data.recover');
-    Route::post('/demo-data/preview', [DemoDataController::class, 'preview'])->name('demo-data.preview');
-    Route::post('/demo-data', [DemoDataController::class, 'store'])->name('demo-data.store');
     Route::get('/record-batches/preview', [RecordBatchController::class, 'recover'])->name('record-batches.recover');
     Route::post('/record-batches/preview', [RecordBatchController::class, 'preview'])->name('record-batches.preview');
     Route::post('/record-batches', [RecordBatchController::class, 'store'])->name('record-batches.store');

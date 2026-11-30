@@ -197,7 +197,7 @@ No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, r
 | Path | Responsibility |
 | --- | --- |
 | app/RecordManager.php | find(), deleteReason(), archiveReason(), change(): locked dependency-aware cleanup, historical retention and parent-aware restore |
-| app/Http/Controllers/RecordManagementController.php | Admin-only management screen; validate archive/restore/delete and DELETE confirmation; friendly feedback |
+| app/Http/Controllers/RecordManagementController.php | Older URLs share the compact sealed Delete confirmation; archive/restore retain existing permission checks |
 | app/Http/Controllers/OperationalDetailController.php | Item/Location related-data queries, eager loading, context and separate pagination |
 | app/Http/Controllers/EquipmentController.php | edit()/update() lock and change validated metadata only |
 | app/Http/Requests/EquipmentMetadataRequest.php | Admin brand/model/optional serial validation |
@@ -208,12 +208,11 @@ No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, r
 | resources/views/components/equipment-registers.blade.php | Related equipment with current custody |
 | resources/views/inventory/item-detail.blade.php | Positions, shortages, count history, recent operations and correction action |
 | resources/views/inventory/location-detail.blade.php | Hierarchy, stock and status-filtered equipment |
-| resources/views/inventory/manage-record.blade.php | Eligibility explanations, archive/restore or confirmed unused deletion |
 | resources/views/equipment/edit.blade.php | Metadata only; no identity/status/location editing |
 | app/Console/Commands/PrepareDemo.php | app:demo, fixed marked local demo database; interactive reset/private account setup |
 | database/seeders/DemoInventorySeeder.php | Guarded fictional scenario using existing managers |
 | config/database.php | demo connection fixed to inventory_demo, no URL override, UTC session |
-| tests/Feature/RecordManagementTest.php | Unused delete, blocked dependencies, archive/restore, history and viewer permissions |
+| tests/Feature/RecordManagementTest.php | Sealed single-record deletion, archive/restore history, legacy-request rejection and viewer permissions |
 | tests/Feature/OperationalPagesTest.php | Action uniqueness, counts, related details, metadata restrictions, reasoned corrections and repair shortcut |
 | tests/Feature/DemoEnvironmentTest.php | Refuse unsafe/nonlocal/noninteractive setup before network access |
 | tests/InventoryUxMariaDbTest.php | Opt-in disposable MariaDB detail/cleanup checks; optional real-browser server and post-journey DB assertions |
@@ -234,10 +233,8 @@ INVENTORY_UX_BROWSER=layout starts the same disposable server for read-only layo
 | resources/views/components/record-selection.blade.php | One selected count, visible select-all and concise Delete/Archive/Restore/Clear selection; equipment labels |
 | resources/views/components/record-row-actions.blade.php | Stable View/Edit/Archive/Delete controls; dependency explanations move to the review page |
 | resources/views/inventory/confirm-records.blade.php | Named selection, consequences, mixed-block feedback and one typed confirmation |
-| GET /demo-data; POST /demo-data/preview; POST /demo-data | DemoDataController: strict guard, complete/selective plans, typed DEMO and result feedback |
 | app/DemoWorkspace.php | candidate(), assertSafe(), lock(), plan(), fingerprint(), perform(), queries(): fixed marked local demo only, exact dependent counts, stale-preview rejection, atomic ordered deletions/restoration |
 | app/Http/Middleware/ProtectDemoWorkspace.php | Demo HTTP-write mutex; appended to web middleware in bootstrap/app.php |
-| resources/views/inventory/demo-data.blade.php | Clear workspace / restore sample and selected Item/Equipment/history review |
 | GET /stocktakes | StocktakeController::index, stocktakes.index: completed sessions and pagination |
 | GET /stocktakes/create | StocktakeController::create: location worksheet, current eligible positions |
 | POST /stocktakes/preview; POST /stocktakes | StocktakeController::preview/store: multi-item discrepancy review and sealed confirmation |
@@ -263,7 +260,7 @@ INVENTORY_UX_BROWSER=layout starts the same disposable server for read-only layo
 - 2026_11_26_141625_create_stocktake_sessions.php: stocktakes header and stocktake_entries links, restrictive foreign keys and uniqueness.
 - 2026_11_26_142536_create_equipment_replacements_table.php: persistent cross-unit/custody/event association and unique submission key; UTC completed_at DATETIME.
 
-DemoWorkspace::queries explicitly removes replacement headers before referenced equipment facts. It removes selected count-to-session links and only headers left without other observations. It never disables foreign keys. Normal record deletion remains dependency-protected. Clear/Restore do not modify accounts, reset auto-increment counters or erase the replay ledger.
+DemoWorkspace::queries explicitly removes replacement headers before referenced equipment facts. It removes selected count-to-session links and only headers left without other observations. It never disables foreign keys. Normal record deletion confirms safely scoped dependencies and blocks outside-location effects. Clear/Restore do not modify accounts, reset auto-increment counters or erase the replay ledger.
 
 Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFactory construct coherent fictional related facts through existing managers where needed. DemoInventorySeeder now includes one matching multi-item stocktake and a completed linked replacement followed by return/repair completion, leaving LT-001/LT-002 available for a new demonstration.
 
@@ -279,19 +276,19 @@ Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFacto
 
 Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Working Inventory's three new migrations remain an explicit upgrade step once its own server is available. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.
 
-## Local maintenance correction
+## Deletion and developer tooling
 
 | File | Responsibility |
 | --- | --- |
-| app/LocalMaintenance.php | Actual local-server identity, encrypted eight-hour enablement grant and reentrant advisory mutex |
-| config/local-maintenance.php | Default-off local flag; no production bypass |
-| app/Console/Commands/EnableLocalMaintenance.php | Interactive terminal enablement with exact database name; no data writes |
-| app/InventoryPurger.php | Current dependency graph, preview, affected-data JSON, fingerprint and FK-ordered transactional purge |
-| app/Http/Controllers/LocalMaintenanceController.php | Admin-only index/preview/export/confirmation, typed DB and history acknowledgement |
-| app/Http/Middleware/ProtectLocalMaintenance.php | Serialises HTTP writes with confirmed local cleanup while enabled |
-| resources/views/inventory/local-maintenance.blade.php | Expanded scope, preserved counterparts, backup and deliberate clear/purge forms |
-| tests/Feature/LocalMaintenanceTest.php | Isolated dependency/permissions/stale/replay/export/rollback checks; guard is mocked only for SQLite tests |
-| tests/Feature/SelectionLayoutTest.php | Accessible toolbar, stable actions and collapsed navigation markup on all four listings |
-| tests/LocalMaintenanceMariaDbTest.php, tests/LocalMaintenanceWorker.php | Strictly disposable server identity, actual FK/lock checks and optional real-browser fixture |
+| app/RecordBatchManager.php | review() creates one sealed scope; confirm() executes atomic Delete or existing Archive/Restore with replay protection |
+| app/InventoryPurger.php | deletionPlan(), recordSummaries(), deleteRecords(): dependency summary, outside-scope checks, parent/shared-header locks and FK-ordered deletion |
+| app/Http/Controllers/RecordBatchController.php | Administrator confirmation and submit endpoints; no typed word for Delete |
+| resources/views/inventory/confirm-records.blade.php | One compact confirmation, scrollable bulk list, related total and concise blocked reason |
+| app/LocalMaintenance.php | Developer actual-server checks, private eight-hour grant and advisory mutex |
+| app/Console/Commands/EnableLocalMaintenance.php | Interactive terminal enablement; no data deletion |
+| app/Console/Commands/PurgeInventory.php | Interactive local selective/full cleanup and optional private JSON snapshot |
+| tests/Feature/RecordDeletionTest.php | Company deletion, dependencies, permissions, cancellation, stale/replay and rollback |
+| tests/RecordDeletionMariaDbTest.php, tests/RecordDeletionWorker.php | Actual MariaDB lock waits, shared stocktakes, replacement integrity and optional browser fixture |
+| tests/Feature/LocalMaintenanceTest.php, tests/LocalMaintenanceMariaDbTest.php | Preserved developer service/CLI safety and removed client-route checks |
 
-Admin routes: GET /local-maintenance, POST /local-maintenance/preview, POST /local-maintenance/export and POST /local-maintenance. GET /local-maintenance/preview safely returns the maintenance page after a validation redirect or reload. All use authentication, CSRF for POST, no-store and the existing administrator gate. Account menu links to maintenance only in a local Inventory configuration; backend identity/grant checks remain authoritative.
+No Local maintenance or demo-reset HTTP routes/views/controllers remain. Full resets stay in CLI tooling. The older records.show URL renders the same compact confirmation; unsealed records.update deletion is refused. Detail screens expose shared Archive/Delete controls rather than Manage record. Collapsed separators are slightly brighter; expanded navigation is unchanged.

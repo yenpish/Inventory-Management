@@ -1,13 +1,15 @@
-@props(['record', 'kind', 'eligibility'])
+@props(['record', 'kind', 'eligibility' => [], 'showIdentityLinks' => true])
 @php
     $label = $record->name ?? $record->asset_tag;
     $viewUrl = match($kind) { 'categories' => route('items.index', ['category' => $record->id]), 'equipment' => route('equipment.show', $record), default => route($kind.'.show', $record) };
 @endphp
 <div class="cell-content record-actions">
+    @if($showIdentityLinks)
     <a href="{{ $viewUrl }}" class="font-medium text-emerald-800 hover:underline">View<span class="sr-only"> {{ $label }}</span></a>
     @unless($record->trashed())
         <a href="{{ $kind === 'equipment' ? route('equipment.edit', $record) : route('catalog.edit', ['kind' => $kind, 'record' => $record->id]) }}" class="font-medium text-slate-700 hover:underline">Edit<span class="sr-only"> {{ $label }}</span></a>
     @endunless
+    @endif
     @foreach([($record->trashed() ? 'restore' : 'archive') => ($record->trashed() ? 'Restore' : 'Archive'), 'delete' => 'Delete'] as $action => $caption)
         <form method="POST" action="{{ route('record-batches.preview') }}">
             @csrf

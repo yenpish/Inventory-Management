@@ -139,7 +139,7 @@ html[data-sidebar="compact"] { --sidebar-width: 4.5rem; }
 .data-table td[data-selection-cell]::before, .data-table td[data-actions-cell]::before { display: none; }
 .data-table td[data-selection-cell], .data-table td[data-actions-cell] { grid-template-columns: minmax(0, 1fr); }
 .sidebar-group-separator { display: none; }
-html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display: block; height: 1px; margin: .35rem .75rem; background: rgb(148 163 184 / .2); }
+html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display: block; height: 1px; margin: .35rem .75rem; background: rgb(148 163 184 / .35); }
 
 .data-table:has([data-record-select]) th:first-child { width: 2.75rem; }
 .data-table:has([data-record-select]) th:last-child { width: 12rem; }

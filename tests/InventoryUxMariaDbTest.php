@@ -58,7 +58,7 @@ test('disposable MariaDB supports cleanup operational details and actual browser
         $this->get(route('items.show', $paper))->assertOk()->assertSee('Replenish')->assertSee('Review Headquarters');
         $this->get(route('locations.show', $branch))->assertOk()->assertSee('Fictional Amina');
         $this->get(route('equipment.show', $assigned))->assertOk()->assertSee('Assigned')->assertSee('Return for repair');
-        $this->get(route('records.show', ['items', $paper->id]))->assertOk()->assertSee('recorded stock positions')->assertDontSee('Permanently delete');
+        $this->get(route('records.show', ['items', $paper->id]))->assertOk()->assertSee('Delete permanently')->assertSee('related records');
         if (in_array(getenv('INVENTORY_UX_BROWSER'), ['1', 'layout'], true)) {
             $server = new Process([PHP_BINARY, base_path('artisan'), 'serve', '--host=127.0.0.1', '--port=8010', '--no-reload', '--no-interaction'], base_path(), ['APP_ENV' => 'local', 'DB_CONNECTION' => 'mysql', 'DB_DATABASE' => $database, 'DB_URL' => '', 'APP_CONFIG_CACHE' => base_path('bootstrap/cache/'.$database.'.php'), 'SESSION_DRIVER' => 'database', 'SESSION_CONNECTION' => 'mysql', 'SESSION_COOKIE' => 'inventory_ux_review_session', 'CACHE_STORE' => 'database', 'DB_CACHE_CONNECTION' => 'mysql', 'APP_URL' => 'http://127.0.0.1:8010'], timeout: 720);
             $server->start();

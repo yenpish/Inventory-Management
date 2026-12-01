@@ -23,9 +23,9 @@ test('stock home has exactly one entry per operation and a distinct count histor
     @$document->loadHTML($page->getContent());
     $xpath = new DOMXPath($document);
     expect($xpath->query('//a[@href="'.route('counts.create').'"]')->length)->toBe(1);
-    expect($xpath->query('//a[@href="'.route('counts.index').'"]')->length)->toBe(1);
-    $page->assertSee('New stock count')->assertSee('Count history')->assertDontSee('>Stock counts<', false);
-    $this->get(route('counts.index'))->assertOk()->assertSee('No stock counts recorded')->assertSee('Confirmed observations and corrections');
+    expect($xpath->query('//a[@href="'.route('counts.index').'"]')->length)->toBe(0);
+    $page->assertSee('New stock count')->assertDontSee('Stock sections')->assertDontSee('>Stock counts<', false);
+    $this->get(route('counts.index'))->assertOk()->assertSee('No stock counts recorded')->assertSee('Physical count history');
 });
 test('count history is searchable evidence after confirmation rather than another entry form', function () {
     $item = Item::factory()->create(['tracking_type' => 'stock']);
@@ -42,9 +42,10 @@ test('stock item and location overviews combine real positions counts custody an
     $unit = Equipment::factory()->create(['location_id' => $place->id]);
     expect(substr_count($this->get(route('equipment.index'))->assertOk()->getContent(), '>Current records</option>'))->toBe(1);
     app(EquipmentAssignmentManager::class)->assign($unit, 'Fictional recipient', null, auth()->user());
-    $this->get(route('items.show', $stock))->assertOk()->assertSee('Recorded stock by location')->assertSee('2.25')->assertSee('Replenish')->assertSee($place->name)->assertSee('Count history');
-    $this->get(route('locations.show', $place))->assertOk()->assertSee('Fictional A4 paper')->assertSee($unit->asset_tag)->assertSee('Fictional recipient');
-    $this->get(route('locations.show', [$place, 'equipment_status' => 'available']))->assertOk()->assertDontSee($unit->asset_tag);
+    $this->get(route('items.show', $stock))->assertOk()->assertSee('Stock by location')->assertSee('2.25')->assertSee('Replenish')->assertSee($place->name)->assertSee('Count history');
+    $this->get(route('locations.show', $place))->assertOk()->assertSee('Fictional A4 paper')->assertDontSee($unit->asset_tag);
+    $this->get(route('locations.show', [$place, 'section' => 'equipment']))->assertOk()->assertSee($unit->asset_tag)->assertSee('Fictional recipient');
+    $this->get(route('locations.show', [$place, 'section' => 'equipment', 'equipment_status' => 'available']))->assertOk()->assertDontSee($unit->asset_tag);
     $this->get(route('stock.create', ['operation' => 'issue', 'item' => $stock->id, 'location' => $place->id]))->assertOk()->assertSee('value="'.$stock->id.'" data-unit', false);
     $this->actingAs(User::factory()->create())->get(route('items.show', $stock))->assertOk()->assertDontSee('Edit item')->assertDontSee('Manage record')->assertDontSee('New stock count');
 });

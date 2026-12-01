@@ -136,6 +136,9 @@ class RecordManager
         try {
             return DB::transaction(function () use ($kind, $id, $action): Model {
                 $record = $this->find($kind, $id, true);
+                if ($record->removed_at !== null) {
+                    throw ValidationException::withMessages(['record' => 'Use Deleted Items to restore or permanently delete this record.']);
+                }
                 if ($action === 'delete') {
                     if (($reason = $this->deleteReason($record)) !== null) {
                         throw ValidationException::withMessages(['record' => $reason]);

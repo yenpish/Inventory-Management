@@ -71,6 +71,9 @@ class EquipmentAssignmentManager
         try {
             return DB::transaction(function () use ($equipment, $actor, $action, $key, $details, $operation): EquipmentAssignment {
                 $unit = Equipment::withTrashed()->whereKey($equipment->id)->lockForUpdate()->firstOrFail();
+                if ($unit->removed_at !== null) {
+                    throw ValidationException::withMessages(['equipment' => 'Restore this equipment from Deleted Items first.']);
+                }
                 if ($key !== null && ($previous = $this->previousSubmission($key, $unit, $actor, $action, $details)) !== null) {
                     return $previous;
                 }

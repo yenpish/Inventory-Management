@@ -22,9 +22,9 @@
         @php
             $isCurrent = request()->routeIs($route)
                 || ($route === 'replacements.index' && request()->routeIs('replacements.*'))
-                || ($route === 'stocktakes.index' && request()->routeIs('stocktakes.*'))
+                || ($route === 'stocktakes.index' && request()->routeIs('stocktakes.*', 'counts.*'))
                 || ($route === 'equipment.index' && request()->routeIs('equipment.*'))
-                || ($route === 'balances.index' && request()->routeIs('stock.*', 'counts.*', 'transfers.*'))
+                || ($route === 'balances.index' && request()->routeIs('stock.*', 'transfers.*'))
                 || ($route === 'items.index' && request()->routeIs('items.show'))
                 || ($route === 'locations.index' && request()->routeIs('locations.show'))
                 || (request()->routeIs('catalog.*') && $route === request()->route('kind').'.index');

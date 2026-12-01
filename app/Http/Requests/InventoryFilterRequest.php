@@ -19,6 +19,7 @@ class InventoryFilterRequest extends FormRequest
     public function rules(): array
     {
         return [
+            'section' => ['nullable', Rule::in(['stock', 'equipment'])],
             'operational' => ['nullable', 'boolean'],
             'count_status' => ['nullable', Rule::in(['never'])],
             'q' => ['nullable', 'string', 'max:100'],

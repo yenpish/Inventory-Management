@@ -4,9 +4,9 @@ Use only fictional records in **inventory_demo**. Working Inventory keeps its au
 
 ## Prepare the application
 
-Install lockfile dependencies and build assets as described in README. Start your own normal local MariaDB server. Verify the active host/port/database before running normal pending migrations. Three additive migrations introduce confirmation results, stocktake headers/entries and replacement associations; never reset working tables to upgrade.
+Install lockfile dependencies and build assets as described in README. Start your own normal local MariaDB server. Verify the active host/port/database before running normal pending migrations. Additive migrations introduce confirmation results, stocktake headers/entries, replacement associations and a separate recoverable-deletion state; never reset working tables to upgrade.
 
-The working server was offline during implementation, so its new migrations were left pending. Verification used a separately initialised disposable instance, not a replacement for your normal server. Do not change your working port to the test port to run a real presentation.
+The latest recoverable-deletion migration was left pending on working Inventory; apply normal pending migrations only after verifying your own target. Verification used a separately initialised disposable instance, not a replacement for your normal server. Do not change your working port to the test port to run a real presentation.
 
 In the original project terminal:
 
@@ -15,7 +15,7 @@ php artisan app:demo --account
 npm run build
 ```
 
-The command prepares only the fixed, marked `inventory_demo`, applies normal migrations there and privately sets your chosen demo login. Use your own email and a unique password at the hidden prompts (12+ characters, mixed case, number and symbol, at most 72 UTF-8 bytes). No shared default login exists and `.env` is not rewritten. Existing demo activity/accounts are preserved; a populated workspace is not silently reseeded. To load the newest fictional sample, use Clear demo data then Restore sample demo in the UI below.
+The command prepares only the fixed, marked `inventory_demo`, applies normal migrations there and privately sets your chosen demo login. Use your own email and a unique password at the hidden prompts (12+ characters, mixed case, number and symbol, at most 72 UTF-8 bytes). No shared default login exists and `.env` is not rewritten. Existing demo activity/accounts are preserved; a populated workspace is not silently reseeded. To recreate the sample, use the guarded demo command described below; there are no reset controls in the company interface.
 
 Open a **separate PowerShell terminal** in the project:
 
@@ -58,15 +58,13 @@ Click **Stock below minimum**. Current Stock opens with exactly the eligible sho
 
 Explain: staff can start with work needing attention rather than generic database counters. Minimums are based on recorded quantities; they are not purchase orders or consumption forecasts.
 
-## 2. Delete and Archive
+## 2. Delete, restore and Archive
 
-1. Create two fictional categories with codes `DEMO-TRIAL-A` and `DEMO-TRIAL-B`.
-2. Search `DEMO-TRIAL`, select both displayed records and choose **Delete**. One confirmation shows their names and the related-record total, if any. **Cancel** changes nothing; **Delete permanently** removes the exact selection.
-3. A row **Delete** names that record directly. No typed CONFIRM is required.
-4. Used stock/equipment can be deleted with the listed related data. Deleting one replacement unit keeps the other unit and its assignments. Location deletion is blocked if it would erase stock history at another location or equipment now kept elsewhere.
-5. Archive/Restore remain separate actions with existing operational checks and typed CONFIRM. Delete never presents Archive as an alternative panel.
+1. Items → search `DEMO-TRIAL`, select both results → Delete. Cancel changes nothing; **Delete** moves them into Deleted Items, retaining operational history.
+2. Account → **Deleted Items**. Search/filter or select multiple records. Restore brings back exactly the selection; restore parents first or together. Previously archived records return to Archive.
+3. Delete the fictional examples again. In Deleted Items choose **Delete permanently**. Check the named selection/dependency counts and acknowledge related-history removal where shown. Confirm only disposable fictional examples. This is irreversible.
+4. Archive remains a separate listing action with existing eligibility checks; it does not move records into Deleted Items. Deleting equipment preserves custody until restored; it does not return the equipment. Location permanent removal is blocked when it would erase outside history.
 
-Deletion permanently erases the selected records and related history. Use fictional data for this demonstration.
 
 ## 3. Count several supplies in one stocktake
 
@@ -85,7 +83,7 @@ Explain: one atomic session replaces several unrelated form submissions. If revi
 2. Open A4 paper → Transfer. From Store, To Branch, quantity `3.25`, reason `Presentation branch replenishment`, reference `DEMO-BRANCH-01` → Transfer stock.
 3. Stock History shows one transfer ID with **-3.25** at Store and **+3.25** at Branch. Current Stock: Store **15**, Branch **7.25**, company total **22.25** before/after the transfer.
 4. Issue `1.25` from Branch → Branch **6**. Attempt to issue `100` from Branch: insufficient-stock feedback appears and balances/history do not change.
-5. Locations → Demo Branch shows stock positions and registered equipment/recipient information together.
+5. Locations → Demo Branch → Stock or Equipment shows the relevant positions or equipment/recipient information. Equipment filters stay in the Equipment section.
 
 Explain: transfer is distribution, not external receipt/consumption. An asset Item cannot enter these quantity workflows. Exact arithmetic supports fractional units without binary floating-point rounding.
 
@@ -124,7 +122,7 @@ Direct row Delete and bulk cleanup are now usable from four listings. Full local
 
 ## Questions to expect
 
-**What does Delete remove?** The selected record and its confirmed related data. Outside-location conflicts block the entire selection; unselected replacement units and surviving stocktake lines remain.
+**What does Delete do?** It moves records and owned dependants to Deleted Items while retaining history. Restore is reversible; Delete permanently separately confirms irreversible removal. Outside-location conflicts block permanent deletion.
 
 **What about old PCs recorded as stock?** Verify actual physical units, create the correct asset Item and register unique tags. Record a reasoned signed correction removing the erroneous stock representation, then archive the zero-stock legacy Item. Do not change a used type/unit or falsely count zero physical PCs.
 
@@ -138,7 +136,7 @@ Direct row Delete and bulk cleanup are now usable from four listings. Full local
 
 **Is printing guaranteed for our label printer?** No hardware integration is claimed. Use normal A4 browser printing and test the scale on your own printer/paper.
 
-**Is history tamper-proof?** Model/service guards and restrictive foreign keys protect normal operations. Privileged SQL/bulk updates can bypass them. Demo-only deletion is deliberately separate from working audit handling.
+**Is history tamper-proof?** Model/service guards and restrictive foreign keys protect normal operations. Privileged SQL/bulk updates can bypass them. Permanent deletion is deliberate and separately confirmed; normal Delete retains recoverable history.
 
 ## Honest limits
 
@@ -146,4 +144,4 @@ No saved stocktake drafts/offline capture (up to 200 submitted positions per ses
 
 ## Deletion verification
 
-On disposable data, open single/bulk confirmations, cancel without changes, delete used stock/equipment, reload to confirm removal, check archived-record Delete and verify viewers have no mutation controls. A location with outside stock/equipment references must show one concise blocked reason and no destructive button. Check mobile/desktop layouts, token expiry, stale requests, rollback and replay protection. No maintenance/reset links should appear in the account menu or sidebar.
+On disposable data, open single/bulk confirmations, cancel without changes, delete used stock/equipment, reload to confirm removal, check archived-record Delete and verify viewers have no mutation controls. Permanent deletion of a location with outside stock/equipment references must show one concise blocked reason and no destructive button. Check mobile/desktop layouts, token expiry, stale requests, rollback and replay protection. No maintenance/reset links should appear in the account menu or sidebar.

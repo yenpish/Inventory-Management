@@ -36,7 +36,7 @@ class EquipmentController extends Controller
     public function index(EquipmentFilterRequest $request): View
     {
         $search = trim($request->validated('q') ?? '');
-        $equipment = Equipment::with(['item', 'location'])
+        $equipment = Equipment::with(['item', 'location'])->whereNull('equipment.removed_at')
             ->when($request->validated('operational'), fn (Builder $query) => $query->operational())
             ->when($request->validated('operational') && $request->validated('status') === 'available', fn (Builder $query) => $query->whereDoesntHave('currentAssignment'))
             ->when($request->validated('records') === 'archived', fn (Builder $query) => $query->onlyTrashed())
@@ -60,8 +60,8 @@ class EquipmentController extends Controller
         return view('equipment.index', [
             'equipment' => $equipment,
             'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($equipment->getCollection()) : [],
-            'itemOptions' => Item::withTrashed()->where('tracking_type', 'asset')->orderBy('name')->pluck('name', 'id'),
-            'locationOptions' => Location::withTrashed()->orderBy('name')->pluck('name', 'id'),
+            'itemOptions' => Item::withTrashed()->whereNull('removed_at')->where('tracking_type', 'asset')->orderBy('name')->pluck('name', 'id'),
+            'locationOptions' => Location::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
             'statusOptions' => Equipment::Statuses,
         ]);
     }

@@ -1,5 +1,6 @@
 <?php
 
+use App\DeletedRecordManager;
 use App\DemoWorkspace;
 use App\EquipmentAssignmentManager;
 use App\EquipmentLifecycleManager;
@@ -27,15 +28,23 @@ function deletionConfirmation($test, string $kind, array $ids)
     return $test->post(route('record-batches.preview'), ['kind' => $kind, 'ids' => $ids, 'action' => 'delete'])->assertOk();
 }
 
+function permanentDeletionConfirmation($test, string $kind, array $ids)
+{
+    $initial = deletionConfirmation($test, $kind, $ids);
+    $test->post(route('record-batches.store'), ['token' => $initial->viewData('token')])->assertSessionHasNoErrors();
+
+    return $test->post(route('deleted-records.preview'), ['records' => array_map(fn ($id) => $kind.':'.$id, $ids), 'action' => 'permanent'])->assertOk();
+}
+
 test('unused item deletion has one compact confirmation and needs no typed word', function () {
     $item = Item::factory()->create(['name' => 'Fictional notebook']);
-    $confirmation = deletionConfirmation($this, 'items', [$item->id])->assertSee('Delete Fictional notebook?')->assertSee('Delete permanently');
+    $confirmation = deletionConfirmation($this, 'items', [$item->id])->assertSee('Delete Fictional notebook?')->assertSee('>Delete</button>', false);
     foreach (['Other options', 'Review Archive', 'Eligible', 'Local cleanup', 'CONFIRM', 'INVENTORY_LOCAL_MAINTENANCE', 'related records'] as $text) {
         $confirmation->assertDontSee($text);
     }
     expect($item->fresh())->not->toBeNull();
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertRedirect(route('items.index'))->assertSessionHas('status', '1 record deleted.');
-    expect(Item::withTrashed()->find($item->id))->toBeNull();
+    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertRedirect(route('items.index'))->assertSessionHas('status', '1 record moved to Deleted Items.');
+    expect(Item::withTrashed()->find($item->id)->removed_at)->not->toBeNull();
 });
 
 test('used stock deletion removes balances counts and both transfer sides while keeping other stock', function () {
@@ -48,8 +57,8 @@ test('used stock deletion removes balances counts and both transfer sides while 
     $stock->transfer($item, $a, $b, '2', 'Fictional transfer', null, $this->admin, (string) Str::uuid());
     $stock->count($item, $a, '8', '8.125', null, 'Fictional check', $this->admin, (string) Str::uuid());
     $stock->receive($other, $a, '3.25', $this->admin);
-    $confirmation = deletionConfirmation($this, 'items', [$item->id])->assertSee('related records')->assertSee('Delete permanently');
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
+    $confirmation = permanentDeletionConfirmation($this, 'items', [$item->id])->assertSee('related records')->assertSee('Delete permanently');
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasNoErrors();
     $this->assertDatabaseCount('stock_transfers', 0);
     $this->assertDatabaseCount('stock_counts', 0);
     $this->assertDatabaseCount('stock_movements', 1);
@@ -61,8 +70,8 @@ test('used stock deletion removes balances counts and both transfer sides while 
 test('used equipment deletion removes assignments repairs keys and replacement links but keeps the other unit', function () {
     $replacement = EquipmentReplacement::factory()->create(['user_id' => $this->admin->id]);
     $spare = $replacement->spareEquipment;
-    $confirmation = deletionConfirmation($this, 'equipment', [$replacement->faulty_equipment_id])->assertSee('other equipment and its assignments are kept.');
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
+    $confirmation = permanentDeletionConfirmation($this, 'equipment', [$replacement->faulty_equipment_id])->assertSee('related records');
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasNoErrors();
     expect(Equipment::withTrashed()->find($replacement->faulty_equipment_id))->toBeNull();
     expect($spare->fresh()->status)->toBe('assigned');
     expect($spare->fresh()->currentAssignment->recipient_name)->toBe('Fictional recipient');
@@ -76,9 +85,9 @@ test('bulk deletion confirms used and unused records together with one total', f
     $unused = Item::factory()->create(['name' => 'Fictional unused item']);
     $used = Item::factory()->create(['tracking_type' => 'stock', 'name' => 'Fictional used item']);
     app(StockManager::class)->receive($used, Location::factory()->create(), '1', $this->admin);
-    $confirmation = deletionConfirmation($this, 'items', [$used->id, $unused->id])->assertSee('Delete 2 records?')->assertSee('Fictional unused item')->assertSee('Fictional used item')->assertSee('2 related')->assertSee('max-h-60', false);
+    $confirmation = permanentDeletionConfirmation($this, 'items', [$used->id, $unused->id])->assertSee('Delete permanently 2 records?')->assertSee('Fictional unused item')->assertSee('Fictional used item')->assertSee('2 related')->assertSee('max-h-60', false);
     expect(substr_count($confirmation->getContent(), '>Delete permanently</button>'))->toBe(1);
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasNoErrors();
     $this->assertDatabaseCount('items', 0);
     $this->assertDatabaseCount('stock_movements', 0);
 });
@@ -90,8 +99,8 @@ test('unsafe location scope blocks an entire mixed selection without touching ou
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     app(StockManager::class)->receive($item, $a, '10', $this->admin);
     app(StockManager::class)->transfer($item, $a, $b, '2', 'Fictional transfer', null, $this->admin, (string) Str::uuid());
-    $confirmation = deletionConfirmation($this, 'locations', [$unused->id, $a->id])->assertSee('Stock transfers also use other locations; delete the affected items separately.')->assertDontSee('Delete permanently');
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasErrors('operation');
+    $confirmation = permanentDeletionConfirmation($this, 'locations', [$unused->id, $a->id])->assertSee('Stock transfers also use other locations; delete the affected items separately.')->assertDontSee('>Delete permanently</button>', false);
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasErrors('operation');
     expect($unused->fresh())->not->toBeNull();
     expect($a->fresh())->not->toBeNull();
     expect($b->fresh())->not->toBeNull();
@@ -103,8 +112,8 @@ test('equipment moved elsewhere prevents deleting its historical location', func
     $b = Location::factory()->create();
     $unit = Equipment::factory()->create(['location_id' => $a->id]);
     app(EquipmentLifecycleManager::class)->record($unit, 'transfer', $b, 'Fictional move', $this->admin, (string) Str::uuid());
-    $confirmation = deletionConfirmation($this, 'locations', [$a->id])->assertSee('Equipment now at another location')->assertDontSee('Delete permanently');
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasErrors('operation');
+    $confirmation = permanentDeletionConfirmation($this, 'locations', [$a->id])->assertSee('Equipment now at another location')->assertDontSee('>Delete permanently</button>', false);
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasErrors('operation');
     expect($unit->fresh()->location_id)->toBe($b->id);
     $this->assertDatabaseCount('equipment_events', 1);
 });
@@ -116,8 +125,8 @@ test('self contained location subtree can be deleted while item definitions and 
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     app(StockManager::class)->receive($item, $child, '3', $this->admin);
     Equipment::factory()->create(['location_id' => $child->id]);
-    $confirmation = deletionConfirmation($this, 'locations', [$a->id]);
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
+    $confirmation = permanentDeletionConfirmation($this, 'locations', [$a->id]);
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasNoErrors();
     expect($outside->fresh())->not->toBeNull();
     expect($item->fresh())->not->toBeNull();
     $this->assertDatabaseCount('locations', 1);
@@ -132,8 +141,8 @@ test('category deletion includes archived children and related equipment without
     $item->delete();
     $category->delete();
     $other = Item::factory()->create();
-    $confirmation = deletionConfirmation($this, 'categories', [$category->id]);
-    $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
+    $confirmation = permanentDeletionConfirmation($this, 'categories', [$category->id]);
+    $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasNoErrors();
     expect(ItemCategory::withTrashed()->find($category->id))->toBeNull();
     expect(Item::withTrashed()->find($item->id))->toBeNull();
     expect(Equipment::withTrashed()->find($unit->id))->toBeNull();
@@ -147,8 +156,8 @@ test('shared stocktakes retain other lines and an empty header is removed', func
     app(DemoInventorySeeder::class)->run();
     foreach (['DEMO-CABLE', 'DEMO-TONER'] as $index => $code) {
         $item = Item::where('code', $code)->sole();
-        $confirmation = deletionConfirmation($this, 'items', [$item->id]);
-        $this->post(route('record-batches.store'), ['token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
+        $confirmation = permanentDeletionConfirmation($this, 'items', [$item->id]);
+        $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasNoErrors();
         $this->assertDatabaseCount('stocktakes', $index === 0 ? 1 : 0);
         $this->assertDatabaseCount('stocktake_entries', $index === 0 ? 1 : 0);
     }
@@ -200,18 +209,18 @@ test('viewers guests and old unsealed requests cannot delete', function () {
 test('mid deletion failure rolls back the complete scope and result ledger', function () {
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     app(StockManager::class)->receive($item, Location::factory()->create(), '1', $this->admin);
-    $confirmation = deletionConfirmation($this, 'items', [$item->id]);
+    $confirmation = permanentDeletionConfirmation($this, 'items', [$item->id]);
     $scope = app(RecordBatchManager::class)->open($this->admin, $confirmation->viewData('token'));
     DB::listen(function ($query): void {
         if (str_starts_with(strtolower($query->sql), 'delete') && str_contains($query->sql, 'stock_balances')) {
             throw new RuntimeException('Simulated deletion failure');
         }
     });
-    expect(fn () => app(RecordBatchManager::class)->confirm($this->admin, $scope))->toThrow(RuntimeException::class);
+    expect(fn () => app(DeletedRecordManager::class)->confirm($this->admin, $scope, app(RecordBatchManager::class)))->toThrow(RuntimeException::class);
     $this->assertDatabaseCount('stock_movements', 1);
     $this->assertDatabaseCount('stock_balances', 1);
     $this->assertDatabaseCount('items', 1);
-    $this->assertDatabaseCount('record_operations', 0);
+    $this->assertDatabaseCount('record_operations', 1);
 });
 
 test('client pages and removed routes do not expose developer controls', function () {

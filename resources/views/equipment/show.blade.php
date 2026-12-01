@@ -6,7 +6,7 @@
     <a class="button-secondary mb-4" href="{{ route('labels.show', $unit) }}">Print asset label</a>
     <x-form-errors />
     @if($unit->trashed())
-        <p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">Archived record. History is preserved; restore it before making changes.</p>
+        <p class="mb-4 rounded-lg bg-amber-50 p-3 text-sm text-amber-900">{{ $unit->removed_at ? 'Deleted record. Restore it from Deleted Items to make changes.' : 'Archived record. Restore it to make changes.' }}</p>
     @else
         @can('manage-inventory')
             <div class="mb-4 flex flex-wrap gap-2">@foreach($unit->availableActions() as $action)@if(in_array($action, ['retire', 'dispose'], true) || ($unit->item->is_active && !$unit->item->trashed()))<a class="button-secondary" href="{{ route('equipment.actions.create', [$unit, $action]) }}">{{ \App\Http\Controllers\EquipmentActionController::Labels[$action] }}</a>@endif @endforeach</div>
@@ -18,7 +18,7 @@
             @endif
         @endcan
     @endif
-    @if(!$unit->trashed() && $unit->status === 'maintenance' && $replacements->isEmpty())<div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3"><p class="text-sm text-amber-900">Need a replacement? Select an available spare, transfer it if needed, then assign it. This unit keeps its repair history.</p><a class="button-secondary" href="{{ route('equipment.index', ['status' => 'available', 'item' => $unit->item_id]) }}">Find an available spare</a></div>@endif
+    @if(!$unit->trashed() && $unit->status === 'maintenance' && $replacements->isEmpty())<div class="mb-4 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-amber-200 bg-amber-50 p-3"><p class="text-sm text-amber-900">A spare can be assigned while this unit is repaired.</p><a class="button-secondary" href="{{ route('equipment.index', ['status' => 'available', 'item' => $unit->item_id]) }}">Find an available spare</a></div>@endif
     @if($replacements->isNotEmpty())
         <div class="mb-4 flex flex-wrap gap-2">@foreach($replacements as $replacement)<a class="button-secondary" href="{{ route('replacements.show', $replacement) }}">Replacement #{{ $replacement->id }}</a>@endforeach</div>
     @endif

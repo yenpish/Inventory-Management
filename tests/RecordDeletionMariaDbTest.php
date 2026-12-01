@@ -1,5 +1,6 @@
 <?php
 
+use App\DeletedRecordManager;
 use App\Models\Equipment;
 use App\Models\EquipmentReplacement;
 use App\Models\Item;
@@ -65,7 +66,7 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
         }
         expect($waiting)->toBeTrue();
         DB::commit();
-        expect($worker->wait())->toBe(2)->and($worker->getOutput())->toContain('Records changed. Open Delete again.');
+        expect($worker->wait())->toBe(2)->and($worker->getOutput())->toContain('Records changed. Open the confirmation again.');
         expect($item->stockBalances()->sole()->quantity)->toBe('11.1250');
         $this->assertDatabaseCount('stock_movements', 2);
         // Two deletions sharing a stocktake header must not leave an empty session or lose the surviving line.
@@ -74,10 +75,13 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
         $sessionScope = app(StocktakeManager::class)->preview($location, [$item->id => '11', $second->id => '4'], 'Fictional shared count');
         $sessionScope = $operations->open($actor, $operations->seal($actor, $sessionScope));
         app(StocktakeManager::class)->confirm($actor, $sessionScope);
-        $firstReview = $operations->review($actor, 'items', [$item->id], 'delete');
-        $secondReview = $operations->review($otherActor, 'items', [$second->id], 'delete');
+        $trash = $operations->review($actor, 'items', [$item->id, $second->id], 'delete');
+        $operations->confirm($actor, $operations->open($actor, $trash['token']));
+        $deleted = app(DeletedRecordManager::class);
+        $firstReview = $deleted->review($actor, ['items:'.$item->id], 'permanent', $operations);
+        $secondReview = $deleted->review($otherActor, ['items:'.$second->id], 'permanent', $operations);
         DB::beginTransaction();
-        $operations->confirm($actor, $operations->open($actor, $firstReview['token']));
+        $deleted->confirm($actor, $operations->open($actor, $firstReview['token']), $operations);
         $worker = new Process([PHP_BINARY, base_path('tests/RecordDeletionWorker.php'), $database, (string) $otherActor->id, $secondReview['token']], base_path(), timeout: 30);
         $worker->start();
         $output = '';
@@ -97,26 +101,28 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
         }
         expect($waiting)->toBeTrue();
         DB::commit();
-        expect($worker->wait())->toBe(2)->and($worker->getOutput())->toContain('Records changed. Open Delete again.');
+        expect($worker->wait())->toBe(2)->and($worker->getOutput())->toContain('Records changed. Open the confirmation again.');
         $this->assertDatabaseCount('stocktakes', 1);
         $this->assertDatabaseCount('stocktake_entries', 1);
         expect(Stocktake::sole()->entries()->sole()->item_id)->toBe($second->id);
-        $review = $operations->review($otherActor, 'items', [$second->id], 'delete');
+        $review = $deleted->review($otherActor, ['items:'.$second->id], 'permanent', $operations);
         $scope = $operations->open($otherActor, $review['token']);
-        $operations->confirm($otherActor, $scope);
+        $deleted->confirm($otherActor, $scope, $operations);
         $this->assertDatabaseCount('stocktakes', 0);
         $this->assertDatabaseCount('stocktake_entries', 0);
         Item::factory()->create(['code' => 'REPLAY-SURVIVES']);
-        expect($operations->confirm($otherActor, $scope)['replayed'])->toBeTrue();
+        expect($deleted->confirm($otherActor, $scope, $operations)['replayed'])->toBeTrue();
         $this->assertDatabaseCount('items', 1);
         $replacement = EquipmentReplacement::factory()->create(['user_id' => $actor->id]);
         $spare = $replacement->spareEquipment;
         $review = $operations->review($actor, 'equipment', [$replacement->faulty_equipment_id], 'delete');
         $operations->confirm($actor, $operations->open($actor, $review['token']));
+        $review = $deleted->review($actor, ['equipment:'.$replacement->faulty_equipment_id], 'permanent', $operations);
+        $deleted->confirm($actor, $operations->open($actor, $review['token']), $operations);
         expect($spare->fresh()->status)->toBe('assigned');
         $this->assertDatabaseCount('equipment_replacements', 0);
         $this->assertDatabaseCount('equipment_assignments', 1);
-        if (getenv('INVENTORY_DELETE_BROWSER') === '1') {
+        if (in_array(getenv('INVENTORY_DELETE_BROWSER'), ['1', 'layout'], true)) {
             $branch = Location::factory()->create(['name' => 'Fictional branch', 'code' => 'REVIEW-BRANCH']);
             foreach (['BULK-PAPER', 'BULK-CABLE'] as $code) {
                 $item = Item::factory()->create(['code' => $code, 'name' => 'Fictional '.$code, 'tracking_type' => 'stock']);
@@ -124,6 +130,12 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
                 $stock->transfer($item, $location, $branch, '2', 'Fictional demonstration', null, $actor, (string) Str::uuid());
                 $stock->count($item, $location, '10', '10.5', '3', 'Fictional count', $actor, (string) Str::uuid());
             }
+            $counts = Item::whereIn('code', ['BULK-PAPER', 'BULK-CABLE'])->pluck('id')->mapWithKeys(fn ($id) => [$id => '10'])->all();
+            $countScope = app(StocktakeManager::class)->preview($location, $counts, 'Fictional matching office stocktake');
+            app(StocktakeManager::class)->confirm($actor, $operations->open($actor, $operations->seal($actor, $countScope)));
+            Location::factory()->create(['name' => 'Fictional empty branch', 'code' => 'REVIEW-EMPTY']);
+            $asset = Item::factory()->create(['tracking_type' => 'asset', 'code' => 'REVIEW-ASSET', 'name' => str_repeat('Fictional office equipment ', 5)]);
+            Equipment::factory()->count(18)->create(['item_id' => $asset->id, 'location_id' => $location->id]);
             $unused = Item::factory()->create(['code' => 'REVIEW-UNUSED', 'name' => 'Fictional unused notebook']);
             $archived = Item::factory()->create(['code' => 'REVIEW-ARCHIVED', 'name' => 'Fictional archived item']);
             $archived->delete();
@@ -140,10 +152,12 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
                 usleep(100000);
             }
             expect(is_file($done))->toBeTrue();
-            expect(Item::withTrashed()->where('code', 'REVIEW-UNUSED')->exists())->toBeFalse();
-            expect(Item::withTrashed()->whereIn('code', ['BULK-PAPER', 'BULK-CABLE'])->exists())->toBeFalse();
-            expect(Equipment::withTrashed()->where('asset_tag', 'REVIEW-LAPTOP')->exists())->toBeFalse();
-            expect($spare->fresh()->currentAssignment)->not->toBeNull();
+            if (getenv('INVENTORY_DELETE_BROWSER') === '1') {
+                expect(Item::withTrashed()->where('code', 'REVIEW-UNUSED')->exists())->toBeFalse();
+                expect(Item::withTrashed()->whereIn('code', ['BULK-PAPER', 'BULK-CABLE'])->exists())->toBeFalse();
+                expect(Equipment::withTrashed()->where('asset_tag', 'REVIEW-LAPTOP')->exists())->toBeFalse();
+                expect($spare->fresh()->currentAssignment)->not->toBeNull();
+            }
         }
     } finally {
         while (DB::transactionLevel() > 0) {

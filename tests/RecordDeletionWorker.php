@@ -1,5 +1,6 @@
 <?php
 
+use App\DeletedRecordManager;
 use App\Models\User;
 use App\RecordBatchManager;
 use Illuminate\Contracts\Console\Kernel;
@@ -26,7 +27,7 @@ $scope = $operations->open($actor, $argv[3] ?? '');
 echo 'READY:'.DB::selectOne('SELECT CONNECTION_ID() AS id')->id."\n";
 flush();
 try {
-    $result = $operations->confirm($actor, $scope);
+    $result = $scope['purpose'] === 'deleted-records' ? app(DeletedRecordManager::class)->confirm($actor, $scope, $operations) : $operations->confirm($actor, $scope);
 } catch (ValidationException $exception) {
     echo json_encode($exception->errors(), JSON_THROW_ON_ERROR);
     exit(2);

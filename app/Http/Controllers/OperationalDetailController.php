@@ -23,6 +23,15 @@ class OperationalDetailController extends Controller
     {
         $location->load('parent');
 
-        return view('inventory.location-detail', ['location' => $location, 'children' => $location->children()->orderBy('name')->get(), 'balances' => StockBalance::withCountStatus()->with(['item', 'location'])->where('location_id', $location->id)->orderBy('item_id')->paginate(15)->withQueryString(), 'equipment' => Equipment::with(['item', 'location', 'currentAssignment'])->where('location_id', $location->id)->when($request->validated('equipment_status'), fn ($query, $status) => $query->where('status', $status))->orderBy('asset_tag')->paginate(15, ['*'], 'equipment_page')->withQueryString()]);
+        $section = $request->validated('section') ?? 'stock';
+        $balances = StockBalance::withCountStatus()->with(['item', 'location'])->where('location_id', $location->id)->whereHas('item', fn ($q) => $q->whereNull('items.removed_at'));
+        $equipment = Equipment::with(['item', 'location', 'currentAssignment'])->where('location_id', $location->id);
+        $stockTotal = (clone $balances)->count();
+        $equipmentTotal = (clone $equipment)->count();
+
+        return view('inventory.location-detail', ['location' => $location, 'section' => $section, 'stockTotal' => $stockTotal, 'equipmentTotal' => $equipmentTotal,
+            'children' => $location->children()->orderBy('name')->get(),
+            'balances' => $section === 'stock' ? $balances->orderBy('item_id')->paginate(15)->withQueryString() : null,
+            'equipment' => $section === 'equipment' ? $equipment->when($request->validated('equipment_status'), fn ($query, $status) => $query->where('status', $status))->orderBy('asset_tag')->paginate(15)->withQueryString() : null]);
     }
 }

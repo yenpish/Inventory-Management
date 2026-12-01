@@ -14,13 +14,19 @@ A Laravel 13 application for exact stock quantities and individually tagged equi
 
 ## Delete and Archive
 
-Administrators use **Delete** on Categories, Items, Locations and Equipment, including archived records. One compact confirmation names the selection, summarises related data and offers **Cancel** or **Delete permanently**. Delete requires no typed word or developer enablement. Archive and Restore remain separate actions.
+Administrators use **Delete** on Categories, Items, Locations and Equipment. One compact Cancel/Delete confirmation moves the selected records to **Account → Deleted Items**, without erasing history or requiring a typed word. Delete includes owned Items/equipment or a Location subtree and its current equipment. Removed records are unavailable to ordinary operations and excluded from catalogue/current-stock listings; historical references remain readable.
 
-Bulk Delete handles up to 100 records of one type in one transaction. It shows a scrollable selection and one related-record total; it never silently skips a blocked record. Signed confirmations expire after 30 minutes, bind the account and database target, reject changes since confirmation and retain completed results so retries cannot repeat deletion. Any operational data change may require reopening the confirmation.
+Deleted Items provides search, record-type filters, pagination, individual actions and bulk selections across types. Restore recovers only the selected records. Restore active parents first, or include them in the same selection. Records archived before Delete return to Archive, with their original archive timestamp; existing archives are never reclassified. Equipment custody/status and exact balances are retained. Restore is not a stock correction or an equipment return.
 
-Deleting an Item includes its balances, movements, counts, transfer pairs and registered equipment/history. Category deletion includes its Items. Equipment deletion removes custody, activity, submission keys and replacement links; unselected units retain their own state and assignments. Shared stocktakes retain surviving lines; empty sessions are removed. Location deletion includes its subtree only when that does not erase stock history at outside locations or equipment now kept elsewhere; otherwise one concise reason blocks the complete selection.
+**Delete permanently** is available only in Deleted Items. It shows the exact selected scope and dependency counts, with an additional acknowledgement when related history will be erased. Item scope includes stock history and registered equipment; Category scope includes owned Items. Unselected replacement counterparts and surviving stocktake lines remain. Locations with outside stock/history references are blocked rather than silently deleting outside data. Mixed selections can be conservative: resolve affected Items separately before retrying the Location.
 
-**Deletion is permanent, including the displayed related history.** Use Archive when you want to retain records and history. Archive does not retire equipment or correct stock; existing operational restrictions still apply. Correct stock mistakes with a new reasoned correction/count rather than rewriting a transaction.
+Bulk selections support up to 100 records. Confirmations bind actor/database/expiry, lock records, verify the reviewed workspace and record completed results for safe retries. Concurrent or unrelated inventory changes may require reopening the confirmation. Archive remains separate, subject to existing operational restrictions; retirement/disposal remain equipment lifecycle actions. Truly purged data cannot be restored.
+
+## Navigation and detail pages
+
+The grouped sidebar is the primary navigation: Dashboard; Catalogue (Items, Categories, Locations); Equipment (Equipment, Replacements); Stock (Current Stock, Stock History, Stocktakes). Expanded/collapsed navigation and mobile drawer are retained. No second stock navigation bar repeats these destinations.
+
+Current Stock opens balances directly, with left-aligned Receive, Issue, Transfer and New stock count actions before the filters. Stock History opens movements directly. Stocktakes lists multi-item sessions/reports and links to Individual count history (one item/location); physical count history highlights Stocktakes in the sidebar. Item pages show relevant positions/recent movements or registered equipment. Location pages have Stock/Equipment content sections for that location, independent pagination and section-specific equipment filters. Empty sections show one concise state.
 
 ## Developer cleanup (CLI only)
 
@@ -83,13 +89,14 @@ Use Artisan's printed address, or a separately configured Herd site matching APP
 
 ## Existing installations and migrations
 
-Three additive migrations support this update:
+Additive migrations supporting the current workflows:
 
 - `2026_11_26_135843_create_record_operations_table`: durable confirmation/replay results.
 - `2026_11_26_141625_create_stocktake_sessions`: stocktake headers and observation links.
 - `2026_11_26_142536_create_equipment_replacements_table`: cross-unit handover associations.
+- `2026_12_01_013656_add_recoverable_deletion_to_inventory_records`: separate removed state and original archive classification on the four catalogue tables.
 
-No applied migration was rewritten. Verify your active server/database, review migrate:status and use normal migrate before opening the updated application. These tables were verified on fresh isolated SQLite and disposable MariaDB installations. The working server was offline during this update, so its new migrations were deliberately left pending. Working records/accounts were not altered. Some earlier UTC/history migrations are forward-only; rollback is not an upgrade strategy.
+No applied migration was rewritten. Verify your active server/database, review migrate:status and use normal migrate before opening the updated application. These tables were verified on fresh isolated SQLite and disposable MariaDB installations. The 1 December recoverable-deletion migration was deliberately left pending on working Inventory. It was applied only to isolated verification databases. Working records/accounts were not altered. Rollback refuses to discard recoverable states while removed records exist. Some earlier UTC/history migrations are forward-only; rollback is not an upgrade strategy.
 
 ## Isolated demo workspace
 

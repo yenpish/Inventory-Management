@@ -34,6 +34,12 @@ class Equipment extends Model
 
     protected static function booted(): void
     {
+        static::restoring(function (self $record): void {
+            if ($record->removed_at !== null) {
+                throw ValidationException::withMessages(['record' => 'Restore this record from Deleted Items.']);
+            }
+        });
+
         static::saving(function (Equipment $equipment): void {
             if (! $equipment->exists && ! array_key_exists($equipment->status, self::RegistrationStatuses)) {
                 throw ValidationException::withMessages(['status' => 'Choose a registration status.']);
@@ -64,6 +70,11 @@ class Equipment extends Model
     protected function operational(Builder $query): Builder
     {
         return $query->whereHas('item', fn (Builder $query) => $query->whereNull('items.deleted_at')->where('is_active', true)->where('tracking_type', 'asset'))->whereHas('location', fn (Builder $query) => $query->whereNull('locations.deleted_at')->where('is_active', true));
+    }
+
+    protected function casts(): array
+    {
+        return ['removed_at' => 'immutable_datetime', 'archived_before_removal' => 'boolean'];
     }
 
     public function assignments(): HasMany

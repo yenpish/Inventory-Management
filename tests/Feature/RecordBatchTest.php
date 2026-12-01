@@ -22,23 +22,26 @@ test('admin catalogue tables expose working selection and direct row delete acti
     $page = $this->get(route($kind === 'equipment' ? 'equipment.index' : $kind.'.index'))->assertOk()->assertSee('Actions')->assertSee('Delete selected records')->assertSee('data-select-all', false);
     $page->assertSee('Delete '.($record->name ?? $record->asset_tag));
     $page->assertDontSee('@endcan')->assertDontSee('@endif');
-    $preview = $this->post(route('record-batches.preview'), ['kind' => $kind, 'ids' => [$record->id], 'action' => 'delete'])->assertOk()->assertSee('Delete permanently');
+    $preview = $this->post(route('record-batches.preview'), ['kind' => $kind, 'ids' => [$record->id], 'action' => 'delete'])->assertOk()->assertSee('>Delete</button>', false);
     $this->post(route('record-batches.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'CONFIRM'])->assertSessionHasNoErrors();
-    expect($model::withTrashed()->find($record->id))->toBeNull();
+    expect($model::withTrashed()->find($record->id)->removed_at)->not->toBeNull();
 })->with([['categories', ItemCategory::class], ['items', Item::class], ['locations', Location::class], ['equipment', Equipment::class]]);
 
-test('bulk deletion is atomic when one location has history outside the selection', function () {
+test('recoverable location deletion preserves history at other locations', function () {
     $unused = Location::factory()->create();
     $used = Location::factory()->create();
     $outside = Location::factory()->create();
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     app(StockManager::class)->receive($item, $used, '1');
     app(StockManager::class)->receive($item, $outside, '1');
-    $preview = $this->post(route('record-batches.preview'), ['kind' => 'locations', 'ids' => [$unused->id, $used->id], 'action' => 'delete'])->assertOk()->assertSee('Stock history also uses other locations')->assertDontSee('Delete permanently');
-    $this->post(route('record-batches.store'), ['token' => $preview->viewData('token')])->assertSessionHasErrors('operation');
+    $preview = $this->post(route('record-batches.preview'), ['kind' => 'locations', 'ids' => [$unused->id, $used->id], 'action' => 'delete'])->assertOk()->assertSee('>Delete</button>', false);
+    $this->post(route('record-batches.store'), ['token' => $preview->viewData('token')])->assertSessionHasNoErrors();
     expect($unused->fresh())->not->toBeNull();
     expect($used->fresh())->not->toBeNull();
-    $this->assertDatabaseCount('record_operations', 0);
+    $this->assertDatabaseCount('record_operations', 1);
+    $this->assertDatabaseCount('stock_movements', 2);
+    expect($used->fresh()->removed_at)->not->toBeNull();
+    expect($outside->fresh()->removed_at)->toBeNull();
 });
 
 test('bulk archive restore and old form replays do not repeat completed intent', function () {
@@ -83,7 +86,7 @@ test('a mid batch failure rolls back earlier deletions and the replay ledger', f
     $review = $manager->review($this->admin, 'categories', $records->modelKeys(), 'delete');
     $scope = $manager->open($this->admin, $review['token']);
     DB::listen(function ($query): void {
-        if (str_starts_with(strtolower($query->sql), 'delete') && str_contains($query->sql, 'item_categories')) {
+        if (str_starts_with(strtolower($query->sql), 'update') && str_contains($query->sql, 'item_categories')) {
             throw new RuntimeException('Simulated second deletion failure');
         }
     });

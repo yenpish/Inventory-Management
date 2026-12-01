@@ -40,6 +40,7 @@
                     </summary>
                     <div class="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
                         <div class="border-b border-slate-100 px-3 py-2"><p class="break-words text-sm font-medium">{{ auth()->user()->name }}</p><p class="mt-1 break-all text-xs text-slate-500">{{ auth()->user()->email }}</p></div>
+                        @can('manage-inventory')<a class="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50" href="{{ route('deleted-records.index') }}">Deleted Items</a>@endcan
                         <form action="{{ route('logout') }}" method="POST" class="pt-1">
                             @csrf
                             <button class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"><x-icon name="logout" class="size-4" />Sign out</button>

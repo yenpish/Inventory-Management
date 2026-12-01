@@ -19,6 +19,12 @@ class Location extends Model
 
     protected static function booted(): void
     {
+        static::restoring(function (self $record): void {
+            if ($record->removed_at !== null) {
+                throw ValidationException::withMessages(['record' => 'Restore this record from Deleted Items.']);
+            }
+        });
+
         static::saving(function (Location $location): void {
             if (! $location->isDirty('parent_id')) {
                 return;
@@ -77,6 +83,8 @@ class Location extends Model
     {
         return [
             'is_active' => 'boolean',
+            'removed_at' => 'immutable_datetime',
+            'archived_before_removal' => 'boolean',
         ];
     }
 }

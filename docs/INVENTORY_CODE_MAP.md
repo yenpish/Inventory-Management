@@ -202,7 +202,7 @@ No external Helpdesk calls, deployment, purchasing/accounting, vendor tickets, r
 | app/Http/Controllers/EquipmentController.php | edit()/update() lock and change validated metadata only |
 | app/Http/Requests/EquipmentMetadataRequest.php | Admin brand/model/optional serial validation |
 | app/Models/StockBalance.php | withCountStatus() scope: SQL minimum comparison and latest physical-count timestamp |
-| resources/views/components/stock-navigation.blade.php | Current Stock / Stock History / Count history tabs |
+| resources/views/components/navigation.blade.php | Primary sidebar only; individual count history activates Stocktakes; no duplicate stock navigation component |
 | resources/views/components/stock-actions.blade.php | Single administrator action group, optional item/location context |
 | resources/views/components/stock-positions.blade.php | Shared readable positions/minimums/count status |
 | resources/views/components/equipment-registers.blade.php | Related equipment with current custody |
@@ -260,7 +260,7 @@ INVENTORY_UX_BROWSER=layout starts the same disposable server for read-only layo
 - 2026_11_26_141625_create_stocktake_sessions.php: stocktakes header and stocktake_entries links, restrictive foreign keys and uniqueness.
 - 2026_11_26_142536_create_equipment_replacements_table.php: persistent cross-unit/custody/event association and unique submission key; UTC completed_at DATETIME.
 
-DemoWorkspace::queries explicitly removes replacement headers before referenced equipment facts. It removes selected count-to-session links and only headers left without other observations. It never disables foreign keys. Normal record deletion confirms safely scoped dependencies and blocks outside-location effects. Clear/Restore do not modify accounts, reset auto-increment counters or erase the replay ledger.
+DemoWorkspace::queries explicitly removes replacement headers before referenced equipment facts. It removes selected count-to-session links and only headers left without other observations. It never disables foreign keys. Permanent removal in Deleted Items confirms safely scoped dependencies and blocks outside-location effects; ordinary Delete retains history. Clear/Restore do not modify accounts, reset auto-increment counters or erase the replay ledger.
 
 Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFactory construct coherent fictional related facts through existing managers where needed. DemoInventorySeeder now includes one matching multi-item stocktake and a completed linked replacement followed by return/repair completion, leaving LT-001/LT-002 available for a new demonstration.
 
@@ -274,7 +274,7 @@ Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFacto
 - tests/Feature/OperationalDashboardTest.php: actual queue counts, matching drill-downs, completed records, excluded ineligible parents and honest emptiness.
 - tests/RecordCleanupMariaDbTest.php with RecordCleanupWorker.php: separately initialised temporary MariaDB only; real server/marker/environment guard checks, clear replay and distinct-user stocktake/replacement lock waits. Optional bounded live browser server on port 8010. No ordinary database name can substitute for its strict server/datadir guard.
 
-Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Working Inventory's three new migrations remain an explicit upgrade step once its own server is available. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.
+Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Verify normal pending migrations on your own target; the latest recoverable-deletion migration remains pending on working Inventory. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.
 
 ## Deletion and developer tooling
 
@@ -292,3 +292,19 @@ Stocktake reports/labels use normal browser printing; no physical print/attachme
 | tests/Feature/LocalMaintenanceTest.php, tests/LocalMaintenanceMariaDbTest.php | Preserved developer service/CLI safety and removed client-route checks |
 
 No Local maintenance or demo-reset HTTP routes/views/controllers remain. Full resets stay in CLI tooling. The older records.show URL renders the same compact confirmation; unsealed records.update deletion is refused. Detail screens expose shared Archive/Delete controls rather than Manage record. Collapsed separators are slightly brighter; expanded navigation is unchanged.
+
+## Recoverable deletion and navigation (1 December 2026)
+
+| File / route | Responsibility |
+| --- | --- |
+| app/DeletedRecordManager.php | trashPlan()/trash(): owned-entity recoverable removal; review()/confirm(): sealed mixed-type restoration or FK-ordered permanent removal, parent locks and preserved archive state |
+| app/Http/Controllers/DeletedRecordController.php | Administrator-only union search/type filter/pagination, validated selection and deliberate history acknowledgement |
+| GET /deleted-items; POST /deleted-items/confirmation; POST /deleted-items | Account-menu Deleted Items listing, compact review and atomic confirmation |
+| 2026_12_01_013656_add_recoverable_deletion_to_inventory_records.php | removed_at and archived_before_removal on Categories, Items, Locations and Equipment; old deleted_at archive values remain intact; rollback guard |
+| resources/views/inventory/deleted-records.blade.php | Shared responsive table, individual/bulk Restore and Delete permanently |
+| tests/Feature/DeletedRecordsTest.php | Recoverable state, old archives, parent validation, history/custody, replay, filters/pagination and permissions |
+| tests/Feature/NavigationOrganisationTest.php | No repeated stock navigation, Stocktakes/count discovery, compact empty states and location equipment pagination/filter scope |
+
+RecordBatchManager normal Delete now calls DeletedRecordManager rather than InventoryPurger::deleteRecords. SoftDeletes still hides unavailable records; removed_at distinguishes Deleted Items from Archive. Normal archive/restore refuses removed records. Existing stock/equipment service eligibility checks remain, with an explicit removed guard before equipment returns. Historical withTrashed relationships still resolve identities. Permanent removal reuses InventoryPurger's graph/scope analysis; shared stocktakes and replacement counterparts retain existing safety rules.
+
+OperationalDetailController::location queries only the selected Stock/Equipment section with 15-row pagination. Physical counts retain their existing routes and are reached contextually from Stocktakes. Removed stock-navigation Blade component is intentionally absent. The new migration remains pending on working Inventory and must be applied through normal verified-target migration before these screens are used there.

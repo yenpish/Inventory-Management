@@ -3,6 +3,7 @@
     $label = $record->name ?? $record->asset_tag;
     $viewUrl = match($kind) { 'categories' => route('items.index', ['category' => $record->id]), 'equipment' => route('equipment.show', $record), default => route($kind.'.show', $record) };
 @endphp
+@if(!$record->removed_at)
 <div class="cell-content record-actions">
     @if($showIdentityLinks)
     <a href="{{ $viewUrl }}" class="font-medium text-emerald-800 hover:underline">View<span class="sr-only"> {{ $label }}</span></a>
@@ -18,3 +19,5 @@
         </form>
     @endforeach
 </div>
+
+@endif

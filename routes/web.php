@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AssetLabelController;
 use App\Http\Controllers\CatalogController;
+use App\Http\Controllers\DeletedRecordController;
 use App\Http\Controllers\EquipmentActionController;
 use App\Http\Controllers\EquipmentAssignmentController;
 use App\Http\Controllers\EquipmentController;
@@ -49,6 +50,10 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::post('/stocktakes/preview', [StocktakeController::class, 'preview'])->name('stocktakes.preview');
     Route::post('/stocktakes', [StocktakeController::class, 'store'])->name('stocktakes.store');
     Route::get('/record-batches/preview', [RecordBatchController::class, 'recover'])->name('record-batches.recover');
+    Route::get('/deleted-items', [DeletedRecordController::class, 'index'])->name('deleted-records.index');
+    Route::get('/deleted-items/confirmation', [DeletedRecordController::class, 'index'])->name('deleted-records.recover');
+    Route::post('/deleted-items/confirmation', [DeletedRecordController::class, 'preview'])->name('deleted-records.preview');
+    Route::post('/deleted-items', [DeletedRecordController::class, 'store'])->name('deleted-records.store');
     Route::post('/record-batches/preview', [RecordBatchController::class, 'preview'])->name('record-batches.preview');
     Route::post('/record-batches', [RecordBatchController::class, 'store'])->name('record-batches.store');
     Route::get('/records/{kind}/{record}', [RecordManagementController::class, 'show'])->where('kind', 'categories|items|locations|equipment')->whereNumber('record')->name('records.show');

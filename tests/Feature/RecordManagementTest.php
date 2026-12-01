@@ -20,17 +20,17 @@ beforeEach(function () {
 test('unused accidental records can be deleted only after explicit confirmation', function (string $kind, string $class) {
     $record = $class::factory()->create();
     $other = $class::factory()->create();
-    $confirmation = $this->get(route('records.show', [$kind, $record->id]))->assertOk()->assertSee('Delete permanently');
+    $confirmation = $this->get(route('records.show', [$kind, $record->id]))->assertOk()->assertSee('>Delete</button>', false);
     $this->post(route('records.update', [$kind, $record->id]), ['action' => 'delete'])->assertSessionHasErrors('token');
     $this->post(route('records.update', [$kind, $record->id]), ['action' => 'delete', 'token' => $confirmation->viewData('token')])->assertSessionHasNoErrors();
-    expect($class::withTrashed()->find($record->id))->toBeNull()->and($other->fresh())->not->toBeNull();
+    expect($class::withTrashed()->find($record->id)->removed_at)->not->toBeNull()->and($other->fresh())->not->toBeNull();
 })->with([['categories', ItemCategory::class], ['items', Item::class], ['locations', Location::class], ['equipment', Equipment::class]]);
 test('zero stock can be archived and restored without losing history or bypassing delete confirmation', function () {
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     $location = Location::factory()->create();
     app(StockManager::class)->receive($item, $location, '3');
     $url = route('records.update', ['items', $item->id]);
-    $this->get(route('records.show', ['items', $item->id]))->assertOk()->assertSee('Delete permanently')->assertDontSee('>Archive record<', false);
+    $this->get(route('records.show', ['items', $item->id]))->assertOk()->assertSee('>Delete</button>', false)->assertDontSee('>Archive record<', false);
     $this->post($url, ['action' => 'delete', 'confirmation' => 'DELETE'])->assertSessionHasErrors('token');
     $this->post($url, ['action' => 'archive'])->assertSessionHasErrors('record');
     app(StockManager::class)->count($item, $location, '0', '3', null, 'Mistaken demo classification corrected to zero', $this->admin, (string) Str::uuid());

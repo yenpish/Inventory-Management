@@ -43,7 +43,7 @@ class InventoryController extends Controller
 
     public function items(InventoryFilterRequest $request): View
     {
-        $query = $this->applyStatus(Item::query(), $request->validated('status') ?? 'current');
+        $query = $this->applyStatus(Item::query()->whereNull('items.removed_at'), $request->validated('status') ?? 'current');
         $search = trim($request->validated('q') ?? '');
         $query->with('category')
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
@@ -56,13 +56,13 @@ class InventoryController extends Controller
         return view('inventory.items', [
             'items' => $records,
             'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($records->getCollection()) : [],
-            'categoryOptions' => ItemCategory::withTrashed()->orderBy('name')->pluck('name', 'id'),
+            'categoryOptions' => ItemCategory::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 
     public function categories(InventoryFilterRequest $request): View
     {
-        $query = $this->applyStatus(ItemCategory::query(), $request->validated('status') ?? 'current');
+        $query = $this->applyStatus(ItemCategory::query()->whereNull('item_categories.removed_at'), $request->validated('status') ?? 'current');
         $search = trim($request->validated('q') ?? '');
         $query->withCount('items')
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
@@ -78,7 +78,7 @@ class InventoryController extends Controller
 
     public function locations(InventoryFilterRequest $request): View
     {
-        $query = $this->applyStatus(Location::query(), $request->validated('status') ?? 'current');
+        $query = $this->applyStatus(Location::query()->whereNull('locations.removed_at'), $request->validated('status') ?? 'current');
         $search = trim($request->validated('q') ?? '');
         $query->with('parent')->withCount('children')
             ->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
@@ -94,7 +94,7 @@ class InventoryController extends Controller
 
     public function balances(InventoryFilterRequest $request): View
     {
-        $query = StockBalance::withCountStatus()->with(['item', 'location'])
+        $query = StockBalance::withCountStatus()->with(['item', 'location'])->whereHas('item', fn (Builder $q) => $q->whereNull('items.removed_at'))->whereHas('location', fn (Builder $q) => $q->whereNull('locations.removed_at'))
             ->when($request->validated('operational'), fn (Builder $query) => $query->operational())
             ->when($request->validated('count_status') === 'never', fn (Builder $query) => $query->uncounted());
         $search = trim($request->validated('q') ?? '');
@@ -111,7 +111,7 @@ class InventoryController extends Controller
 
         return view('inventory.balances', [
             'balances' => $query->orderBy('item_id')->orderBy('location_id')->paginate(20)->withQueryString(),
-            'locationOptions' => Location::withTrashed()->orderBy('name')->pluck('name', 'id'),
+            'locationOptions' => Location::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
         ]);
     }
 

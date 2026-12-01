@@ -13,7 +13,7 @@ use Illuminate\Validation\ValidationException;
 
 class RecordBatchManager
 {
-    public function __construct(private RecordManager $records, private InventoryPurger $purger) {}
+    public function __construct(private RecordManager $records, private InventoryPurger $purger, private DeletedRecordManager $deleted) {}
 
     public function preview(string $kind, array $ids, string $action): array
     {
@@ -38,7 +38,7 @@ class RecordBatchManager
             $ids = array_map('intval', $ids);
             sort($ids, SORT_NUMERIC);
             $rows = $this->preview($kind, $ids, $action);
-            $deletion = $action === 'delete' ? $this->purger->deletionPlan($kind, $ids) : null;
+            $deletion = $action === 'delete' ? $this->deleted->trashPlan($kind, $ids) : null;
             if ($deletion !== null) {
                 $summaries = $this->purger->recordSummaries($kind, $ids);
                 foreach ($rows as &$row) {
@@ -103,12 +103,12 @@ class RecordBatchManager
     public function confirm(User $user, array $scope): array
     {
         if ($scope['action'] === 'delete') {
-            if (($scope['deletion']['purpose'] ?? null) !== 'record-deletion' || $scope['deletion']['kind'] !== $scope['kind'] || $scope['deletion']['ids'] !== array_column($scope['rows'], 'id')) {
+            if (($scope['deletion']['purpose'] ?? null) !== 'recoverable-delete' || $scope['deletion']['kind'] !== $scope['kind'] || $scope['deletion']['ids'] !== array_column($scope['rows'], 'id')) {
                 throw ValidationException::withMessages(['operation' => 'Open Delete again.']);
             }
             try {
                 return $this->execute($user, $scope, function () use ($scope): int {
-                    $this->purger->deleteRecords($scope['deletion']);
+                    $this->deleted->trash($scope['deletion']);
 
                     return count($scope['rows']);
                 });

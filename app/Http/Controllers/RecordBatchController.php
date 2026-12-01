@@ -54,7 +54,7 @@ class RecordBatchController extends Controller
         $route = $scope['kind'] === 'equipment' ? 'equipment.index' : $scope['kind'].'.index';
 
         return to_route($route)->with('status', $result['replayed'] ? 'Already completed. Nothing changed.' : $result['count'].' '.($result['count'] === 1 ? 'record ' : 'records ').match ($scope['action']) {
-            'delete' => 'deleted.', 'archive' => 'archived.', 'restore' => 'restored.'
+            'delete' => 'moved to Deleted Items.', 'archive' => 'archived.', 'restore' => 'restored.'
         });
     }
 }

@@ -97,7 +97,7 @@ test('viewer can inspect immutable stocktake evidence but cannot start preview o
     expect(fn () => $session->update(['reason' => 'Rewritten']))->toThrow(LogicException::class);
     expect(fn () => $entry->delete())->toThrow(LogicException::class);
     $this->actingAs(User::factory()->create());
-    $this->get(route('stocktakes.index'))->assertOk()->assertDontSee('Start stocktake');
+    $this->get(route('stocktakes.index'))->assertOk()->assertDontSee('Count stock');
     $this->get(route('stocktakes.show', $session))->assertOk()->assertSee('Print report');
     $this->get(route('stocktakes.create'))->assertForbidden();
     $this->post(route('stocktakes.preview'), [])->assertForbidden();

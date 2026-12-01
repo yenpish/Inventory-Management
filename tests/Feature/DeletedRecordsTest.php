@@ -67,7 +67,7 @@ test('deleted stock is unavailable but its exact balance and movement history re
     app(StockManager::class)->receive($item, $place, '10.1250', $this->admin);
     moveToDeleted($this, 'items', [$item->id]);
     $this->get(route('balances.index'))->assertDontSee($item->code);
-    $this->get(route('movements.index'))->assertSee($item->code)->assertSee('10.125');
+    $this->get(route('movements.index'))->assertSee($item->code)->assertSee('10.125')->assertSee('Deleted item')->assertDontSee('Archived item');
     expect(fn () => app(StockManager::class)->issue($item, $place, '1', $this->admin))->toThrow(ValidationException::class);
     expect($item->stockBalances()->sole()->quantity)->toBe('10.1250');
     $this->assertDatabaseCount('stock_movements', 1);

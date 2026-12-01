@@ -22,10 +22,10 @@ test('stock home has exactly one entry per operation and a distinct count histor
     $document = new DOMDocument;
     @$document->loadHTML($page->getContent());
     $xpath = new DOMXPath($document);
-    expect($xpath->query('//a[@href="'.route('counts.create').'"]')->length)->toBe(1);
+    expect($xpath->query('//a[@href="'.route('stocktakes.create').'"]')->length)->toBe(1);
     expect($xpath->query('//a[@href="'.route('counts.index').'"]')->length)->toBe(0);
-    $page->assertSee('New stock count')->assertDontSee('Stock sections')->assertDontSee('>Stock counts<', false);
-    $this->get(route('counts.index'))->assertOk()->assertSee('No stock counts recorded')->assertSee('Physical count history');
+    $page->assertSee('Count stock')->assertDontSee('Stock sections')->assertDontSee('>Stock counts<', false);
+    $this->get(route('counts.index'))->assertOk()->assertSee('No stock counts recorded')->assertSee('Count history');
 });
 test('count history is searchable evidence after confirmation rather than another entry form', function () {
     $item = Item::factory()->create(['tracking_type' => 'stock']);
@@ -47,7 +47,7 @@ test('stock item and location overviews combine real positions counts custody an
     $this->get(route('locations.show', [$place, 'section' => 'equipment']))->assertOk()->assertSee($unit->asset_tag)->assertSee('Fictional recipient');
     $this->get(route('locations.show', [$place, 'section' => 'equipment', 'equipment_status' => 'available']))->assertOk()->assertDontSee($unit->asset_tag);
     $this->get(route('stock.create', ['operation' => 'issue', 'item' => $stock->id, 'location' => $place->id]))->assertOk()->assertSee('value="'.$stock->id.'" data-unit', false);
-    $this->actingAs(User::factory()->create())->get(route('items.show', $stock))->assertOk()->assertDontSee('Edit item')->assertDontSee('Manage record')->assertDontSee('New stock count');
+    $this->actingAs(User::factory()->create())->get(route('items.show', $stock))->assertOk()->assertDontSee('Edit item')->assertDontSee('Manage record')->assertDontSee('Count stock');
 });
 test('equipment metadata edits preserve identity custody location and operational status', function () {
     $unit = Equipment::factory()->create();

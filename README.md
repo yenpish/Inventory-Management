@@ -14,7 +14,7 @@ A Laravel 13 application for exact stock quantities and individually tagged equi
 
 ## Delete and Archive
 
-Administrators use **Delete** on Categories, Items, Locations and Equipment. One compact Cancel/Delete confirmation moves the selected records to **Account → Deleted Items**, without erasing history or requiring a typed word. Delete includes owned Items/equipment or a Location subtree and its current equipment. Removed records are unavailable to ordinary operations and excluded from catalogue/current-stock listings; historical references remain readable.
+Administrators use **Delete** on Categories, Items, Locations and Equipment. One compact Cancel/Delete confirmation moves the selected records to **sidebar → Deleted Items**, without erasing history or requiring a typed word. Delete includes owned Items/equipment or a Location subtree and its current equipment. Removed records are unavailable to ordinary operations and excluded from catalogue/current-stock listings; historical references remain readable.
 
 Deleted Items provides search, record-type filters, pagination, individual actions and bulk selections across types. Restore recovers only the selected records. Restore active parents first, or include them in the same selection. Records archived before Delete return to Archive, with their original archive timestamp; existing archives are never reclassified. Equipment custody/status and exact balances are retained. Restore is not a stock correction or an equipment return.
 
@@ -24,9 +24,13 @@ Bulk selections support up to 100 records. Confirmations bind actor/database/exp
 
 ## Navigation and detail pages
 
-The grouped sidebar is the primary navigation: Dashboard; Catalogue (Items, Categories, Locations); Equipment (Equipment, Replacements); Stock (Current Stock, Stock History, Stocktakes). Expanded/collapsed navigation and mobile drawer are retained. No second stock navigation bar repeats these destinations.
+The sidebar is the primary navigation: Dashboard; Catalogue (Items, Categories, Locations); Equipment (Equipment, Replacements); Stock (Current Stock, Stock History, Stocktakes). Administrator-only **Deleted Items** sits at the bottom, immediately above Collapse sidebar; it is absent from Account settings. Expanded/collapsed layouts, keyboard tooltips and mobile drawer remain.
 
-Current Stock opens balances directly, with left-aligned Receive, Issue, Transfer and New stock count actions before the filters. Stock History opens movements directly. Stocktakes lists multi-item sessions/reports and links to Individual count history (one item/location); physical count history highlights Stocktakes in the sidebar. Item pages show relevant positions/recent movements or registered equipment. Location pages have Stock/Equipment content sections for that location, independent pagination and section-specific equipment filters. Empty sections show one concise state.
+Current Stock shows balances with Receive, Issue, Transfer and **Count stock** actions. Stock History shows movements. **Stocktakes → Count stock** is the normal starting point for one or several items at a location: enter physical quantities, leave other items blank, review discrepancies and confirm. Each completed session has a report. **Count history** lists all individual observations, including observations within sessions; it has one compact back link to Stocktakes and no competing start buttons.
+
+The worksheet has a secondary **Count an unlisted item or change a minimum** link. This existing one-item form can establish a position without a balance row and deliberately set/remove its minimum; session counting preserves existing minimums. Both use StockManager's exact calculation and history rules. Contextual Count stock actions preselect an Item/Location where appropriate. No business engine was replaced.
+
+Details have compact, deterministic parent links. Item pages show relevant positions/movements or equipment. Location Stock/Equipment sections are scoped to the same Location, with pagination and useful filters. Editing an Item/Location can be cancelled back to that record. Row actions have consistent hover/focus feedback; deleted history labels are distinct from archived history labels.
 
 ## Developer cleanup (CLI only)
 
@@ -96,7 +100,7 @@ Additive migrations supporting the current workflows:
 - `2026_11_26_142536_create_equipment_replacements_table`: cross-unit handover associations.
 - `2026_12_01_013656_add_recoverable_deletion_to_inventory_records`: separate removed state and original archive classification on the four catalogue tables.
 
-No applied migration was rewritten. Verify your active server/database, review migrate:status and use normal migrate before opening the updated application. These tables were verified on fresh isolated SQLite and disposable MariaDB installations. The 1 December recoverable-deletion migration was deliberately left pending on working Inventory. It was applied only to isolated verification databases. Working records/accounts were not altered. Rollback refuses to discard recoverable states while removed records exist. Some earlier UTC/history migrations are forward-only; rollback is not an upgrade strategy.
+No applied migration was rewritten. Verify your active server/database, review migrate:status and use normal migrate before opening the updated application. These tables were verified on fresh isolated SQLite and disposable MariaDB installations. The latest read-only check confirms that working Inventory has the recoverable-deletion migration applied. This navigation update adds/applies no migration and changes no working records/accounts. Rollback refuses to discard recoverable states while removed records exist. Some earlier UTC/history migrations are forward-only; rollback is not an upgrade strategy.
 
 ## Isolated demo workspace
 

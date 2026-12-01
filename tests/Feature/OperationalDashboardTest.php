@@ -50,7 +50,7 @@ test('dashboard work queues count real eligible positions and equipment with mat
 test('dashboard links completed sessions and replacements without fabricated statistics', function () {
     $entry = StocktakeEntry::factory()->create();
     $replacement = EquipmentReplacement::factory()->create();
-    $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->assertSee('href="'.route('stocktakes.show', $entry->stocktake).'"', false)->assertSee('href="'.route('replacements.show', $replacement).'"', false)->assertSee($replacement->faultyEquipment->asset_tag)->assertSee($replacement->spareEquipment->asset_tag)->assertDontSee('Start stocktake');
+    $this->actingAs(User::factory()->create())->get(route('dashboard'))->assertOk()->assertSee('href="'.route('stocktakes.show', $entry->stocktake).'"', false)->assertSee('href="'.route('replacements.show', $replacement).'"', false)->assertSee($replacement->faultyEquipment->asset_tag)->assertSee($replacement->spareEquipment->asset_tag)->assertDontSee('Count stock');
 });
 
 test('empty operational dashboard reports zero queues and honest empty states', function () {

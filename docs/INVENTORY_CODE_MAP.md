@@ -274,7 +274,7 @@ Factories: StocktakeFactory, StocktakeEntryFactory and EquipmentReplacementFacto
 - tests/Feature/OperationalDashboardTest.php: actual queue counts, matching drill-downs, completed records, excluded ineligible parents and honest emptiness.
 - tests/RecordCleanupMariaDbTest.php with RecordCleanupWorker.php: separately initialised temporary MariaDB only; real server/marker/environment guard checks, clear replay and distinct-user stocktake/replacement lock waits. Optional bounded live browser server on port 8010. No ordinary database name can substitute for its strict server/datadir guard.
 
-Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Verify normal pending migrations on your own target; the latest recoverable-deletion migration remains pending on working Inventory. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.
+Stocktake reports/labels use normal browser printing; no physical print/attachment or specific printer stock is verified. Verify normal pending migrations on your own target; the latest read-only check confirms the recoverable-deletion migration is already applied on working Inventory. Read DEMO_WALKTHROUGH.md for click-level demonstration steps.
 
 ## Deletion and developer tooling
 
@@ -299,7 +299,7 @@ No Local maintenance or demo-reset HTTP routes/views/controllers remain. Full re
 | --- | --- |
 | app/DeletedRecordManager.php | trashPlan()/trash(): owned-entity recoverable removal; review()/confirm(): sealed mixed-type restoration or FK-ordered permanent removal, parent locks and preserved archive state |
 | app/Http/Controllers/DeletedRecordController.php | Administrator-only union search/type filter/pagination, validated selection and deliberate history acknowledgement |
-| GET /deleted-items; POST /deleted-items/confirmation; POST /deleted-items | Account-menu Deleted Items listing, compact review and atomic confirmation |
+| GET /deleted-items; POST /deleted-items/confirmation; POST /deleted-items | Sidebar-footer Deleted Items listing, compact review and atomic confirmation |
 | 2026_12_01_013656_add_recoverable_deletion_to_inventory_records.php | removed_at and archived_before_removal on Categories, Items, Locations and Equipment; old deleted_at archive values remain intact; rollback guard |
 | resources/views/inventory/deleted-records.blade.php | Shared responsive table, individual/bulk Restore and Delete permanently |
 | tests/Feature/DeletedRecordsTest.php | Recoverable state, old archives, parent validation, history/custody, replay, filters/pagination and permissions |
@@ -307,4 +307,22 @@ No Local maintenance or demo-reset HTTP routes/views/controllers remain. Full re
 
 RecordBatchManager normal Delete now calls DeletedRecordManager rather than InventoryPurger::deleteRecords. SoftDeletes still hides unavailable records; removed_at distinguishes Deleted Items from Archive. Normal archive/restore refuses removed records. Existing stock/equipment service eligibility checks remain, with an explicit removed guard before equipment returns. Historical withTrashed relationships still resolve identities. Permanent removal reuses InventoryPurger's graph/scope analysis; shared stocktakes and replacement counterparts retain existing safety rules.
 
-OperationalDetailController::location queries only the selected Stock/Equipment section with 15-row pagination. Physical counts retain their existing routes and are reached contextually from Stocktakes. Removed stock-navigation Blade component is intentionally absent. The new migration remains pending on working Inventory and must be applied through normal verified-target migration before these screens are used there.
+OperationalDetailController::location queries only the selected Stock/Equipment section with 15-row pagination. Physical counts retain their existing routes and are reached contextually from Stocktakes. Removed stock-navigation Blade component is intentionally absent. The latest read-only check confirms the recoverable-deletion migration is already applied on working Inventory; this navigation task adds/applies no migration.
+
+## Navigation and workflow audit
+
+| Area | Before | Current entry and return path |
+| --- | --- | --- |
+| Stock counting | New stock count and Start stocktake opened different forms from main pages | Count stock in Stocktakes or contextual stock actions opens stocktakes.create; supports one or several existing positions |
+| Count observations | Individual count history link opened Physical count history, with New stock count and Stocktake sessions buttons | Count history at counts.index; one compact back link to stocktakes.index, search/filter/related records |
+| Unlisted positions / minimums | Shared the primary single-count entry | Secondary link inside stocktake-form to existing counts.create; minimum changes and opening positions remain available |
+| Deleted Items | Account menu | Administrator footer of navigation.blade.php, above Collapse sidebar, including drawer and keyboard tooltip |
+| Details | No consistent parent link | app-layout backUrl/backLabel; Item/Location/Equipment lists, Replacements list, Stocktakes list or Deleted Items for a removed record |
+| Catalogue edit cancellation | Always listing | Items/Locations return to the edited record; Categories return to category listing |
+| Replacement review | Confirm or Start again | Also Cancel to faulty Equipment; replacement form back label names the unit |
+
+StocktakeController::create now validates optional Item context and narrows the existing position query. It explicitly excludes archived Items because StockBalance::item includes archived identities for history. POST preview/store, StocktakeManager, StockManager, arithmetic/locking/replay and existing routes remain unchanged.
+
+resources/css/app.css defines compact page-back feedback and shared record-actions/record-toolbar pointer/focus treatment. icon.blade.php includes a trash path in the existing SVG style. app-layout renders an optional named-route back link and no Account deletion entry. movement-table/stock-positions label removed identities Deleted rather than Archived.
+
+tests/Feature/WorkflowNavigationTest.php exercises actual rendered hierarchy, role visibility, context filtering, unavailable Item rejection, one-item worksheet review/report/history, unchanged blank stock and deterministic record parents/cancellation. Existing Stocktake, StockCount, DeletedRecords and operational tests preserve the backend matrices. Browser journeys use only the disposable MariaDB fixture, never working records.

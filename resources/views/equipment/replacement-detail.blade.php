@@ -1,4 +1,4 @@
-<x-app-layout :title="'Replacement #'.$replacement->id">
+<x-app-layout :title="'Replacement #'.$replacement->id" :back-url="route('replacements.index')" back-label="Replacements">
     <p class="mb-3 text-sm text-slate-600">{{ $replacement->completed_at->timezone('Asia/Kuala_Lumpur')->format('d M Y, H:i:s') }} · {{ $replacement->user->name }}</p>
     <p class="mb-4 text-sm">Recipient at handover: <strong>{{ $replacement->returnedAssignment->recipient_name }}</strong></p>
     <div class="mb-4 grid gap-4 sm:grid-cols-2">

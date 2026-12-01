@@ -8,6 +8,6 @@
     <form method="POST" action="{{ route('replacements.store') }}" class="space-y-3" data-submit-once>
         @csrf<input type="hidden" name="token" value="{{ $token }}">
         <label class="flex items-start gap-2 text-sm"><input type="checkbox" name="handover_confirmed" value="1" required class="mt-1 size-4 shrink-0 accent-emerald-700"><span>Confirm the custody handover to {{ $scope['recipient'] }} and the locations shown.</span></label>
-        <div class="flex flex-wrap gap-2"><button class="button-primary">Confirm replacement</button><a class="button-secondary" href="{{ route('replacements.create', $scope['faulty_id']) }}">Start again</a></div>
+        <div class="flex flex-wrap gap-2"><button class="button-primary">Confirm replacement</button><a class="button-secondary" href="{{ route('replacements.create', $scope['faulty_id']) }}">Start again</a><a class="button-secondary" href="{{ route('equipment.show', $scope['faulty_id']) }}">Cancel</a></div>
     </form>
 </x-app-layout>

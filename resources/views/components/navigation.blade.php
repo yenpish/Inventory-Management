@@ -39,11 +39,18 @@
         </a>
     @endforeach
 </nav>
-@unless($mobile)
-    <div class="mt-auto border-t border-white/10 p-3">
+<div class="mt-auto border-t border-white/10 p-3">
+    @can('manage-inventory')
+        <a href="{{ route('deleted-records.index') }}" aria-label="Deleted Items" @unless($mobile) aria-describedby="nav-tip-deleted" @endunless @if(request()->routeIs('deleted-records.*')) aria-current="page" @endif
+            @class(['sidebar-link relative mb-1 flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-300', 'bg-emerald-400/10 text-emerald-300 ring-1 ring-inset ring-emerald-400/15' => request()->routeIs('deleted-records.*'), 'text-slate-400 hover:bg-white/5 hover:text-white' => !request()->routeIs('deleted-records.*')])>
+            <x-icon name="trash" /><span class="sidebar-label">Deleted Items</span>
+            @unless($mobile)<span id="nav-tip-deleted" role="tooltip" class="sidebar-tooltip">Deleted Items</span>@endunless
+        </a>
+    @endcan
+    @unless($mobile)
         <button type="button" data-sidebar-toggle aria-controls="desktop-navigation" aria-expanded="true" aria-label="Collapse sidebar" title="Collapse sidebar" class="sidebar-toggle flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-sm text-slate-400 hover:bg-white/5 hover:text-white focus-visible:outline-2 focus-visible:outline-emerald-300">
             <svg class="sidebar-toggle-icon size-5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" aria-hidden="true"><path d="M14 7l-5 5 5 5M3 4h18v16H3z" stroke-linecap="round" stroke-linejoin="round" /></svg>
             <span class="sidebar-label" data-sidebar-toggle-label>Collapse sidebar</span>
         </button>
-    </div>
-@endunless
+    @endunless
+</div>

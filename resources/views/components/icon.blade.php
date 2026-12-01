@@ -9,6 +9,7 @@
         'balances' => 'M4 6h16M4 12h16M4 18h16M8 3v6m8 0v6M8 15v6',
         'history' => 'M3 11a9 9 0 119 10M3 4v7h7m2-5v6l4 2',
         'search' => 'M21 21l-5-5m2-6a8 8 0 11-16 0 8 8 0 0116 0z',
+        'trash' => 'M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7',
         'arrow' => 'M5 12h14m-5-5l5 5-5 5',
         'chevron' => 'M6 9l6 6 6-6',
         'menu' => 'M4 6h16M4 12h16M4 18h16',

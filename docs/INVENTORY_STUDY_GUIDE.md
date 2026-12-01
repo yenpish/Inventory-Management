@@ -233,7 +233,7 @@ An issue can represent a sensible bulk release to a department. Staff are not ex
 
 ### Physical counts and minimums
 
-Open New stock count in the Current Stock action area, or from an Item/Location overview with context preselected. See the selected recorded quantity before counting. Saved minimums are reused, so staff do not retype the existing threshold. Deliberate clearing is visible in the preview; the guidance says blank removes the minimum.
+Open Count stock in the Current Stock action area, or from an Item/Location overview with context preselected. See the selected recorded quantity before counting. Saved minimums are reused, so staff do not retype the existing threshold. Deliberate clearing is visible in the preview; the guidance says blank removes the minimum.
 
 Enter a count in the existing unit and a reason such as Weekly cupboard count. Review the correction and confirm. A positive discrepancy increases stock; a negative one reduces it. Zero is a valid observation. Zero difference is also valid, so counts remain readable separately from movements.
 
@@ -402,7 +402,7 @@ Confirm administrator access and a running MariaDB service. The production front
 
 1. Receive 10.5 boxes at Demo headquarters.
 2. Open Current Stock and identify the item/location position.
-3. Open the item, select New stock count and point out Recorded.
+3. Open the item, select Count stock and point out Recorded.
 4. Enter 8.25 physically counted, minimum 9, and a periodic-count reason.
 5. Review Recorded 10.5, Counted 8.25 and Correction -2.25.
 6. Confirm; inspect the Item overview, then Count history and the linked adjustment in Stock History.
@@ -597,7 +597,7 @@ Stocktake batches, last-count indicators and explicit cross-unit replacement ass
 
 ## 17. Demo-ready operational screens and safe cleanup
 
-Current Stock separates operations (Receive, Issue, Transfer, New stock count) from evidence (Stock History, Count history). Count history is searchable by item/code/reason and scoped by location/item. Empty history offers one useful action. The sidebar groups Catalogue, Equipment and Stock without adding another application framework.
+Current Stock separates operations (Receive, Issue, Transfer, Count stock) from evidence (Stock History, Count history). Count history is searchable by item/code/reason and scoped by location/item. Empty history offers one useful action. The sidebar groups Catalogue, Equipment and Stock without adding another application framework.
 
 StockBalance::withCountStatus() supplies an exact database comparison with the minimum and a correlated latest-count timestamp. No PHP float comparison determines shortage. stock-positions.blade.php is shared by Current Stock and Item/Location overviews, so quantities, minimums, archived labels and last physical checks agree. A null minimum means not configured; a missing position means no recorded balance, not a generated zero everywhere.
 
@@ -664,7 +664,7 @@ InventoryController::dashboard now uses actual low-stock and never-counted posit
 
 Three additive migrations create record_operations, stocktakes/stocktake_entries and equipment_replacements. No previous migration changed. Normal tests remain forced to SQLite memory. RecordCleanupMariaDbTest additionally requires a separate temporary MariaDB instance on port 3311 with a strictly named test datadir and marked inventory_demo; it refuses ordinary databases. Different-administrator worker processes demonstrate a waiting clear replay, a stale stocktake and a spare claimed concurrently. Existing stock/equipment engine suites remain separate and should run sequentially on one instance to avoid diagnostic-observation interference.
 
-The working server was offline during this implementation. Its data was not touched and these migrations were left pending. Verify the intended server/database and apply normal migrations before using the new screens. The disposable test instance is not the application's new permanent database. See the README and DEMO_WALKTHROUGH for the real local/demo startup steps.
+Earlier feature work left migrations pending. A later read-only check confirms the recoverable-deletion migration is applied on working Inventory. This navigation update adds/applies no migrations. Verify the intended server/database and apply normal migrations before using the new screens. The disposable test instance is not the application's new permanent database. See the README and DEMO_WALKTHROUGH for the real local/demo startup steps.
 
 ## 19. Recoverable deletion, Archive and permanent removal
 
@@ -672,7 +672,7 @@ The four catalogue models retain SoftDeletes for Archive. An additive migration 
 
 DeletedRecordManager::trashPlan builds owned entities: Category → Items → Equipment; Item → Equipment; Location → descendants and equipment currently there. Delete locks the reviewed entity rows, checks the workspace fingerprint and changes state in one transaction. Already removed dependants retain their own original archive classification. Equipment assignments, events, exact balances, counts and movements remain intact.
 
-The administrator-only Account → Deleted Items page unions the four record types for search, filtering and pagination. Mixed-type selections support Restore and Delete permanently. Restore affects only selected rows, locks parent chains and requires available parents or parents restored active in the same selection. Previously archived rows return to Archive rather than becoming active. Restore is not a return/transfer or correction. Records purged before this feature have no recoverable data.
+The administrator-only sidebar → Deleted Items page unions the four record types for search, filtering and pagination. Mixed-type selections support Restore and Delete permanently. Restore affects only selected rows, locks parent chains and requires available parents or parents restored active in the same selection. Previously archived rows return to Archive rather than becoming active. Restore is not a return/transfer or correction. Records purged before this feature have no recoverable data.
 
 Permanent removal reuses InventoryPurger's dependency analysis and FK ordering. Exact dependency counts and a related-history acknowledgement make the irreversible scope explicit. Unsafe Location dependencies block the whole transaction. Replacement counterparts retain their own assignments; shared stocktakes retain surviving lines and empty headers are removed. Mixed Location/Item selections may conservatively require removing affected Items first. No foreign-key disabling or database triggers are introduced.
 
@@ -680,8 +680,14 @@ RecordBatchManager seals actor/target/selection/expiry and runs the existing dur
 
 ## 20. Navigation and record content
 
-The grouped sidebar has one home for each primary destination. Current Stock/Stock History/count navigation bars were removed instead of renamed. Current Stock opens positions directly and groups Receive/Issue/Transfer/New stock count on the left. Stock History opens movements. Stocktakes contains multi-item sessions and a contextual Individual count history link; one-item counts keep their own existing logic/routes.
+The sidebar owns the primary destinations. Deleted Items is an administrator-only footer entry above Collapse sidebar, including a keyboard tooltip in compact mode and a drawer entry on mobile. It is a record-management function, not an Account setting. The account menu now contains identity and Sign out only.
 
-Stock Item details show positions/minimums/latest counts and recent movements only when present. Asset Item details show units. Empty items have one relevant state/action. Location Stock and Equipment tabs organise the same record, rather than competing with global navigation. Only the selected section is paginated/rendered; equipment filters appear within that section when useful. Responsive sidebar/drawer, keyboard controls and exact string quantity formatting remain unchanged.
+Stocktakes has one primary Count stock action. Choose a location and enter one or several physical counts in the same worksheet. Blank entries remain uncounted; zero is a real observation. Review displays recorded → counted and exact corrections; Confirm count saves a session and opens its report. Count history shows every observation, from sessions and the existing individual form, with one compact Stocktakes parent link. It no longer repeats starting buttons or uses different names across pages.
 
-The 1 December migration was verified only on isolated SQLite and separately initialised MariaDB. It remains pending on working Inventory. Verify the actual target then apply normal migrations before using the upgraded application. No working data, accounts or Helpdesk were changed during verification.
+For example, recorded cable is 10.5 metres and the physical count is 8.25. Enter 8.25, leave other items blank and confirm the reviewed -2.25 correction. There is one session entry, one immutable StockCount, and an adjustment movement for the discrepancy. A matching count still creates an observation but no zero-quantity movement. Entering more items creates the same session with multiple observations and one atomic confirmation.
+
+The existing individual form remains a secondary worksheet shortcut for an unlisted item/location or a deliberate minimum change. It can establish an opening position; its optional minimum replaces/removes that position's threshold. Session counts require existing positions and preserve minimums. These are real backend differences, not separate primary navigation modules. Existing routes remain compatible. StocktakeController only adds optional context filtering and fixes archived-item choices; engine arithmetic, locks and replay protection are unchanged.
+
+Item/Location/Equipment details, stocktake reports, replacement details and labels have deterministic parent links through app-layout backUrl/backLabel. Removed record details return administrators to Deleted Items. Normal Item/Location edit Cancel returns to the record. The replacement review includes Cancel to the faulty unit. Stock forms no longer repeat Current Stock beside availability and again as Cancel. Stocktake report headings no longer repeat the session number on screen; printing retains the identity.
+
+Small row actions share comfortable targets, subtle hover backgrounds, destructive red feedback and visible keyboard outlines. History labels distinguish Deleted from Archived without changing underlying states or records. No new navigation library, business service or database migration is introduced.

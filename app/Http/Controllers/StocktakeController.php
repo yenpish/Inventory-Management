@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Models\Item;
 use App\Models\Location;
 use App\Models\StockBalance;
 use App\Models\Stocktake;
@@ -20,10 +21,12 @@ class StocktakeController extends Controller
 
     public function create(Request $request): View
     {
-        $data = $request->validate(['location' => ['nullable', 'integer', 'exists:locations,id']]);
+        $data = $request->validate(['location' => ['nullable', 'integer', 'exists:locations,id'], 'item' => ['nullable', 'integer', 'exists:items,id']]);
         $location = isset($data['location']) ? Location::where('is_active', true)->findOrFail($data['location']) : null;
 
-        return view('inventory.stocktake-form', ['location' => $location, 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'balances' => $location ? StockBalance::with('item')->where('location_id', $location->id)->whereHas('item', fn ($query) => $query->where('tracking_type', 'stock')->where('is_active', true))->orderBy('item_id')->get() : collect()]);
+        $item = isset($data['item']) ? Item::where('tracking_type', 'stock')->where('is_active', true)->findOrFail($data['item']) : null;
+
+        return view('inventory.stocktake-form', ['item' => $item, 'location' => $location, 'locations' => Location::where('is_active', true)->orderBy('name')->get(), 'balances' => $location ? StockBalance::with('item')->where('location_id', $location->id)->when($item, fn ($query) => $query->where('item_id', $item->id))->whereHas('item', fn ($query) => $query->whereNull('items.deleted_at')->where('tracking_type', 'stock')->where('is_active', true))->orderBy('item_id')->get() : collect()]);
     }
 
     public function preview(Request $request, StocktakeManager $stocktakes, RecordBatchManager $operations): View

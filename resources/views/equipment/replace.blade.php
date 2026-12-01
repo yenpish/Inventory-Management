@@ -1,4 +1,4 @@
-<x-app-layout title="Replace equipment">
+<x-app-layout title="Replace equipment" :back-url="route('equipment.show', $faulty)" :back-label="$faulty->asset_tag">
     <x-form-errors />
     <div class="mb-4 grid gap-4 sm:grid-cols-2">
         <section class="rounded-xl border border-slate-200 bg-white p-4"><h2 class="mb-2 text-xs font-medium uppercase text-slate-500">Faulty unit</h2><p class="font-mono text-lg font-semibold">{{ $faulty->asset_tag }}</p><p class="mt-1 text-sm">{{ $faulty->item->name }} · Assigned</p><dl class="mt-3 space-y-2 text-sm"><div><dt class="text-xs text-slate-500">Recipient</dt><dd>{{ $faulty->currentAssignment->recipient_name }} @if($faulty->currentAssignment->recipient_department) · {{ $faulty->currentAssignment->recipient_department }} @endif</dd></div><div><dt class="text-xs text-slate-500">Physical location</dt><dd>{{ $faulty->location->name }}</dd></div></dl></section>

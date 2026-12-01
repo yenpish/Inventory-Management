@@ -1,4 +1,4 @@
-@props(['title', 'description' => '', 'wrapTitle' => false])
+@props(['title', 'description' => '', 'wrapTitle' => false, 'backUrl' => null, 'backLabel' => 'Back'])
 <!DOCTYPE html>
 <html lang="en-GB" data-sidebar="expanded">
 <head>
@@ -40,7 +40,6 @@
                     </summary>
                     <div class="absolute right-0 mt-2 w-64 max-w-[calc(100vw-1.5rem)] rounded-xl border border-slate-200 bg-white p-2 shadow-lg">
                         <div class="border-b border-slate-100 px-3 py-2"><p class="break-words text-sm font-medium">{{ auth()->user()->name }}</p><p class="mt-1 break-all text-xs text-slate-500">{{ auth()->user()->email }}</p></div>
-                        @can('manage-inventory')<a class="block rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50" href="{{ route('deleted-records.index') }}">Deleted Items</a>@endcan
                         <form action="{{ route('logout') }}" method="POST" class="pt-1">
                             @csrf
                             <button class="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-sm text-slate-600 hover:bg-slate-50"><x-icon name="logout" class="size-4" />Sign out</button>
@@ -50,6 +49,7 @@
             </div>
         </header>
         <main id="main-content" tabindex="-1" class="mx-auto w-full min-w-0 max-w-[1600px] flex-1 px-3 py-4 sm:px-6 sm:py-5">
+            @if($backUrl)<a href="{{ $backUrl }}" class="page-back mb-3 print:hidden"><x-icon name="arrow" class="size-4 rotate-180" />{{ $backLabel }}</a>@endif
             @if($description)<p class="mb-3 max-w-3xl text-sm leading-relaxed text-slate-500">{{ $description }}</p>@endif
             @if(session('status'))<div role="status" class="mb-4 rounded-lg border border-emerald-200 bg-emerald-50 px-3 py-2 text-sm break-words text-emerald-900">{{ session('status') }}</div>@endif
             {{ $slot }}

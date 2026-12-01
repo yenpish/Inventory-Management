@@ -1,4 +1,4 @@
-<x-app-layout :title="$location->name" :wrap-title="true">
+<x-app-layout :title="$location->name" :wrap-title="true" :back-url="route($location->removed_at && auth()->user()->can('manage-inventory') ? 'deleted-records.index' : 'locations.index')" :back-label="$location->removed_at && auth()->user()->can('manage-inventory') ? 'Deleted Items' : 'Locations'">
     <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
         <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm"><span class="font-mono text-slate-500">{{ $location->code }}</span>@if($location->parent)<a class="text-emerald-800 hover:underline" href="{{ route('locations.show', $location->parent_id) }}">{{ $location->parent->name }}</a>@endif<x-status :record="$location" /></div>
         @can('manage-inventory')<div class="flex items-center gap-3">@unless($location->trashed())<a class="button-secondary" href="{{ route('catalog.edit', ['kind' => 'locations', 'record' => $location->id]) }}">Edit location</a>@endunless<x-record-row-actions :record="$location" kind="locations" :show-identity-links="false" /></div>@endcan

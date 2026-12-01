@@ -19,8 +19,8 @@ test('primary stock pages do not repeat sidebar navigation and counts belong to 
         $xpath = new DOMXPath($document);
         expect($xpath->query('//main/nav')->length)->toBe(0);
     }
-    $this->get(route('stocktakes.index'))->assertSee('Individual count history')->assertSee('Start stocktake');
-    $page = $this->get(route('counts.index'))->assertSee('Physical count history');
+    $this->get(route('stocktakes.index'))->assertSee('Count history')->assertSee('Count stock');
+    $page = $this->get(route('counts.index'))->assertSee('Count history');
     $document = new DOMDocument;
     @$document->loadHTML($page->getContent());
     $xpath = new DOMXPath($document);

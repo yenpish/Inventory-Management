@@ -39,7 +39,6 @@
                 </div>
                 <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-y border-slate-100 py-2 text-xs sm:col-span-2">
                     <output data-stock-available aria-live="polite" title="At page load; checked again on save." class="font-medium break-words">Available: —</output>
-                    <a href="{{ route('balances.index') }}" class="font-medium text-emerald-700 underline">Current Stock</a>
                     <noscript><span>Check Current Stock before issuing.</span></noscript>
                 </div>
                 <div class="min-w-0">

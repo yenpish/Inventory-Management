@@ -6,7 +6,7 @@ Use only fictional records in **inventory_demo**. Working Inventory keeps its au
 
 Install lockfile dependencies and build assets as described in README. Start your own normal local MariaDB server. Verify the active host/port/database before running normal pending migrations. Additive migrations introduce confirmation results, stocktake headers/entries, replacement associations and a separate recoverable-deletion state; never reset working tables to upgrade.
 
-The latest recoverable-deletion migration was left pending on working Inventory; apply normal pending migrations only after verifying your own target. Verification used a separately initialised disposable instance, not a replacement for your normal server. Do not change your working port to the test port to run a real presentation.
+The latest read-only check confirms the recoverable-deletion migration is applied on working Inventory. On a separate clone, inspect migration status and apply normal pending migrations only after verifying your own target. Verification used a separately initialised disposable instance, not a replacement for your normal server. Do not change your working port to the test port to run a real presentation.
 
 In the original project terminal:
 
@@ -61,14 +61,14 @@ Explain: staff can start with work needing attention rather than generic databas
 ## 2. Delete, restore and Archive
 
 1. Items → search `DEMO-TRIAL`, select both results → Delete. Cancel changes nothing; **Delete** moves them into Deleted Items, retaining operational history.
-2. Account → **Deleted Items**. Search/filter or select multiple records. Restore brings back exactly the selection; restore parents first or together. Previously archived records return to Archive.
+2. Sidebar → **Deleted Items**. Search/filter or select multiple records. Restore brings back exactly the selection; restore parents first or together. Previously archived records return to Archive.
 3. Delete the fictional examples again. In Deleted Items choose **Delete permanently**. Check the named selection/dependency counts and acknowledge related-history removal where shown. Confirm only disposable fictional examples. This is irreversible.
 4. Archive remains a separate listing action with existing eligibility checks; it does not move records into Deleted Items. Deleting equipment preserves custody until restored; it does not return the equipment. Location permanent removal is blocked when it would erase outside history.
 
 
 ## 3. Count several supplies in one stocktake
 
-1. Sidebar Stock → **Stocktakes** → **Start stocktake**.
+1. Sidebar Stock → **Stocktakes** → **Count stock**.
 2. Choose **Demo Store** → Load stock positions. One worksheet shows paper, toner and cable with recorded quantities, units and saved minimums.
 3. Paper physical count `8.25`; toner `4`; leave cable **blank**. Stocktake reason `Presentation storeroom check` → Review stocktake.
 4. Preview shows **2 counted, 1 discrepancy**: paper 10 → 8.25, correction -1.75; toner 4 → 4, correction 0. Cable is not treated as zero.
@@ -111,7 +111,7 @@ Full database clears are not a company-user workflow. The guarded `app:purge-inv
 ## Five-minute fallback
 
 1. Dashboard: open one actual shortage and show the never-counted/maintenance/spare queues.
-2. Start stocktake for Store: paper `8.25`, toner `4`, cable blank → Review → Confirm. Show one session, one discrepancy, unchanged cable and a printable report.
+2. Stocktakes → Count stock for Store: paper `8.25`, toner `4`, cable blank → Review → Confirm. Show one session, one discrepancy, unchanged cable and a printable report.
 3. LT-003 → Replace equipment with LT-002, explicit Repair Room/Branch destinations → Review → Confirm. Open both linked tags.
 4. Equipment select two tags → Print selected labels. Show optional serial-free identification.
 5. Show one Delete confirmation, cancel it, then demonstrate confirmed deletion of fictional data.
@@ -145,3 +145,15 @@ No saved stocktake drafts/offline capture (up to 200 submitted positions per ses
 ## Deletion verification
 
 On disposable data, open single/bulk confirmations, cancel without changes, delete used stock/equipment, reload to confirm removal, check archived-record Delete and verify viewers have no mutation controls. Permanent deletion of a location with outside stock/equipment references must show one concise blocked reason and no destructive button. Check mobile/desktop layouts, token expiry, stale requests, rollback and replay protection. No maintenance/reset links should appear in the account menu or sidebar.
+
+## Navigation review route
+
+1. Open each grouped sidebar destination. Toggle compact mode: separators remain, and keyboard focus on Deleted Items shows its tooltip. At mobile widths, open the drawer. Viewers see neither Deleted Items nor mutation actions.
+2. Current Stock → Receive, then Issue; an excessive issue shows Insufficient stock at this location. Transfer returns to the selected Item's Stock History. Cancel returns to Current Stock; there is no extra Current Stock shortcut beside availability.
+3. Stocktakes → Count stock → choose Store → Show items. Enter one physical count, leave the others blank → Review count → Confirm count. Open the report, then use the compact Stocktakes back link. Repeat with multiple items to demonstrate the same workflow.
+4. Stocktakes → Count history shows both session and independent observations. Search/filter and return using the single Stocktakes back arrow. There are no competing New stock count / Stocktake sessions buttons.
+5. For an opening position or a minimum change, use Count an unlisted item or change a minimum inside the worksheet. This is the existing specialised one-item operation, not another main module.
+6. Open Item/Location/Equipment details and use their parent links. Cancel an Item or Location edit back to the record. Replacement review now supports Cancel to the faulty unit as well as Start again.
+7. Delete a fictional record → sidebar footer Deleted Items → Restore. Test bulk parent/child restoration together. Delete permanently is separately deliberate; inspect exact scope and acknowledge related-history removal. Hover/focus feedback identifies the actions. Deleted identities in history are labelled Deleted, not Archived.
+
+Use the latest README for migration status: this navigation update adds/applies no migrations. Never test these mutations against working Inventory or Helpdesk.

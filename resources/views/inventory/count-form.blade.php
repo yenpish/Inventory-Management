@@ -1,9 +1,8 @@
-<x-app-layout title="New stock count">
+<x-app-layout title="Count one item" :back-url="route('stocktakes.create', ['location' => request('location')])" back-label="Count stock">
     <div class="mx-auto w-full max-w-3xl">
         <form method="POST" action="{{ $preview ? route('counts.store') : route('counts.preview') }}" @unless($preview) data-stock-form data-stock-label="Recorded" data-availability="{{ json_encode($availability) }}" data-minimums="{{ json_encode($minimums) }}" @endunless class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
             @csrf
             <x-form-errors />
-            <p class="text-xs text-slate-500">A point-in-time physical count. Consumption is not tracked automatically.</p>
             @if($preview)
                 <input type="hidden" name="submission_key" value="{{ $data['submission_key'] }}">
                 <input type="hidden" name="item_id" value="{{ $item->id }}">
@@ -35,7 +34,7 @@
                 @if($items->isEmpty() || $locations->isEmpty())<p class="text-sm text-amber-700">Add an active stock item and location first.</p><a class="text-sm text-emerald-700 underline" href="{{ route('catalog.create', ['kind' => 'items']) }}">Add item</a> <a class="text-sm text-emerald-700 underline" href="{{ route('catalog.create', ['kind' => 'locations']) }}">Add location</a>@endif
                 <button class="button-primary disabled:opacity-50" @disabled($items->isEmpty() || $locations->isEmpty())>Review count</button>
             @endif
-            <a href="{{ route('balances.index') }}" class="button-secondary">Current Stock</a>
+            <a href="{{ route('stocktakes.index') }}" class="button-secondary">Cancel</a>
         </form>
     </div>
 </x-app-layout>

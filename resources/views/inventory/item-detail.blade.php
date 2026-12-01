@@ -1,4 +1,4 @@
-<x-app-layout :title="$item->name" :wrap-title="true">
+<x-app-layout :title="$item->name" :wrap-title="true" :back-url="route($item->removed_at && auth()->user()->can('manage-inventory') ? 'deleted-records.index' : 'items.index')" :back-label="$item->removed_at && auth()->user()->can('manage-inventory') ? 'Deleted Items' : 'Items'">
     <div class="mb-4 flex flex-wrap items-center justify-between gap-3"><div class="min-w-0"><p class="text-sm text-slate-600 wrap-anywhere">{{ $item->code }} · {{ $item->category->name }} · {{ $item->unit_of_measure }}</p><div class="mt-2 flex flex-wrap gap-2"><x-badge>{{ ucfirst($item->tracking_type) }}</x-badge><x-status :record="$item" /></div></div>@can('manage-inventory')<div class="flex flex-wrap gap-2">@unless($item->trashed())<a class="button-secondary" href="{{ route('catalog.edit', ['kind' => 'items', 'record' => $item->id]) }}">Edit item</a>@endunless<x-record-row-actions :record="$item" kind="items" :show-identity-links="false" /></div>@endcan</div>
     @if($item->description)<p class="mb-4 text-sm text-slate-600 wrap-anywhere">{{ $item->description }}</p>@endif
     @if($item->tracking_type === 'stock')

@@ -1,5 +1,5 @@
 <x-app-layout title="Stocktakes">
-    <div class="mb-3 flex flex-wrap items-center gap-3">@can('manage-inventory')<a class="button-primary" href="{{ route('stocktakes.create') }}">Start stocktake</a>@endcan<a class="text-sm font-medium text-emerald-800 hover:underline" href="{{ route('counts.index') }}">Individual count history</a></div>
+    <div class="mb-3 flex flex-wrap items-center gap-3">@can('manage-inventory')<a class="button-primary" href="{{ route('stocktakes.create') }}">Count stock</a>@endcan<a class="text-sm font-medium text-emerald-800 hover:underline" href="{{ route('counts.index') }}">Count history</a></div>
     <x-table-panel :records="$sessions" label="Stocktakes" empty-title="No stocktakes completed" empty-description="">
         <table class="data-table" aria-label="Stocktake sessions"><thead><tr><th>Session</th><th>Location</th><th>Counted items</th><th>Recorded by</th></tr></thead><tbody>
             @foreach($sessions as $session)

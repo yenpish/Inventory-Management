@@ -70,7 +70,7 @@
             </div>
             <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-4">
                 <button class="button-primary" @disabled($kind === 'items' && $categories->isEmpty())>Save {{ $label }}</button>
-                <a class="button-secondary" href="{{ route($kind.'.index') }}">Cancel</a>
+                <a class="button-secondary" href="{{ ($record->exists && $kind !== 'categories' ? route($kind.'.show', $record) : route($kind.'.index')) }}">Cancel</a>
             </div>
         </form>
     </div>

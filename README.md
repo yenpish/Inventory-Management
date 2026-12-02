@@ -89,7 +89,7 @@ php artisan serve
 
 The administrator command prompts privately for credentials, with no default password. Passwords require at least 12 characters, mixed case, a number and symbol, with a 72-byte bcrypt limit. `php artisan app:promote-admin` promotes an existing account after confirmation. Existing ordinary accounts remain viewers. There is no account-management or password-reset UI.
 
-Use Artisan's printed address, or a separately configured Herd site matching APP_URL. Keep the database running: sessions/cache default to database storage. The compiled build is enough to run; `npm run dev` is optional. Do not use setup/reset shortcuts that regenerate keys or migrate before target verification. Never use fresh/reset/rollback to upgrade working Inventory.
+For this Herd checkout, use `http://inventory-management.test/` as the normal application address, with matching private APP_URL. Artisan's printed address is an alternative for a separate local server; disposable verification servers are separate from the working site. Keep the database running: sessions/cache default to database storage. The compiled build is enough to run; `npm run dev` is optional. Do not use setup/reset shortcuts that regenerate keys or migrate before target verification. Never use fresh/reset/rollback to upgrade working Inventory.
 
 ## Existing installations and migrations
 
@@ -113,7 +113,9 @@ The company sidebar contains no demo controls. To recreate the fictional sample,
 
 Quantities use DECIMAL(18,4): up to 14 integer and four fractional digits. Accept plain decimal strings or integers; floats, exponents, excessive precision, zero movement changes and overflow are rejected. StockManager uses scaled integer arithmetic and transactions with row locks and bounded deadlock retries. Item locking also serialises first receipts before a balance row exists. Issues cannot create negative balances. Display trimming uses decimal strings, not floats.
 
-Stocktake entries reuse StockManager counts. One session supports up to 200 submitted positions; blank counts stay uncounted, zero is a real observation and minimums remain unchanged. A changed reviewed quantity/minimum or invalid item/location aborts the whole session. There are no saved drafts, offline counts or automatic consumption tracking.
+Stocktake entries reuse StockManager counts. The worksheet searches and pages 50 positions at a time, retaining entered values across visible pages. Blank means uncounted; an explicit zero remains a real observation. JavaScript sends only entered quantities as decimal strings in one JSON field, avoiding PHP input-field truncation. The server validates packed and ordinary array submissions identically, with safety bounds of 10,000 entries and 1MB of JSON. Browser paging currently loads the location's positions into the page; it is not server-side/offline draft storage.
+
+**Edit counts** on either count review restores quantities, location, reason and any one-item minimum through an encrypted actor/database/expiry-bound POST token. Review again recalculates against current stock and creates a fresh confirmation. Stale confirmation rolls the entire session back and reopens the entered worksheet with one error. Existing locks, exact arithmetic and replay protection remain. Session counts preserve minimums; the specialised one-item form can change a minimum. Success intentionally opens the session report or the counted Item respectively. No stock changes occur merely by editing a review.
 
 Replacement supports an assigned faulty unit and an available spare of the same asset Item. Recipient identity is taken from the reviewed current assignment, never silently substituted. Both units are locked in ID order and all nested actions roll back together. Blank destinations mean keep physical location; no transfer is invented. This is not purchasing, warranty/vendor management or an approval workflow.
 

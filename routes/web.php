@@ -47,6 +47,9 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::post('/equipment/{equipment}/replace/preview', [EquipmentReplacementController::class, 'preview'])->name('replacements.preview');
     Route::post('/replacements', [EquipmentReplacementController::class, 'store'])->name('replacements.store');
     Route::get('/stocktakes/create', [StocktakeController::class, 'create'])->name('stocktakes.create');
+    Route::get('/stocktakes/edit', [StocktakeController::class, 'recover']);
+    Route::get('/stocktakes/preview', [StocktakeController::class, 'recover']);
+    Route::post('/stocktakes/edit', [StocktakeController::class, 'edit'])->name('stocktakes.edit');
     Route::post('/stocktakes/preview', [StocktakeController::class, 'preview'])->name('stocktakes.preview');
     Route::post('/stocktakes', [StocktakeController::class, 'store'])->name('stocktakes.store');
     Route::get('/record-batches/preview', [RecordBatchController::class, 'recover'])->name('record-batches.recover');
@@ -63,6 +66,9 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::get('/equipment/{equipment}/edit', [EquipmentController::class, 'edit'])->name('equipment.edit');
     Route::put('/equipment/{equipment}', [EquipmentController::class, 'update'])->name('equipment.update');
     Route::get('/stock-counts/create', [StockCountController::class, 'create'])->name('counts.create');
+    Route::get('/stock-counts/edit', [StockCountController::class, 'create']);
+    Route::get('/stock-counts/preview', [StockCountController::class, 'create']);
+    Route::post('/stock-counts/edit', [StockCountController::class, 'edit'])->name('counts.edit');
     Route::post('/stock-counts/preview', [StockCountController::class, 'preview'])->name('counts.preview');
     Route::post('/stock-counts', [StockCountController::class, 'store'])->name('counts.store');
     Route::get('/stock-transfers/create', [StockTransferController::class, 'create'])->name('transfers.create');

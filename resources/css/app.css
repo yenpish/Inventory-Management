@@ -135,14 +135,14 @@ html[data-sidebar="compact"] { --sidebar-width: 4.5rem; }
 }
 
 .record-toolbar [hidden] { display: none !important; }
-.record-actions { display: flex; align-items: center; gap: .65rem; flex-wrap: nowrap; white-space: nowrap; font-size: .75rem; }
+.record-actions { display: flex; align-items: center; gap: .15rem; flex-wrap: wrap; white-space: normal; font-size: .75rem; }
 .data-table td[data-selection-cell]::before, .data-table td[data-actions-cell]::before { display: none; }
 .data-table td[data-selection-cell], .data-table td[data-actions-cell] { grid-template-columns: minmax(0, 1fr); }
 .sidebar-group-separator { display: none; }
 html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display: block; height: 1px; margin: .35rem .75rem; background: rgb(148 163 184 / .35); }
 
 .data-table:has([data-record-select]) th:first-child { width: 2.75rem; }
-.data-table:has([data-record-select]) th:last-child { width: 12rem; }
+.data-table:has([data-record-select]) th:last-child { width: 14rem; }
 
 @layer components {
     .page-back { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600; }
@@ -152,7 +152,11 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
     padding: .35rem .4rem;
     min-height: 1.875rem;
 }
-.record-actions { gap: .15rem; flex-wrap: wrap; white-space: normal; }
+.record-actions > * { flex: 0 0 auto; }
 .record-actions :is(a, button):hover, .record-toolbar button:hover { background: var(--color-slate-100); }
 .record-actions .text-red-700:hover, .record-toolbar .text-red-700:hover { background: var(--color-red-50); color: var(--color-red-800); }
 .record-actions :is(a, button):focus-visible, .record-toolbar button:focus-visible { outline: 2px solid var(--color-emerald-600); outline-offset: 2px; }
+
+[data-count-controls][hidden], [data-count-row][hidden] { display: none !important; }
+
+[data-count-controls] button:disabled { opacity: .45; }

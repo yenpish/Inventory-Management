@@ -4,7 +4,10 @@ use App\DeletedRecordManager;
 use App\Models\Equipment;
 use App\Models\EquipmentReplacement;
 use App\Models\Item;
+use App\Models\ItemCategory;
 use App\Models\Location;
+use App\Models\StockBalance;
+use App\Models\StockMovement;
 use App\Models\Stocktake;
 use App\Models\User;
 use App\RecordBatchManager;
@@ -122,7 +125,7 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
         expect($spare->fresh()->status)->toBe('assigned');
         $this->assertDatabaseCount('equipment_replacements', 0);
         $this->assertDatabaseCount('equipment_assignments', 1);
-        if (in_array(getenv('INVENTORY_DELETE_BROWSER'), ['1', 'layout'], true)) {
+        if (in_array(getenv('INVENTORY_DELETE_BROWSER'), ['1', 'layout', 'workflow'], true)) {
             $branch = Location::factory()->create(['name' => 'Fictional branch', 'code' => 'REVIEW-BRANCH']);
             foreach (['BULK-PAPER', 'BULK-CABLE'] as $code) {
                 $item = Item::factory()->create(['code' => $code, 'name' => 'Fictional '.$code, 'tracking_type' => 'stock']);
@@ -140,6 +143,18 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
             $archived = Item::factory()->create(['code' => 'REVIEW-ARCHIVED', 'name' => 'Fictional archived item']);
             $archived->delete();
             EquipmentReplacement::factory()->create(['user_id' => $actor->id, 'faulty_equipment_id' => Equipment::factory()->create(['asset_tag' => 'REVIEW-LAPTOP'])->id]);
+            if (getenv('INVENTORY_DELETE_BROWSER') === 'workflow') {
+                $store = Location::factory()->create(['name' => 'Demo Store', 'code' => 'C-COM-STORE']);
+                $category = ItemCategory::factory()->create(['code' => 'C-COM', 'name' => 'Fictional C-Com supplies']);
+                foreach ([['C-COM-PAPER', 'A4 paper', 'ream', '100'], ['C-COM-TONER', 'Printer Toner', 'piece', '30'], ['C-COM-CABLE', 'Network Cable', 'metre', '50']] as [$code, $name, $unit, $quantity]) {
+                    $record = Item::factory()->create(['code' => $code, 'name' => $name, 'tracking_type' => 'stock', 'unit_of_measure' => $unit, 'item_category_id' => $category->id]);
+                    $stock->receive($record, $store, $quantity, $actor);
+                }
+                for ($index = 1; $index <= 205; $index++) {
+                    $record = Item::factory()->create(['code' => 'LARGE-'.str_pad((string) $index, 3, '0', STR_PAD_LEFT), 'name' => 'Fictional large storeroom position '.$index, 'tracking_type' => 'stock', 'item_category_id' => $category->id]);
+                    StockBalance::factory()->create(['item_id' => $record->id, 'location_id' => $store->id, 'quantity' => '10']);
+                }
+            }
             if (is_file($done)) {
                 unlink($done);
             }
@@ -152,6 +167,13 @@ test('company deletion preserves actual MariaDB relationships and rejects concur
                 usleep(100000);
             }
             expect(is_file($done))->toBeTrue();
+            if (getenv('INVENTORY_DELETE_BROWSER') === 'workflow') {
+                expect(Item::where('code', 'C-COM-PAPER')->sole()->stockBalances()->sole()->quantity)->toBe('102.0000');
+                expect(Item::where('code', 'C-COM-CABLE')->sole()->stockBalances()->sole()->quantity)->toBe('50.0000');
+                expect(Item::where('code', 'C-COM-TONER')->sole()->stockBalances()->sole()->quantity)->toBe('22.0000');
+                expect(StockMovement::whereHas('item', fn ($q) => $q->where('code', 'C-COM-PAPER'))->where('type', 'adjustment')->count())->toBe(1);
+                expect(Equipment::where('asset_tag', 'C-COM-LAPTOP')->sole()->status)->toBe('disposed');
+            }
             if (getenv('INVENTORY_DELETE_BROWSER') === '1') {
                 expect(Item::withTrashed()->where('code', 'REVIEW-UNUSED')->exists())->toBeFalse();
                 expect(Item::withTrashed()->whereIn('code', ['BULK-PAPER', 'BULK-CABLE'])->exists())->toBeFalse();

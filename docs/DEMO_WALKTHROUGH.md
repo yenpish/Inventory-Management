@@ -140,7 +140,7 @@ Direct row Delete and bulk cleanup are now usable from four listings. Full local
 
 ## Honest limits
 
-No saved stocktake drafts/offline capture (up to 200 submitted positions per session), recipient account directory, purchasing/approval flow, vendor ticket integration, scanner/barcode system or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.
+No persistent stocktake drafts/offline capture (50-row browser paging; up to 10,000 submitted count entries), recipient account directory, purchasing/approval flow, vendor ticket integration, scanner/barcode system or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.
 
 ## Deletion verification
 
@@ -157,3 +157,11 @@ On disposable data, open single/bulk confirmations, cancel without changes, dele
 7. Delete a fictional record → sidebar footer Deleted Items → Restore. Test bulk parent/child restoration together. Delete permanently is separately deliberate; inspect exact scope and acknowledge related-history removal. Hover/focus feedback identifies the actions. Deleted identities in history are labelled Deleted, not Archived.
 
 Use the latest README for migration status: this navigation update adds/applies no migrations. Never test these mutations against working Inventory or Helpdesk.
+
+## C-Com supplies workflow check (fictional database only)
+
+Start A4 paper at Demo Store with 100 reams. Receive 20 → 120; issue 15 → 105. Stocktakes → Count stock → Demo Store → Show items. Enter 102 for paper and leave other items blank. Review shows 105 → 102 and -3; confirm and inspect the report, Current Stock, Stock History and Count history. Matching counts create observations without zero-value movements.
+
+For a multi-item check, enter paper 102 and toner 12, leaving cable blank. Review → Edit counts; correct toner to 21 and verify paper/reason were retained. Review again → Confirm count. Search or page the worksheet to find other positions; values remain across pages. Blank cable remains uncounted. The specialised one-item review also supports Edit counts and retains the minimum.
+
+For a stale-state demonstration, review paper 101 and toner 21, then receive one toner in a separate test browser tab. Confirmation must fail without changing paper. The worksheet reopens with the previous entries and one error. Cancel; paper remains 102, toner is 22 from the new receipt, and cable remains 50. Do not perform this test against working Inventory.

@@ -111,3 +111,44 @@ if (selectionForm) {
 }
 
 document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));
+
+
+// Keep counts across visible pages; submit strings without PHP's input-field truncation.
+document.querySelectorAll('[data-count-worksheet]').forEach(form => {
+    const rows = [...form.querySelectorAll('[data-count-row]')];
+    const inputs = [...form.querySelectorAll('[data-count-input]')];
+    const controls = form.querySelector('[data-count-controls]');
+    const search = form.querySelector('[data-count-search]');
+    const previous = form.querySelector('[data-count-previous]');
+    const next = form.querySelector('[data-count-next]');
+    const status = form.querySelector('[data-count-page]');
+    const payload = form.querySelector('[data-count-payload]');
+    let page = 0;
+    const update = () => {
+        const query = search.value.trim().toLocaleLowerCase();
+        const matches = rows.filter(row => row.cells[0].textContent.toLocaleLowerCase().includes(query));
+        const pages = Math.max(1, Math.ceil(matches.length / 50));
+        page = Math.max(0, Math.min(page, pages - 1));
+        rows.forEach(row => { row.hidden = true; });
+        matches.slice(page * 50, (page + 1) * 50).forEach(row => { row.hidden = false; });
+        status.textContent = `${matches.length} items · ${page + 1} / ${pages}`;
+        previous.disabled = page === 0;
+        next.disabled = page + 1 >= pages;
+    };
+    controls.hidden = false;
+    search.addEventListener('keydown', event => { if (event.key === 'Enter') { event.preventDefault(); } });
+    search.addEventListener('input', () => { page = 0; update(); });
+    previous.addEventListener('click', () => { page--; update(); });
+    next.addEventListener('click', () => { page++; update(); });
+    form.addEventListener('submit', () => {
+        const counts = {};
+        inputs.forEach(input => {
+            if (input.value.trim() !== '') { counts[input.dataset.itemId] = input.value; }
+            input.disabled = true;
+        });
+        payload.value = JSON.stringify(counts);
+        payload.disabled = false;
+    });
+    window.addEventListener('pageshow', () => { inputs.forEach(input => { input.disabled = false; }); payload.disabled = true; });
+    update();
+});

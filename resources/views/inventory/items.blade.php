@@ -5,7 +5,6 @@
         <x-select-filter name="tracking_type" label="Item type" :options="['stock' => 'Stock', 'asset' => 'Asset']" placeholder="All types" />
         <x-status-filter />
     </x-filters>
-    <x-form-errors />
     <x-record-selection kind="items" />
     <x-table-panel :records="$items" label="Items" empty-title="No items found" empty-description="">
         <table class="data-table wide-data-table" aria-label="Items">

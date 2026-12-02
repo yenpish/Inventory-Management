@@ -9,7 +9,6 @@
         <x-select-filter name="status" label="Status" :options="$statusOptions" placeholder="All statuses" />
         <x-select-filter name="records" label="Records" :options="['archived' => 'Archived records', 'all' => 'All records']" placeholder="Current records" />
     </x-filters>
-    <x-form-errors />
     <x-record-selection kind="equipment" />
     <x-table-panel :records="$equipment" label="Equipment" empty-title="No equipment registered" empty-description="">
         <table class="data-table wide-data-table" aria-label="Equipment">

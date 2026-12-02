@@ -642,7 +642,7 @@ StocktakeController loads a location's eligible existing positions into one work
 
 Confirmation locks items in ID order, then the location/positions. Each reviewed quantity and minimum must still match. It calls StockManager::count for each entered observation, so matching counts do not create zero movements and nonmatching counts use the existing adjustment rules. The session, observation links, adjustments, balances and replay result commit together. If a later row is stale, even an earlier row's adjustment rolls back. The completed report shows actor/time, item units, before/count/correction and minimum; browser Print report uses print-specific CSS.
 
-There are no saved drafts or offline counts. One session accepts up to 200 submitted positions. The timestamp is confirmation time, not an invented time of physical consumption. A missing position is not automatically materialised for every item/location combination.
+There are no saved drafts or offline counts. The worksheet now pages 50 visible positions and accepts up to 10,000 validated submitted entries; the browser packs entered values into JSON so blank fields and PHP input-field limits do not truncate a normal count. The timestamp is confirmation time, not an invented time of physical consumption. A missing position is not automatically materialised for every item/location combination.
 
 ### Contextual equipment replacement
 
@@ -691,3 +691,11 @@ The existing individual form remains a secondary worksheet shortcut for an unlis
 Item/Location/Equipment details, stocktake reports, replacement details and labels have deterministic parent links through app-layout backUrl/backLabel. Removed record details return administrators to Deleted Items. Normal Item/Location edit Cancel returns to the record. The replacement review includes Cancel to the faulty unit. Stock forms no longer repeat Current Stock beside availability and again as Cancel. Stocktake report headings no longer repeat the session number on screen; printing retains the identity.
 
 Small row actions share comfortable targets, subtle hover backgrounds, destructive red feedback and visible keyboard outlines. History labels distinguish Deleted from Archived without changing underlying states or records. No new navigation library, business service or database migration is introduced.
+
+## Reviewed-count corrections
+
+StocktakeController::preview accepts the existing counts array or counts_payload JSON. Both reach the same string/length validation and StocktakeManager eligibility/calculation rules. Zero is retained; blank values never create observations. Browser search/paging keeps each input in the DOM, and submission sends all entered values across pages, not merely visible rows. It currently loads the location's full position list, so very large warehouses may eventually need server-side draft pagination. JavaScript provides paging and compact transport; without it, ordinary form inputs remain usable within PHP's configured input limit.
+
+POST stocktakes.edit reopens the reviewed rows and reason using the existing encrypted confirmation, bound to administrator, database target and expiry. It never writes stock. Re-review recalculates current recorded quantities and minimums and seals a new confirmation. counts.edit offers the same editing for the specialised form, including its minimum and a new submission key. GET recovery handlers make failed review/confirmation redirects render an editable form instead of a POST-only route error. A stale later position still rolls back earlier corrections and the session.
+
+The filter component owns each listing error announcement; extra page-level copies were removed. Table actions have one wrapping rule and enough desktop column width for complete compact action groups, retaining mobile cards and focus/hover feedback. Normal success destinations remain deliberate: stock operations show balances/history, a session opens its report, and an individual count opens its Item.

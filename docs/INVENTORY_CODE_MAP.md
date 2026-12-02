@@ -326,3 +326,14 @@ StocktakeController::create now validates optional Item context and narrows the 
 resources/css/app.css defines compact page-back feedback and shared record-actions/record-toolbar pointer/focus treatment. icon.blade.php includes a trash path in the existing SVG style. app-layout renders an optional named-route back link and no Account deletion entry. movement-table/stock-positions label removed identities Deleted rather than Archived.
 
 tests/Feature/WorkflowNavigationTest.php exercises actual rendered hierarchy, role visibility, context filtering, unavailable Item rejection, one-item worksheet review/report/history, unchanged blank stock and deterministic record parents/cancellation. Existing Stocktake, StockCount, DeletedRecords and operational tests preserve the backend matrices. Browser journeys use only the disposable MariaDB fixture, never working records.
+
+## Count review and large-location fixes
+
+- StocktakeController::preview: validated packed decimal-string counts or ordinary array, replacing the 200-field restriction with a 10,000-entry/1MB safety bound.
+- POST /stocktakes/edit (stocktakes.edit): encrypted reviewed-count editing, same worksheet and reason; no persistence.
+- POST /stock-counts/edit (counts.edit): encrypted specialised count editing, including its minimum and fresh submission key.
+- GET /stocktakes/edit and /stocktakes/preview: StocktakeController::recover restores failed review inputs and errors. GET /stock-counts/edit and /stock-counts/preview reopen the specialised form after errors. Existing POST/store routes remain compatible.
+- resources/js/app.js: worksheet search, 50-row visible paging, cross-page input retention, entered-only JSON transport; quantities stay strings.
+- filters.blade.php: single error owner for catalogue/equipment/deleted listings. app.css: consolidated record-action wrapping, 14rem desktop action column and responsive worksheet controls.
+- tests/Feature/StocktakeWorkflowCorrectionTest.php: 205-position partial/full counts, explicit zero, 15-entry editing, fresh calculations, token boundaries, error recovery and duplicate-error regression.
+- RecordDeletionMariaDbTest optional workflow browser fixture: isolated C-Com paper/toner/cable scenario, 208 positions and final database assertions, alongside existing lock-wait verification. Working Inventory is never seeded by this test.

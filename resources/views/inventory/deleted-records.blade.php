@@ -1,5 +1,4 @@
 <x-app-layout title="Deleted Items">
-    <x-form-errors />
     <x-filters :reset-url="route('deleted-records.index')" placeholder="Name, code or asset tag">
         <x-select-filter name="kind" label="Record type" :options="['categories' => 'Categories', 'items' => 'Items', 'locations' => 'Locations', 'equipment' => 'Equipment']" placeholder="All records" />
     </x-filters>

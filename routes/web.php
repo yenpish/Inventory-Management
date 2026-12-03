@@ -75,8 +75,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-invento
     Route::post('/stock-transfers', [StockTransferController::class, 'store'])->name('transfers.store');
     Route::post('/equipment/{equipment}/assignments', [EquipmentAssignmentController::class, 'store'])->name('equipment.assign');
     Route::post('/equipment/{equipment}/assignments/{assignment}/return', [EquipmentAssignmentController::class, 'update'])->name('equipment.return');
-    Route::get('/equipment/{equipment}/actions/{action}', [EquipmentActionController::class, 'create'])->where('action', 'transfer|repair|complete-repair|retire|dispose')->name('equipment.actions.create');
-    Route::post('/equipment/{equipment}/actions/{action}', [EquipmentActionController::class, 'store'])->where('action', 'transfer|repair|complete-repair|retire|dispose')->name('equipment.actions.store');
+    Route::get('/equipment/{equipment}/actions/{action}', [EquipmentActionController::class, 'create'])->where('action', 'transfer|repair|complete-repair|retire|dispose|return-repair')->name('equipment.actions.create');
+    Route::post('/equipment/{equipment}/actions/{action}', [EquipmentActionController::class, 'store'])->where('action', 'transfer|repair|complete-repair|retire|dispose|return-repair')->name('equipment.actions.store');
     Route::prefix('{kind}')->where(['kind' => 'categories|locations|items'])->group(function (): void {
         Route::get('/create', [CatalogController::class, 'create'])->name('catalog.create');
         Route::post('/', [CatalogController::class, 'store'])->name('catalog.store');

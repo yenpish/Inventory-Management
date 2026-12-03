@@ -1,5 +1,6 @@
 <?php
 
+use App\EquipmentAssignmentManager;
 use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\Location;
@@ -25,7 +26,7 @@ test('isolated MariaDB equipment registration preserves its initial event', func
         throw new RuntimeException('Refusing non-disposable server.');
     }
     $observer->statement('CREATE DATABASE `'.$database.'` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci');
-    $browser = null;
+    $browser = $worker = null;
     $done = sys_get_temp_dir().DIRECTORY_SEPARATOR.$database.'.done';
     try {
         $this->artisan('migrate', ['--no-interaction' => true])->assertSuccessful();
@@ -49,9 +50,49 @@ test('isolated MariaDB equipment registration preserves its initial event', func
             expect($unit->assignments()->count())->toBeGreaterThanOrEqual(1);
         } else {
             $this->actingAs($actor)->post(route('equipment.store'), ['item_id' => Item::sole()->id, 'location_id' => Location::first()->id, 'asset_tag' => 'USE-01', 'brand' => 'Fictional', 'model' => 'Laptop', 'status' => 'available'])->assertSessionHasNoErrors();
-            expect(Equipment::sole()->events()->sole()->action)->toBe('registered');
+            $unit = Equipment::sole();
+            expect($unit->events()->sole()->action)->toBe('registered');
+            $manager = app(EquipmentAssignmentManager::class);
+            $assignment = $manager->assign($unit, 'Fictional Amina', null, $actor);
+            $page = $this->get(route('equipment.actions.create', [$unit, 'return-repair']))->assertOk();
+            $payload = ['token' => $page->viewData('token'), 'submission_key' => $page->viewData('submissionKey'), 'reason' => 'Fictional keyboard fault'];
+            $inactive = Location::factory()->create(['is_active' => false]);
+            $this->post(route('equipment.actions.store', [$unit, 'return-repair']), [...$payload, 'location_id' => $inactive->id])->assertSessionHasErrors('location_id');
+            expect($assignment->fresh()->returned_at)->toBeNull()->and($unit->fresh()->status)->toBe('assigned');
+            DB::beginTransaction();
+            $manager->returnEquipment($unit, $assignment, $actor);
+            $worker = new Process([PHP_BINARY, base_path('tests/ReturnForRepairWorker.php'), $database, (string) $actor->id, $payload['token']], base_path(), timeout: 30);
+            $worker->start();
+            expect($worker->waitUntil(fn (string $type, string $chunk): bool => str_contains($chunk, 'READY:')))->toBeTrue();
+            $waiting = false;
+            $deadline = microtime(true) + 10;
+            while (microtime(true) < $deadline) {
+                $waiting = (int) $observer->selectOne("SELECT COUNT(*) AS total FROM information_schema.INNODB_TRX WHERE trx_state = 'LOCK WAIT'")->total > 0;
+                if ($waiting) {
+                    break;
+                }
+                usleep(20000);
+            }
+            expect($waiting)->toBeTrue();
+            DB::commit();
+            expect($worker->wait())->toBe(2)->and($worker->getOutput())->toContain('Equipment or assignment changed');
+            expect($unit->fresh()->status)->toBe('available');
+            expect($unit->events()->where('action', 'repair')->count())->toBe(0);
+            $manager->assign($unit->fresh(), 'Fictional Tan', null, $actor);
+            $page = $this->get(route('equipment.actions.create', [$unit, 'return-repair']))->assertOk();
+            $payload['token'] = $page->viewData('token');
+            $this->post(route('equipment.actions.store', [$unit, 'return-repair']), $payload)->assertSessionHasNoErrors();
+            $this->post(route('equipment.actions.store', [$unit, 'return-repair']), $payload)->assertSessionHasNoErrors();
+            expect($unit->fresh()->status)->toBe('maintenance')->and($unit->currentAssignment()->exists())->toBeFalse();
+            expect($unit->events()->where('action', 'repair')->count())->toBe(1);
         }
     } finally {
+        while (DB::transactionLevel() > 0) {
+            DB::rollBack();
+        }
+        if ($worker !== null && $worker->isRunning()) {
+            $worker->stop();
+        }
         if ($browser !== null && $browser->isRunning()) {
             $browser->stop();
         }

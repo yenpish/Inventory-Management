@@ -3,7 +3,6 @@
 namespace App\Http\Requests;
 
 use Illuminate\Foundation\Http\FormRequest;
-use Illuminate\Validation\Rule;
 
 class ReturnEquipmentRequest extends FormRequest
 {
@@ -17,7 +16,7 @@ class ReturnEquipmentRequest extends FormRequest
     {
         return [
             'submission_key' => ['required', 'uuid'],
-            'next' => ['nullable', Rule::in(['repair'])],
+            'next' => ['prohibited'],
         ];
     }
 }

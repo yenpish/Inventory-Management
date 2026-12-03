@@ -4,6 +4,7 @@
             @csrf
             <input type="hidden" name="submission_key" value="{{ $submissionKey }}">
             <x-form-errors />
+            @if($token)<input type="hidden" name="token" value="{{ old('token', $token) }}"><p class="text-sm wrap-anywhere">Assigned to {{ $unit->currentAssignment->recipient_name }}</p>@endif
             <p class="text-sm font-medium wrap-anywhere">{{ $unit->asset_tag }} · {{ $unit->item->name }}</p>
             <p class="text-xs text-slate-500 wrap-anywhere">{{ $unit->location->name }} · {{ \App\Models\Equipment::Statuses[$unit->status] }}</p>
             @if($action === 'transfer')
@@ -15,10 +16,10 @@
             @elseif($action === 'dispose')
                 <p class="text-xs text-slate-500">Record physical disposal of this retired unit. Its identity and history remain.</p>
             @endif
-            @if(in_array($action, ['transfer', 'repair', 'complete-repair'], true))
+            @if(in_array($action, ['transfer', 'repair', 'complete-repair', 'return-repair'], true))
                 <div><label for="location_id" class="block text-sm font-medium">{{ $action === 'transfer' ? 'Destination' : 'Destination after this action' }} @if($action === 'transfer')<x-required-mark />@else<span class="font-normal text-slate-500">(optional)</span>@endif</label><select id="location_id" name="location_id" class="form-control mt-1" @required($action === 'transfer')><option value="">{{ $action === 'transfer' ? 'Choose a destination' : 'Keep current location' }}</option>@foreach($locations as $location)@if($location->id !== $unit->location_id)<option value="{{ $location->id }}" @selected((string)old('location_id') === (string)$location->id)>{{ $location->code }} — {{ $location->name }}</option>@endif @endforeach</select></div>
             @endif
-            <div><label for="reason" class="block text-sm font-medium">{{ $action === 'complete-repair' ? 'Repair outcome' : ($action === 'repair' ? 'Problem / reason' : 'Reason / reference') }} <x-required-mark /></label><textarea id="reason" name="reason" rows="2" maxlength="1000" required class="form-control mt-1">{{ old('reason') }}</textarea></div>
+            <div><label for="reason" class="block text-sm font-medium">{{ $action === 'complete-repair' ? 'Repair outcome' : (in_array($action, ['repair', 'return-repair'], true) ? 'Problem / reason' : 'Reason / reference') }} <x-required-mark /></label><textarea id="reason" name="reason" rows="2" maxlength="1000" required class="form-control mt-1">{{ old('reason') }}</textarea></div>
             <div class="flex flex-wrap gap-3 border-t border-slate-100 pt-4"><button class="button-primary">{{ $label }}</button><a class="button-secondary" href="{{ route('equipment.show', $unit) }}">Cancel</a></div>
         </form>
     </div>

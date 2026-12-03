@@ -5,6 +5,7 @@ namespace App;
 use App\Models\Equipment;
 use App\Models\EquipmentAssignment;
 use App\Models\EquipmentSubmission;
+use App\Models\Location;
 use App\Models\User;
 use Closure;
 use Illuminate\Database\UniqueConstraintViolationException;
@@ -14,6 +15,26 @@ use Illuminate\Validation\ValidationException;
 
 class EquipmentAssignmentManager
 {
+    public function __construct(private EquipmentLifecycleManager $lifecycle, private RecordBatchManager $operations) {}
+
+    public function returnForRepair(User $actor, array $scope, ?Location $destination, string $reason): array
+    {
+        abort_unless(($scope['purpose'] ?? null) === 'return-repair', 422);
+        $scope = [...$scope, 'destination' => $destination?->id, 'reason' => $reason];
+
+        return $this->operations->execute($actor, $scope, function () use ($actor, $scope, $destination, $reason): int {
+            $unit = Equipment::withTrashed()->whereKey($scope['equipment_id'])->lockForUpdate()->firstOrFail();
+            $assignment = $unit->assignments()->whereKey($scope['assignment_id'])->lockForUpdate()->first();
+            if ($unit->trashed() || $assignment === null || hash('sha256', json_encode($unit->getAttributes(), JSON_THROW_ON_ERROR)) !== $scope['equipment_snapshot'] || hash('sha256', json_encode($assignment->getAttributes(), JSON_THROW_ON_ERROR)) !== $scope['assignment_snapshot']) {
+                throw ValidationException::withMessages(['equipment' => 'Equipment or assignment changed. Open Return for repair again.']);
+            }
+            $this->returnEquipment($unit, $assignment, $actor, (string) Str::uuid());
+            $this->lifecycle->record($unit, 'repair', $destination, $reason, $actor, (string) Str::uuid());
+
+            return 1;
+        });
+    }
+
     public function assign(Equipment $equipment, string $recipientName, ?string $department, User $actor, ?string $submissionKey = null): EquipmentAssignment
     {
         return $this->record($equipment, $actor, 'assign', $submissionKey, ['recipient_name' => $recipientName, 'recipient_department' => $department], function (Equipment $unit) use ($recipientName, $department, $actor): EquipmentAssignment {

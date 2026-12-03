@@ -38,10 +38,6 @@ class EquipmentAssignmentController extends Controller
     {
         $result = $manager->returnEquipment($equipment, $assignment, $request->user(), $request->validated('submission_key'));
 
-        if ($request->validated('next') === 'repair' && $equipment->fresh()->status === 'available') {
-            return to_route('equipment.actions.create', [$equipment, 'repair'])->with('status', 'Equipment returned. Record the repair details next.');
-        }
-
         return to_route('equipment.show', $equipment)->with('status', $result->submissionReplayed ? 'Already recorded. No equipment changed.' : $equipment->asset_tag.' returned.');
     }
 }

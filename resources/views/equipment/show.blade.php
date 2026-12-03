@@ -17,7 +17,7 @@
                 <form action="{{ route('equipment.assign', $unit) }}" method="POST" class="mt-1 w-full border-t border-slate-100 pt-3">@csrf<input type="hidden" name="submission_key" value="{{ $submissionKey }}"><h2 class="mb-3 text-sm font-semibold">Assign equipment</h2><div class="grid items-end gap-3 sm:grid-cols-2 lg:grid-cols-[1fr_1fr_auto]"><x-record-input name="recipient_name" label="Recipient" placeholder="e.g. Demo Recipient" required /><x-record-input name="recipient_department" label="Department" placeholder="Optional" /><button class="button-primary">Assign</button></div></form>
             @elseif($unit->currentAssignment)
                 @if($unit->item->is_active && !$unit->item->trashed() && $unit->location->is_active && !$unit->location->trashed())<a class="button-secondary" href="{{ route('replacements.create', $unit) }}">Replace equipment</a>@endif
-                <form action="{{ route('equipment.return', [$unit, $unit->currentAssignment]) }}" method="POST" class="flex flex-wrap gap-2">@csrf<input type="hidden" name="submission_key" value="{{ $submissionKey }}"><button class="button-primary">Return equipment</button><button name="next" value="repair" class="button-secondary">Return for repair</button></form>
+                <form action="{{ route('equipment.return', [$unit, $unit->currentAssignment]) }}" method="POST" class="flex flex-wrap gap-2">@csrf<input type="hidden" name="submission_key" value="{{ $submissionKey }}"><button class="button-primary">Return equipment</button><a href="{{ route('equipment.actions.create', [$unit, 'return-repair']) }}" class="button-secondary">Return for repair</a></form>
             @endif
         </div>
         @endif

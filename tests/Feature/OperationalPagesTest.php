@@ -1,7 +1,6 @@
 <?php
 
 use App\EquipmentAssignmentManager;
-use App\EquipmentLifecycleManager;
 use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\Location;
@@ -70,16 +69,10 @@ test('documented corrections preserve mistaken movement and reject missing reaso
     expect($item->stockMovements()->count())->toBe(2);
 });
 
-test('return for repair connects existing actions without starting repair or moving automatically', function () {
+test('old return for repair submissions cannot prematurely end an assignment', function () {
     $unit = Equipment::factory()->create();
-    $location = $unit->location_id;
     $assignment = app(EquipmentAssignmentManager::class)->assign($unit, 'Fictional recipient', null, auth()->user());
-    $key = (string) Str::uuid();
-    $this->post(route('equipment.return', [$unit, $assignment]), ['submission_key' => $key, 'next' => 'repair'])->assertRedirectToRoute('equipment.actions.create', [$unit, 'repair']);
-    expect($unit->fresh()->status)->toBe('available')->and($unit->fresh()->location_id)->toBe($location);
+    $this->post(route('equipment.return', [$unit, $assignment]), ['submission_key' => (string) Str::uuid(), 'next' => 'repair'])->assertSessionHasErrors('next');
+    expect($unit->fresh()->status)->toBe('assigned')->and($assignment->fresh()->returned_at)->toBeNull();
     $this->assertDatabaseCount('equipment_events', 0);
-    app(EquipmentLifecycleManager::class)->record($unit, 'repair', null, 'Fault reported', auth()->user(), (string) Str::uuid());
-    $this->get(route('equipment.show', $unit))->assertOk()->assertSee('Find an available spare');
-    $this->post(route('equipment.return', [$unit, $assignment]), ['submission_key' => $key, 'next' => 'repair'])->assertRedirectToRoute('equipment.show', $unit);
-    expect($unit->fresh()->status)->toBe('maintenance');
 });

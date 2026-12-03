@@ -102,7 +102,7 @@ Explain: one transaction reuses the existing return/repair/transfer/assignment m
 
 1. Open any tag → **Print asset label**. The label contains tag, item, brand/model and serial only when supplied. Older equipment does not need a manufacturer serial to have a searchable internal identity.
 2. Equipment list → select LT-001 and LT-002 → **Print selected labels**. The sheet contains only those selected tags.
-3. **Print labels** uses browser printing. A4 CSS gives two text-label columns and hides navigation/account controls. Check printer scale/margins and your paper or label stock before printing. The app does not print, scan or attach a physical label by itself.
+3. **Print labels** uses browser printing. A4 CSS gives two QR-label columns and hides navigation/account controls. Check printer scale/margins and your paper or label stock before printing. The app does not print, scan or attach a physical label by itself.
 
 ## 7. Developer cleanup stays in the terminal
 
@@ -140,7 +140,7 @@ Direct row Delete and bulk cleanup are now usable from four listings. Full local
 
 ## Honest limits
 
-No persistent stocktake drafts/offline capture (50-row browser paging; up to 10,000 submitted count entries), recipient account directory, purchasing/approval flow, vendor ticket integration, scanner/barcode system or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.
+No persistent stocktake drafts/offline capture (50-row browser paging; up to 10,000 submitted count entries), recipient account directory, purchasing/approval flow, vendor ticket integration, dedicated scanner integration or legal disposal approval. Normal cleanup supports one record type and up to 100 selected IDs; select-all covers the displayed page. Replacement needs a current assignment and a same-item available spare. Timestamps have second precision, without a claimed subsecond timeline. Print HTML/CSS and label selection were inspected; no physical printer output or attachment was verified.
 
 ## Deletion verification
 
@@ -165,3 +165,16 @@ Start A4 paper at Demo Store with 100 reams. Receive 20 → 120; issue 15 → 10
 For a multi-item check, enter paper 102 and toner 12, leaving cable blank. Review → Edit counts; correct toner to 21 and verify paper/reason were retained. Review again → Confirm count. Search or page the worksheet to find other positions; values remain across pages. Blank cable remains uncounted. The specialised one-item review also supports Edit counts and retains the minimum.
 
 For a stale-state demonstration, review paper 101 and toner 21, then receive one toner in a separate test browser tab. Confirmation must fail without changing paper. The worksheet reopens with the previous entries and one error. Cancel; paper remains 102, toner is 22 from the new receipt, and cable remains 50. Do not perform this test against working Inventory.
+
+
+## Supervisor demonstration: identification, branches and replenishment
+
+Use the verified disposable fixture or fictional records entered into a separately configured demo database; never seed working Inventory. For automated browser setup, `tests/EquipmentUsabilityMariaDbTest.php` accepts `INVENTORY_EQUIPMENT_BROWSER=tracking` only with its strict temporary-server/port/database guards. It creates a long-name asset Item, a branch with 24 available units and one maintenance unit, and paper physically counted from 12 to 4.25 with minimum 10. The temporary web server has its own APP_URL; the working environment is unchanged.
+
+1. Register USE-01 without a serial, assign Fictional Amina, and open Print asset label. Explain that the tag identifies the physical unit while the QR opens its protected record. Check the configured URL first; ordinary phones cannot necessarily reach the local Herd hostname.
+2. Open Return for repair, then Cancel: custody must remain Assigned. Open the same QR after later changes to see the current state rather than a stale printed status.
+3. Open the branch → Print inventory. Show recorded paper and Available/Assigned/Maintenance units together, with recipients separated from physical locations.
+4. Dashboard → View restock watchlist: paper 4.25, minimum 10, shortage 5.75 reams. Receive 5.75 using the row shortcut. The position becomes 10 and leaves the watchlist. Stock/Count History retains both the observation and receipt.
+5. Replace USE-01 with an available same-item spare. Explain the linked handover while each unit retains its own identity/history.
+
+The new functions reuse Blade controllers/routes, Eloquent Item/Location/Equipment/Assignment relationships, existing stock counts/minimums and the existing transaction services. They add no purchasing or forecasting module. Browser layouts were checked at 320/390/768/1280/1440px; print-preview automation was blocked, and no physical printer or phone scan was verified.

@@ -95,7 +95,7 @@ class InventoryController extends Controller
     public function balances(InventoryFilterRequest $request): View
     {
         $query = StockBalance::withCountStatus()->with(['item', 'location'])->whereHas('item', fn (Builder $q) => $q->whereNull('items.removed_at'))->whereHas('location', fn (Builder $q) => $q->whereNull('locations.removed_at'))
-            ->when($request->validated('operational'), fn (Builder $query) => $query->operational())
+            ->when($request->validated('operational') || $request->validated('balance') === 'low', fn (Builder $query) => $query->operational())
             ->when($request->validated('count_status') === 'never', fn (Builder $query) => $query->uncounted());
         $search = trim($request->validated('q') ?? '');
         $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query

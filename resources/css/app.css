@@ -160,3 +160,17 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
 [data-count-controls][hidden], [data-count-row][hidden] { display: none !important; }
 
 [data-count-controls] button:disabled { opacity: .45; }
+
+.asset-label { display: grid; grid-template-columns: minmax(0, 1fr) 30mm; align-items: center; gap: 2mm; min-height: 36mm; }
+.asset-label-text { min-width: 0; }
+.asset-qr, .asset-qr img { display: block; width: 30mm; height: 30mm; }
+.asset-qr:focus-visible { outline: 2px solid #047857; outline-offset: 2px; }
+.inventory-report { min-width: 0; border: 1px solid #e2e8f0; border-radius: .75rem; background: white; padding: 1rem; }
+@media print {
+    .page-back { display: none !important; }
+    .inventory-report { border: 0; padding: 0; }
+    .inventory-report h2 { break-after: avoid; }
+    .inventory-report .data-table { table-layout: auto; font-size: 9pt; }
+    .inventory-report .data-table th, .inventory-report .data-table td { width: auto !important; }
+    .asset-qr { color-adjust: exact; print-color-adjust: exact; }
+}

@@ -9,8 +9,20 @@ A Laravel 13 application for exact stock quantities and individually tagged equi
 - Exact receiving, issuing, reasoned corrections, per-location minimums, physical counts and linked stock transfers.
 - **Stocktakes:** count several existing positions at one location, leave blank positions uncounted, review discrepancies together and confirm one atomic session. Completed sessions retain their observations and a printable report.
 - **Replace equipment:** select an available unit of the same asset Item, review the recipient and both destinations, then atomically return/repair the faulty unit and transfer/assign the spare. A permanent replacement record links both identities and underlying history.
-- **Asset labels:** Print asset label on an equipment record, or select equipment rows and Print selected labels. A4 print CSS includes asset tag, item, brand/model and optional serial. No scanner, barcode package or physical-print guarantee is implied.
+- **Asset labels:** Print asset label on an equipment record, or select equipment rows and Print selected labels. A4 print CSS includes asset tag, item, brand/model and optional serial. Labels include locally generated SVG QR codes linking to the existing protected Equipment record. No public lookup or physical-print guarantee is implied.
 - **Operational dashboard:** actionable low-stock, never-counted, maintenance and spare queues, plus recent stocktakes, replacements and movements. Counts use actual records, with no forecasts or mixed-unit quantity totals.
+
+## Labels, Location inventory and restock
+
+QR labels use `bacon/bacon-qr-code` 3.1 (server-side SVG; PHP XMLWriter required). Run `composer install` after pulling. Each QR contains only the configured `APP_URL` plus the existing equipment ID route, without tokens or recipient data. Scanning uses normal login and the intended destination. Internal asset tags remain readable without a serial or scanner. Labels use a 30mm black/white QR with a quiet zone; check A4 scale/margins and your printer before attachment. Status and custody changes do not change the URL. Purged IDs return 404; archived/deleted records retain existing protected read-only behaviour.
+
+**Local setup:** this checkout currently configures `APP_URL=http://localhost:8000`, although the normal Herd address is `http://inventory-management.test/`. Review and correct the private configuration yourself before printing real labels; it was not changed automatically. Labels warn when that address differs from the current site. A phone must resolve and reach the configured hostname/server over an authorised network. Local `.test` names are not automatically reachable from phones. No tunnel, firewall or public exposure has been configured. Moving to another hostname requires reprinting labels or maintaining the old internal address.
+
+Location details → **Print inventory** shows all current stock positions and physically located equipment, including assigned recipients and maintenance units, with a generation time in MYT. It excludes archived/deleted records and sub-locations, keeps equipment separate from quantities, and does not change data. Print CSS repeats table headers and avoids splitting rows; large reports load the full location for printing.
+
+Dashboard → **View restock watchlist**, or Current Stock → **Below minimum**, uses active stock Items and active Locations. Each row shows `max(minimum − recorded, 0)` in its own unit and offers administrators a prefilled Receive link. Computation uses scaled decimal strings/integers, including four-place boundary cases; storage and StockManager arithmetic are unchanged. These are threshold shortages, not purchasing recommendations. Physical counts and receipts update the watchlist immediately.
+
+Verification-only QR decoding used temporary ZXing/resvg tools, not project dependencies. Composer currently reports 18 advisories in four existing Laravel/Symfony packages; the QR package has no reported advisory. Framework updates need a separate maintenance review. Physical printing and phone reachability remain environment checks.
 
 ## Delete and Archive
 

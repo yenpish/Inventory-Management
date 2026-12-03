@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\QuantityFormatter;
 use Database\Factories\StockBalanceFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
 use Illuminate\Database\Eloquent\Attributes\Scope;
@@ -46,6 +47,16 @@ class StockBalance extends Model
         static::deleting(function (StockBalance $balance): never {
             throw new LogicException('Stock balances cannot be deleted. Record an adjustment instead.');
         });
+    }
+
+    public function shortage(): string
+    {
+        if ($this->minimum_quantity === null) {
+            return '0';
+        }
+        $shortage = max(0, (int) str_replace('.', '', $this->minimum_quantity) - (int) str_replace('.', '', $this->quantity));
+
+        return QuantityFormatter::format(intdiv($shortage, 10000).'.'.str_pad((string) ($shortage % 10000), 4, '0', STR_PAD_LEFT));
     }
 
     public function item(): BelongsTo

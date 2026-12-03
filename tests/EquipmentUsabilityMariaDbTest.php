@@ -5,7 +5,9 @@ use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\User;
+use App\StockManager;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Str;
 use Symfony\Component\Process\Process;
 use Tests\TestCase;
 
@@ -35,8 +37,17 @@ test('isolated MariaDB equipment registration preserves its initial event', func
         Item::factory()->create(['tracking_type' => 'asset', 'code' => 'DEMO-LAPTOP', 'name' => str_repeat('Fictional office laptop ', 4)]);
         Location::factory()->create(['code' => 'DEMO-HQ', 'name' => 'Fictional headquarters']);
         Location::factory()->create(['code' => 'DEMO-BRANCH', 'name' => 'Fictional branch']);
-        if (getenv('INVENTORY_EQUIPMENT_BROWSER') === '1') {
-            $browser = new Process([PHP_BINARY, base_path('artisan'), 'serve', '--host=127.0.0.1', '--port=8010', '--no-reload', '--no-interaction'], base_path(), ['APP_ENV' => 'local', 'DB_CONNECTION' => 'mysql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => '3311', 'DB_DATABASE' => $database, 'DB_URL' => '', 'APP_CONFIG_CACHE' => base_path('bootstrap/cache/'.$database.'.php'), 'SESSION_DRIVER' => 'database', 'SESSION_CONNECTION' => 'mysql', 'SESSION_COOKIE' => 'inventory_equipment_review', 'CACHE_STORE' => 'array', 'INVENTORY_LOCAL_MAINTENANCE' => 'false'], timeout: 1200);
+        if (getenv('INVENTORY_EQUIPMENT_BROWSER') === 'tracking') {
+            $place = Location::where('code', 'DEMO-BRANCH')->sole();
+            $stock = app(StockManager::class);
+            $paper = Item::factory()->create(['tracking_type' => 'stock', 'code' => 'DEMO-PAPER', 'name' => 'Fictional A4 paper', 'unit_of_measure' => 'ream']);
+            $stock->receive($paper, $place, '12', $actor);
+            $stock->count($paper, $place, '4.25', '12', '10', 'Fictional physical count', $actor, (string) Str::uuid());
+            Equipment::factory()->count(24)->create(['item_id' => Item::where('code', 'DEMO-LAPTOP')->sole()->id, 'location_id' => $place->id]);
+            Equipment::factory()->create(['asset_tag' => 'DEMO-MAINTENANCE', 'item_id' => Item::where('code', 'DEMO-LAPTOP')->sole()->id, 'location_id' => $place->id, 'status' => 'maintenance']);
+        }
+        if (in_array(getenv('INVENTORY_EQUIPMENT_BROWSER'), ['1', 'tracking'], true)) {
+            $browser = new Process([PHP_BINARY, base_path('artisan'), 'serve', '--host=127.0.0.1', '--port=8010', '--no-reload', '--no-interaction'], base_path(), ['APP_ENV' => 'local', 'APP_URL' => 'http://127.0.0.1:8010', 'DB_CONNECTION' => 'mysql', 'DB_HOST' => '127.0.0.1', 'DB_PORT' => '3311', 'DB_DATABASE' => $database, 'DB_URL' => '', 'APP_CONFIG_CACHE' => base_path('bootstrap/cache/'.$database.'.php'), 'SESSION_DRIVER' => 'database', 'SESSION_CONNECTION' => 'mysql', 'SESSION_COOKIE' => 'inventory_equipment_review', 'CACHE_STORE' => 'array', 'INVENTORY_LOCAL_MAINTENANCE' => 'false'], timeout: 1200);
             $browser->start();
             expect($browser->waitUntil(fn (string $type, string $chunk): bool => str_contains($chunk, '8010')))->toBeTrue();
             fwrite(STDOUT, 'BROWSER_READY DONE_FILE='.$done."\n");
@@ -48,6 +59,9 @@ test('isolated MariaDB equipment registration preserves its initial event', func
             $unit = Equipment::where('asset_tag', 'USE-01')->sole();
             expect($unit->events()->where('action', 'registered')->count())->toBe(1);
             expect($unit->assignments()->count())->toBeGreaterThanOrEqual(1);
+            if (getenv('INVENTORY_EQUIPMENT_BROWSER') === 'tracking') {
+                expect(Item::where('code', 'DEMO-PAPER')->sole()->stockBalances()->sole()->quantity)->toBe('10.0000');
+            }
         } else {
             $this->actingAs($actor)->post(route('equipment.store'), ['item_id' => Item::sole()->id, 'location_id' => Location::first()->id, 'asset_tag' => 'USE-01', 'brand' => 'Fictional', 'model' => 'Laptop', 'status' => 'available'])->assertSessionHasNoErrors();
             $unit = Equipment::sole();

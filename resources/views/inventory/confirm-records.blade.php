@@ -3,10 +3,21 @@
     $heading = match($action) { 'permanent' => 'Delete permanently', 'recover' => 'Restore', default => ucfirst($action) }.' '.($single ? $rows[0]['name'] : count($rows).' records').'?';
     $blocked = in_array($action, ['delete', 'permanent'], true) ? $deletion['blocked'] : (collect($rows)->firstWhere('reason', '!=', null)['reason'] ?? null);
     $relatedCount = in_array($action, ['delete', 'permanent'], true) ? array_sum($deletion['counts']) - count($rows) : 0;
+    $cancelUrl = route($kind.'.index', $returnFilters ?? []);
+    if ($single && !in_array($action, ['recover', 'permanent'], true) && ($origin ?? null) !== 'listing' && in_array($kind, ['items', 'locations', 'equipment'], true)) {
+        $cancelUrl = route($kind.'.show', $rows[0]['id']);
+    }
 @endphp
 <x-app-layout :title="$heading" :wrap-title="true">
     <div class="mx-auto max-w-xl space-y-3 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
         <x-form-errors />
+        <p class="text-sm text-slate-600">{{ match($action) {
+            'delete' => 'Move '.($single ? 'this record' : 'these records').' to Deleted Items. You can restore '.($single ? 'it' : 'them').' later. History is retained.',
+            'archive' => 'Remove from active use and keep the record and history. You can restore it later.',
+            'restore' => 'Return to active use. Existing history is retained.',
+            'recover' => 'Restore from Deleted Items. Previously archived records remain archived.',
+            'permanent' => 'Permanently delete the selected records. This cannot be undone.',
+        } }}</p>
         @if(!$single)
             <ul aria-label="Selected records" class="max-h-60 space-y-2 overflow-y-auto text-sm">
                 @foreach($rows as $row)
@@ -34,15 +45,15 @@
             <form method="POST" action="{{ route(in_array($action, ['recover', 'permanent'], true) ? 'deleted-records.store' : 'record-batches.store') }}" class="space-y-3" data-submit-once>
                 @csrf
                 <input type="hidden" name="token" value="{{ $token }}">
-                @if(!in_array($action, ['delete', 'recover', 'permanent'], true))<x-record-input name="confirmation" label="Type CONFIRM" placeholder="CONFIRM" required />@endif
-                @if($action === 'permanent' && $relatedCount > 0)<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="erase_history" value="1" required class="mt-1 shrink-0"><span>Permanently remove the related history.</span></label>@endif
+
+                @if($action === 'permanent')<label class="flex items-start gap-2 text-sm"><input type="checkbox" name="erase_history" value="1" required class="mt-1 shrink-0"><span>I understand these records{{ $relatedCount > 0 ? ' and their history' : '' }} cannot be recovered.</span></label>@endif
                 <div class="flex flex-wrap justify-end gap-2">
-                    <a class="button-secondary" href="{{ route($kind.'.index') }}">Cancel</a>
+                    <a class="button-secondary" href="{{ $cancelUrl }}">Cancel</a>
                     <button class="{{ in_array($action, ['delete', 'permanent'], true) ? 'button-danger' : 'button-primary' }}">{{ match($action) { 'delete' => 'Delete', 'permanent' => 'Delete permanently', 'recover' => 'Restore', default => ucfirst($action) } }}</button>
                 </div>
             </form>
         @else
-            <div class="flex justify-end"><a class="button-secondary" href="{{ route($kind.'.index') }}">Cancel</a></div>
+            <div class="flex justify-end"><a class="button-secondary" href="{{ $cancelUrl }}">Cancel</a></div>
         @endunless
     </div>
 </x-app-layout>

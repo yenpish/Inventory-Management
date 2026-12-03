@@ -6,6 +6,7 @@ use App\Http\Requests\EquipmentFilterRequest;
 use App\Http\Requests\EquipmentMetadataRequest;
 use App\Http\Requests\StoreEquipmentRequest;
 use App\Models\Equipment;
+use App\Models\EquipmentEvent;
 use App\Models\Item;
 use App\Models\Location;
 use App\RecordManager;
@@ -59,6 +60,7 @@ class EquipmentController extends Controller
 
         return view('equipment.index', [
             'equipment' => $equipment,
+            'hasEquipment' => Equipment::withTrashed()->whereNull('removed_at')->exists(),
             'recordActions' => auth()->user()->can('manage-inventory') ? app(RecordManager::class)->actions($equipment->getCollection()) : [],
             'itemOptions' => Item::withTrashed()->whereNull('removed_at')->where('tracking_type', 'asset')->orderBy('name')->pluck('name', 'id'),
             'locationOptions' => Location::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
@@ -88,7 +90,18 @@ class EquipmentController extends Controller
                 if ($location === null || $location->trashed() || ! $location->is_active) {
                     throw ValidationException::withMessages(['location_id' => 'Choose an active location.']);
                 }
-                Equipment::create($data);
+                $equipment = Equipment::create($data);
+                $event = new EquipmentEvent;
+                $event->equipment_id = $equipment->id;
+                $event->user_id = $request->user()->id;
+                $event->action = 'registered';
+                $event->from_location_id = $equipment->location_id;
+                $event->to_location_id = $equipment->location_id;
+                $event->status_before = $equipment->status;
+                $event->status_after = $equipment->status;
+                $event->reason = 'Initial state: '.Equipment::Statuses[$equipment->status];
+                $event->occurred_at = $equipment->created_at;
+                $event->save();
             }, attempts: 3);
         } catch (UniqueConstraintViolationException $exception) {
             throw ValidationException::withMessages(['asset_tag' => 'This asset tag is already registered.']);

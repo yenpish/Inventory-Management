@@ -14,6 +14,10 @@
     @foreach([($record->trashed() ? 'restore' : 'archive') => ($record->trashed() ? 'Restore' : 'Archive'), 'delete' => 'Delete'] as $action => $caption)
         <form method="POST" action="{{ route('record-batches.preview') }}">
             @csrf
+        @foreach(request()->only(['q', 'status', 'records', 'item', 'location', 'category', 'tracking_type', 'page']) as $filter => $value)
+            @if(is_scalar($value))<input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">@endif
+        @endforeach
+            <input type="hidden" name="origin" value="{{ $showIdentityLinks ? 'listing' : 'detail' }}">
             <input type="hidden" name="kind" value="{{ $kind }}"><input type="hidden" name="ids[]" value="{{ $record->id }}"><input type="hidden" name="action" value="{{ $action }}">
             <button class="font-medium hover:underline {{ $action === 'delete' ? 'text-red-700' : 'text-slate-700' }}" aria-label="{{ $caption }} {{ $label }}">{{ $caption }}</button>
         </form>

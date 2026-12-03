@@ -17,7 +17,7 @@ class EquipmentLifecycleManager
 {
     public function record(Equipment $equipment, string $action, ?Location $destination, string $reason, User $actor, string $submissionKey): EquipmentEvent
     {
-        if (! array_key_exists($action, EquipmentEvent::Labels) || ! Str::isUuid($submissionKey) || trim($reason) === '' || mb_strlen($reason) > 1000) {
+        if (! in_array($action, ['transfer', 'repair', 'complete-repair', 'retire', 'dispose'], true) || ! Str::isUuid($submissionKey) || trim($reason) === '' || mb_strlen($reason) > 1000) {
             throw ValidationException::withMessages(['reason' => 'Choose an action and provide a reason with a valid submission.']);
         }
         if (in_array($action, ['retire', 'dispose'], true) && $destination !== null) {

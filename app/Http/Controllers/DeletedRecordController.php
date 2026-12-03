@@ -45,7 +45,7 @@ class DeletedRecordController extends Controller
         $request->validate(['token' => ['required', 'string']]);
         $scope = $operations->open($request->user(), $request->string('token')->toString());
         abort_unless(($scope['purpose'] ?? null) === 'deleted-records' && in_array($scope['action'] ?? null, ['recover', 'permanent'], true), 422);
-        if ($scope['action'] === 'permanent' && array_sum($scope['deletion']['counts']) > count($scope['rows'])) {
+        if ($scope['action'] === 'permanent') {
             $request->validate(['erase_history' => ['accepted']], ['erase_history.accepted' => 'Confirm permanent removal of the related history.']);
         }
         $result = $manager->confirm($request->user(), $scope, $operations);

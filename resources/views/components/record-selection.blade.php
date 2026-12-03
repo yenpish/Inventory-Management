@@ -1,7 +1,11 @@
-@props(['kind'])
+@props(['kind', 'records'])
+@if($records->isNotEmpty())
 @can('manage-inventory')
     <form id="bulk-records" method="POST" action="{{ route('record-batches.preview') }}" class="record-toolbar mb-3 flex min-h-8 flex-wrap items-center gap-3 text-xs" data-record-selection>
         @csrf
+        @foreach(request()->only(['q', 'status', 'records', 'item', 'location', 'category', 'tracking_type', 'page']) as $filter => $value)
+            @if(is_scalar($value))<input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">@endif
+        @endforeach<input type="hidden" name="origin" value="listing">
         <input type="hidden" name="kind" value="{{ $kind }}">
         <input type="checkbox" data-select-all aria-label="Select all displayed records" title="Select all displayed records" class="size-4 rounded border-slate-300 accent-emerald-700">
         <span class="text-slate-500 tabular-nums" role="status" aria-live="polite" data-selected-count>0 selected</span>
@@ -15,3 +19,5 @@
         <noscript><button name="action" value="delete">Delete</button> · <button name="action" value="archive">Archive</button> · <button name="action" value="restore">Restore</button></noscript>
     </form>
 @endcan
+
+@endif

@@ -2,6 +2,7 @@
     <x-filters :reset-url="route('deleted-records.index')" placeholder="Name, code or asset tag">
         <x-select-filter name="kind" label="Record type" :options="['categories' => 'Categories', 'items' => 'Items', 'locations' => 'Locations', 'equipment' => 'Equipment']" placeholder="All records" />
     </x-filters>
+    @if($records->isNotEmpty())
     <form id="bulk-records" method="POST" action="{{ route('deleted-records.preview') }}" class="record-toolbar mb-3 flex min-h-8 flex-wrap items-center gap-3 text-xs" data-record-selection>
         @csrf
         <input type="checkbox" data-select-all aria-label="Select all displayed records" class="size-4 accent-emerald-700">
@@ -9,6 +10,7 @@
         <div class="flex flex-wrap gap-3" data-selection-actions hidden><button name="action" value="recover">Restore</button><button name="action" value="permanent" class="text-red-700">Delete permanently</button><button type="button" data-clear-selection>Clear selection</button></div>
         <noscript><button name="action" value="recover">Restore</button><button name="action" value="permanent">Delete permanently</button></noscript>
     </form>
+    @endif
     <x-table-panel :records="$records" label="Deleted Items" empty-title="No deleted records" empty-description="">
         <table class="data-table wide-data-table" aria-label="Deleted records"><thead><tr><th><span class="sr-only">Selection</span></th><th>Record</th><th>Type</th><th>Deleted</th><th>Actions</th></tr></thead><tbody>
             @foreach($records as $record)

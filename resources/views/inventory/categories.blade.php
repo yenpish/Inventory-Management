@@ -1,7 +1,7 @@
 <x-app-layout title="Categories">
     @can('manage-inventory')<div class="mb-4"><a class="button-primary" href="{{ route('catalog.create', ['kind' => 'categories']) }}">Add category</a></div>@endcan
     <x-filters :reset-url="route('categories.index')" placeholder="Category name or code"><x-status-filter /></x-filters>
-    <x-record-selection kind="categories" />
+    <x-record-selection kind="categories" :records="$categories" />
     <x-table-panel :records="$categories" label="Categories" empty-title="No categories found" empty-description="">
         <table class="data-table wide-data-table" aria-label="Categories">
             <thead><tr>@can('manage-inventory')

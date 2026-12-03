@@ -10,7 +10,7 @@ class EquipmentEvent extends Model
 {
     public bool $submissionReplayed = false;
 
-    public const array Labels = ['transfer' => 'Transferred', 'repair' => 'Sent for repair', 'complete-repair' => 'Repair completed', 'retire' => 'Retired', 'dispose' => 'Disposed'];
+    public const array Labels = ['registered' => 'Registered', 'transfer' => 'Transferred', 'repair' => 'Sent for repair', 'complete-repair' => 'Repair completed', 'retire' => 'Retired', 'dispose' => 'Disposed'];
 
     protected static function booted(): void
     {

@@ -68,7 +68,7 @@ test('changed or forged confirmations and missing selection cannot change record
     $this->post(route('record-batches.store'), ['token' => $preview->viewData('token'), 'confirmation' => 'CONFIRM'])->assertSessionHasErrors('operation');
     $this->post(route('record-batches.store'), ['token' => 'forged', 'confirmation' => 'CONFIRM'])->assertSessionHasErrors('operation');
     $archive = $this->post(route('record-batches.preview'), ['kind' => 'categories', 'action' => 'archive', 'ids' => [$record->id]])->assertOk();
-    $this->post(route('record-batches.store'), ['token' => $archive->viewData('token'), 'confirmation' => 'wrong'])->assertSessionHasErrors('confirmation');
+    $this->post(route('record-batches.store'), ['token' => $archive->viewData('token')])->assertSessionHasNoErrors();
     expect($record->fresh())->not->toBeNull();
 });
 

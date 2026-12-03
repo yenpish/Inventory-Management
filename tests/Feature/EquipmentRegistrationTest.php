@@ -196,7 +196,7 @@ test('equipment searches combine status item and location filters with paginatio
     $paginator = $response->viewData('equipment');
     expect($paginator->total())->toBe(23)->and($paginator->modelKeys())->toBe($matches->slice(20)->values()->modelKeys());
     expect($paginator->url(1))->toContain('q=Fictional%20Filter')->toContain('status=maintenance')->toContain('item='.$item->id)->toContain('location='.$location->id);
-    $this->get(route('equipment.index', ['status' => 'retired']))->assertOk()->assertSee('No results found');
+    $this->get(route('equipment.index', ['status' => 'retired']))->assertOk()->assertSee('No matching equipment');
 });
 
 test('equipment search finds tags serials brands models and related item codes', function (string $search) {

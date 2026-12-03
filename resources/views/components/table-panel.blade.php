@@ -1,11 +1,11 @@
 @props(['records', 'label', 'emptyTitle' => 'No results found', 'emptyDescription' => 'Try another search or clear the filters.'])
 @php
-    $hasFilters = count(array_filter(request()->only(['q', 'category', 'tracking_type', 'location', 'item', 'balance', 'type', 'from', 'to']), fn ($value) => filled($value))) > 0
+    $hasFilters = count(array_filter(request()->only(['q', 'category', 'tracking_type', 'location', 'item', 'balance', 'type', 'from', 'to', 'records', 'kind', 'operational']), fn ($value) => filled($value))) > 0
         || in_array(request('status'), ['active', 'inactive', 'archived', 'all', 'available', 'assigned', 'maintenance', 'retired', 'disposed'], true);
 @endphp
 <section class="min-w-0 rounded-xl border border-slate-200 bg-white" aria-label="{{ $label }}">
     @if($records->isEmpty())
-        <x-empty-state :title="$hasFilters ? 'No results found' : $emptyTitle" :description="$hasFilters ? 'Try another search or clear the filters.' : $emptyDescription" />
+        <x-empty-state :title="$hasFilters ? ($label === 'Equipment' ? 'No matching equipment' : 'No results found') : $emptyTitle" :description="$hasFilters ? 'Try another search or clear the filters.' : $emptyDescription" />
         @isset($emptyActions)<div class="px-4 pb-6 text-center">{{ $emptyActions }}</div>@endisset
     @else
         <div class="table-viewport">{{ $slot }}</div>

@@ -73,3 +73,12 @@ test('return confirmation escapes recipient details', function () {
     $assignment = app(EquipmentAssignmentManager::class)->assign($other, '<script>fictional()</script>', null, $this->actor);
     $this->actingAs($this->actor)->get(route('equipment.return.confirm', [$other, $assignment]))->assertOk()->assertSee('&lt;script&gt;fictional()&lt;/script&gt;', false)->assertDontSee('<script>fictional()</script>', false);
 });
+
+test('ordinary return is the final assigned equipment operation', function () {
+    $page = $this->actingAs($this->actor)->get(route('equipment.show', $this->unit))->assertOk();
+    $document = new DOMDocument;
+    @$document->loadHTML($page->getContent());
+    $xpath = new DOMXPath($document);
+    $actions = $xpath->query('//main//a[normalize-space(.)="Transfer" or normalize-space(.)="Replace equipment" or normalize-space(.)="Return for repair" or normalize-space(.)="Return equipment"]');
+    expect(array_map(fn (DOMNode $node): string => trim($node->textContent), iterator_to_array($actions)))->toBe(['Transfer', 'Replace equipment', 'Return for repair', 'Return equipment']);
+});

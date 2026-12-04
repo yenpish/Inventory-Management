@@ -23,10 +23,10 @@
             $isCurrent = request()->routeIs($route)
                 || ($route === 'replacements.index' && request()->routeIs('replacements.*'))
                 || ($route === 'stocktakes.index' && request()->routeIs('stocktakes.*', 'counts.*'))
-                || ($route === 'equipment.index' && request()->routeIs('equipment.*'))
-                || ($route === 'balances.index' && request()->routeIs('stock.*', 'transfers.*'))
+                || ($route === 'equipment.index' && request()->routeIs('equipment.*', 'labels.*'))
+                || ($route === 'balances.index' && request()->routeIs('stock.*', 'transfers.*', 'minimums.*'))
                 || ($route === 'items.index' && request()->routeIs('items.show'))
-                || ($route === 'locations.index' && request()->routeIs('locations.show'))
+                || ($route === 'locations.index' && request()->routeIs('locations.*'))
                 || (request()->routeIs('catalog.*') && $route === request()->route('kind').'.index');
         @endphp
         <a href="{{ route($route) }}" aria-label="{{ $label }}" @unless($mobile) aria-describedby="nav-tip-{{ $loop->index }}" @endunless

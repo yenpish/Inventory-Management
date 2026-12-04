@@ -21,6 +21,15 @@ function navigationDocument(string $html): DOMXPath
     return new DOMXPath($document);
 }
 
+test('minimum forms labels and location reports keep their owning sidebar section active', function () {
+    $unit = Equipment::factory()->create();
+    foreach ([route('minimums.edit') => 'balances.index', route('labels.show', $unit) => 'equipment.index', route('locations.snapshot', $unit->location) => 'locations.index'] as $url => $section) {
+        $page = $this->get($url)->assertOk();
+        $xpath = navigationDocument($page->getContent());
+        expect($xpath->query('//a[@href="'.route($section).'" and @aria-current="page"]')->length)->toBe(2);
+    }
+});
+
 test('deleted items has one administrator sidebar home outside the account menu', function () {
     $page = $this->get(route('deleted-records.index'))->assertOk();
     $xpath = navigationDocument($page->getContent());
@@ -50,7 +59,7 @@ test('contextual counting uses the common worksheet and excludes unavailable ite
     }
     $archived->delete();
     $page = $this->get(route('stocktakes.create', ['item' => $item->id, 'location' => $location->id]))->assertOk()->assertSee($item->code)->assertDontSee($other->code)->assertDontSee($archived->code);
-    $page->assertSee('Count an unlisted item or change a minimum');
+    $page->assertSee('Count an unlisted item')->assertSee('Set minimum')->assertSee(route('minimums.edit', ['location' => $location->id, 'item' => $item->id]));
     $this->get(route('stocktakes.create', ['location' => $location->id]))->assertOk()->assertSee($other->code)->assertDontSee($archived->code);
     $this->get(route('stocktakes.create', ['item' => $archived->id]))->assertNotFound();
     $asset = Item::factory()->create(['tracking_type' => 'asset']);

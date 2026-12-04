@@ -22,6 +22,31 @@ class StockManager
 
     private const int MaximumQuantity = 999999999999999999;
 
+    public function setMinimum(Item $item, Location $location, mixed $minimum, ?string $expectedMinimum): StockBalance
+    {
+        $threshold = $minimum === null ? null : $this->formatQuantity($this->parseCountQuantity($minimum, 'minimum_quantity'));
+
+        return DB::transaction(function () use ($item, $location, $threshold, $expectedMinimum): StockBalance {
+            $lockedItem = Item::withTrashed()->whereKey($item->id)->lockForUpdate()->firstOrFail();
+            $lockedLocation = Location::withTrashed()->whereKey($location->id)->lockForUpdate()->firstOrFail();
+            if ($lockedItem->trashed() || ! $lockedItem->is_active || $lockedItem->tracking_type !== 'stock' || $lockedLocation->trashed() || ! $lockedLocation->is_active) {
+                throw ValidationException::withMessages(['minimum_quantity' => 'Choose an active stock item and location.']);
+            }
+            $balance = StockBalance::where('item_id', $item->id)->where('location_id', $location->id)->lockForUpdate()->first();
+            if ($balance?->minimum_quantity !== $expectedMinimum) {
+                throw ValidationException::withMessages(['minimum_quantity' => 'The minimum changed. Check the current value and save again.']);
+            }
+            if ($balance === null && $threshold === null) {
+                throw ValidationException::withMessages(['minimum_quantity' => 'Enter a minimum for this new stock position.']);
+            }
+            $balance ??= new StockBalance(['item_id' => $item->id, 'location_id' => $location->id, 'quantity' => '0.0000']);
+            $balance->minimum_quantity = $threshold;
+            $balance->save();
+
+            return $balance;
+        }, attempts: 3);
+    }
+
     /** @return array<string, string|null> */
     public function previewCount(Item $item, Location $location, mixed $counted, mixed $minimum): array
     {

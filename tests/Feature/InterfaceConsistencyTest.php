@@ -17,7 +17,7 @@ beforeEach(function () {
 });
 
 test('dashboard avoids empty panels and keeps history and operational destinations accessible', function () {
-    $page = $this->get(route('dashboard'))->assertOk()->assertSee('No minimum levels configured')->assertSee('Not configured')->assertSee('Stock positions below minimum')->assertSee(route('counts.create'), false)->assertSee('No recent activity.')->assertDontSee('No stock below minimum.');
+    $page = $this->get(route('dashboard'))->assertOk()->assertSee('No minimum levels configured')->assertSee('Not configured')->assertSee('Stock positions below minimum')->assertSee('Configure minimums')->assertSee(route('balances.index'), false)->assertDontSee(route('counts.create'), false)->assertSee('No recent activity.')->assertDontSee('No stock below minimum.');
     foreach (['stocktakes.index', 'replacements.index', 'movements.index'] as $route) {
         $page->assertSee(route($route), false);
     }

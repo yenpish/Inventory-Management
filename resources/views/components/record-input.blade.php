@@ -8,11 +8,11 @@
             <span class="font-normal text-slate-500">(optional)</span>
         @endif
     </label>
-    <input id="{{ $name }}" name="{{ $name }}" value="{{ old($name, $value) }}" maxlength="255" placeholder="{{ $placeholder }}"
+    <input id="{{ $name }}" name="{{ $name }}" value="{{ old($name, $value) }}" placeholder="{{ $placeholder }}"
         @required($required)
         @if($hint || $errors->has($name)) aria-describedby="{{ $name }}-feedback" @endif
         @if($errors->has($name)) aria-invalid="true" @endif
-        {{ $attributes->class(['form-control mt-1']) }}>
+        {{ $attributes->merge(['maxlength' => 255])->class(['form-control mt-1']) }}>
     @if($hint || $errors->has($name))
         <div id="{{ $name }}-feedback" class="mt-1 text-xs leading-relaxed">
             @if($hint)

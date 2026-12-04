@@ -41,7 +41,7 @@ test('isolated SQLite browser fixture shows empty and populated interface states
         $location = Location::factory()->create(['code' => 'DEMO-BRANCH', 'name' => 'Fictional branch']);
         Location::factory()->create(['code' => 'DEMO-EMPTY', 'name' => 'Fictional empty room', 'parent_id' => $location->id]);
         $paper = Item::factory()->create(['tracking_type' => 'stock', 'name' => 'Fictional A4 paper', 'code' => 'DEMO-PAPER', 'unit_of_measure' => 'ream']);
-        app(StockManager::class)->receive($paper, $location, '4.25', $actor);
+        app(StockManager::class)->receive($paper, $location, '7', $actor);
         $balance = $paper->stockBalances()->sole();
         $balance->minimum_quantity = '10';
         $balance->save();
@@ -66,7 +66,7 @@ test('isolated SQLite browser fixture shows empty and populated interface states
             usleep(100000);
         }
         expect(is_file($prefix.'.done'))->toBeTrue();
-        expect($paper->stockBalances()->sole()->quantity)->toBe('4.2500');
+        expect($paper->stockBalances()->sole()->quantity)->toBe('7.0000');
         expect(Equipment::where('asset_tag', 'DEMO-ASSIGNED')->sole()->currentAssignment()->exists())->toBeTrue();
     } finally {
         if ($server !== null && $server->isRunning()) {

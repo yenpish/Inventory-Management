@@ -14,6 +14,7 @@ use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StockMinimumController;
 use App\Http\Controllers\StocktakeController;
 use App\Http\Controllers\StockTransferController;
 use Illuminate\Support\Facades\Route;
@@ -44,6 +45,8 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/stock-minimums/edit', [StockMinimumController::class, 'edit'])->name('minimums.edit');
+    Route::put('/stock-minimums', [StockMinimumController::class, 'update'])->name('minimums.update');
     Route::get('/equipment/{equipment}/replace', [EquipmentReplacementController::class, 'create'])->name('replacements.create');
     Route::post('/equipment/{equipment}/replace/preview', [EquipmentReplacementController::class, 'preview'])->name('replacements.preview');
     Route::post('/replacements', [EquipmentReplacementController::class, 'store'])->name('replacements.store');

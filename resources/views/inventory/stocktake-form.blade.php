@@ -23,5 +23,5 @@
             </form>
         @endif
     @endif
-    <a class="page-back mt-3" href="{{ route('counts.create', ['location' => $location?->id, 'item' => $item?->id]) }}">Count an unlisted item or change a minimum</a>
+    <div class="mt-3 flex flex-wrap gap-2"><a class="button-secondary" href="{{ route('counts.create', ['location' => $location?->id, 'item' => $item?->id]) }}">Count an unlisted item</a><a class="button-secondary" href="{{ route('minimums.edit', ['location' => $location?->id, 'item' => $item?->id]) }}">Set minimum</a></div>
 </x-app-layout>

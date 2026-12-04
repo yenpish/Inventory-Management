@@ -4,7 +4,7 @@
     $viewUrl = match($kind) { 'categories' => route('items.index', ['category' => $record->id]), 'equipment' => route('equipment.show', $record), default => route($kind.'.show', $record) };
 @endphp
 @if(!$record->removed_at)
-<div class="cell-content record-actions">
+<div class="cell-content record-actions {{ $showIdentityLinks ? '' : 'record-actions-detail' }}">
     @if($showIdentityLinks)
     <a href="{{ $viewUrl }}" class="font-medium text-emerald-800 hover:underline">View<span class="sr-only"> {{ $label }}</span></a>
     @unless($record->trashed())
@@ -19,7 +19,7 @@
         @endforeach
             <input type="hidden" name="origin" value="{{ $showIdentityLinks ? 'listing' : 'detail' }}">
             <input type="hidden" name="kind" value="{{ $kind }}"><input type="hidden" name="ids[]" value="{{ $record->id }}"><input type="hidden" name="action" value="{{ $action }}">
-            <button class="font-medium hover:underline {{ $action === 'delete' ? 'text-red-700' : 'text-slate-700' }}" aria-label="{{ $caption }} {{ $label }}">{{ $caption }}</button>
+            <button class="{{ $showIdentityLinks ? ('font-medium hover:underline '.($action === 'delete' ? 'text-red-700' : 'text-slate-700')) : ($action === 'delete' ? 'button-danger-secondary' : 'button-secondary') }}" aria-label="{{ $caption }} {{ $label }}">{{ $caption }}</button>
         </form>
     @endforeach
 </div>

@@ -147,13 +147,13 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
 @layer components {
     .page-back { @apply inline-flex items-center gap-1 rounded-md px-1.5 py-1 text-xs font-medium text-slate-600 hover:bg-slate-200/60 hover:text-slate-900 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600; }
 }
-.record-actions :is(a, button), .record-toolbar button {
+.record-actions:not(.record-actions-detail) :is(a, button), .record-toolbar button {
     border-radius: .375rem;
     padding: .35rem .4rem;
     min-height: 1.875rem;
 }
 .record-actions > * { flex: 0 0 auto; }
-.record-actions :is(a, button):hover, .record-toolbar button:hover { background: var(--color-slate-100); }
+.record-actions:not(.record-actions-detail) :is(a, button):hover, .record-toolbar button:hover { background: var(--color-slate-100); }
 .record-actions .text-red-700:hover, .record-toolbar .text-red-700:hover { background: var(--color-red-50); color: var(--color-red-800); }
 .record-actions :is(a, button):focus-visible, .record-toolbar button:focus-visible { outline: 2px solid var(--color-emerald-600); outline-offset: 2px; }
 
@@ -174,3 +174,13 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
     .inventory-report .data-table th, .inventory-report .data-table td { width: auto !important; }
     .asset-qr { color-adjust: exact; print-color-adjust: exact; }
 }
+
+@layer components {
+    .button-primary, .button-secondary, .button-danger, .button-danger-secondary { @apply min-h-9 gap-2 text-sm leading-5; }
+    .button-secondary { @apply text-slate-700 focus-visible:outline-offset-2; }
+    .button-danger-secondary { @apply inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-2 font-medium text-red-700 hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700; }
+}
+.record-actions-detail { gap: .5rem; }
+.record-actions-detail :is(a, button) { min-height: 2.25rem; }
+
+@layer components { .button-primary, .button-danger { @apply border border-transparent; } }

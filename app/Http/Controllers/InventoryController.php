@@ -25,6 +25,7 @@ class InventoryController extends Controller
         $maintenance = Equipment::where('status', 'maintenance');
 
         return view('inventory.dashboard', [
+            'minimumPositionCount' => (clone $stock)->whereNotNull('minimum_quantity')->count(),
             'queues' => [
                 'low' => (clone $stock)->whereColumn('quantity', '<', 'minimum_quantity')->count(),
                 'uncounted' => (clone $stock)->uncounted()->count(),
@@ -110,6 +111,8 @@ class InventoryController extends Controller
             ->when($request->validated('balance') === 'low', fn (Builder $query) => $query->whereColumn('quantity', '<', 'minimum_quantity'));
 
         return view('inventory.balances', [
+            'minimumPositionCount' => StockBalance::operational()->whereNotNull('minimum_quantity')->count(),
+            'lowPositionCount' => StockBalance::operational()->whereColumn('quantity', '<', 'minimum_quantity')->count(),
             'balances' => $query->orderBy('item_id')->orderBy('location_id')->paginate(20)->withQueryString(),
             'locationOptions' => Location::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
         ]);

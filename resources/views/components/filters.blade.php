@@ -1,4 +1,5 @@
 @props(['resetUrl', 'placeholder' => 'Name or code'])
+@php($filtered = collect(request()->only(['q', 'category', 'tracking_type', 'location', 'item', 'balance', 'type', 'from', 'to', 'records', 'kind', 'status', 'count_status']))->contains(fn ($value) => filled($value)))
 <form action="{{ $resetUrl }}" method="GET" role="search" class="mb-4 flex min-w-0 flex-wrap items-end gap-3 rounded-xl border border-slate-200 bg-white p-3">
     <label class="search-field block text-xs font-medium text-slate-600">
         <span class="mb-1.5 block">Search</span>
@@ -6,7 +7,8 @@
     </label>
     {{ $slot }}
     <div class="flex min-w-0 flex-wrap gap-2">
-        <button type="submit" class="button-primary">Apply</button>
+        <button type="submit" class="button-secondary">Apply</button>
+        @if($filtered)<span class="inline-flex items-center text-xs font-medium text-emerald-800" role="status">Filters applied</span>@endif
         <a href="{{ $resetUrl }}" class="button-secondary">Clear</a>
     </div>
     @if($errors->any())

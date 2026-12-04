@@ -54,5 +54,5 @@ test('dashboard links completed sessions and replacements without fabricated sta
 });
 
 test('empty operational dashboard reports zero queues and honest empty states', function () {
-    $this->get(route('dashboard'))->assertOk()->assertViewHas('queues', ['low' => 0, 'uncounted' => 0, 'maintenance' => 0, 'spares' => 0])->assertSee('No completed stocktakes.')->assertSee('No completed replacements.')->assertSee('No stock transactions yet');
+    $this->get(route('dashboard'))->assertOk()->assertViewHas('queues', ['low' => 0, 'uncounted' => 0, 'maintenance' => 0, 'spares' => 0])->assertSee('No recent activity.')->assertSee('No minimum levels configured.')->assertDontSee('No stock below minimum.');
 });

@@ -28,7 +28,7 @@ test('asset QR contains a stable configured protected URL without recipient or s
     expect($xml->documentElement->localName)->toBe('svg');
     $this->get('/equipment/'.$unit->id)->assertRedirectToRoute('login')->assertSessionHas('url.intended', route('equipment.show', $unit));
     $viewer = User::factory()->create();
-    $this->actingAs($viewer)->get(route('labels.show', $unit))->assertOk()->assertSee('Label links use')->assertSee($image, false)->assertSee('href="'.$url.'"', false)->assertDontSee('Serial:');
+    $this->actingAs($viewer)->get('http://other-inventory.test/equipment/'.$unit->id.'/label')->assertOk()->assertSee('Label links use')->assertSee($image, false)->assertSee('href="'.$url.'"', false)->assertDontSee('Serial:');
     $admin = User::factory()->administrator()->create();
     app(EquipmentAssignmentManager::class)->assign($unit, 'Fictional Amina', null, $admin);
     expect($qr->image($unit->fresh()))->toBe($image);

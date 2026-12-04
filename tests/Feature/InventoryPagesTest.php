@@ -30,7 +30,7 @@ test('inventory pages provide navigation and sensible empty states', function (s
 
     expect($response->headers->get('Cache-Control'))->toContain('no-store');
 })->with([
-    ['dashboard', 'Dashboard', 'No stock transactions yet'],
+    ['dashboard', 'Dashboard', 'No recent activity.'],
     ['items.index', 'Items', 'No items found'],
     ['categories.index', 'Categories', 'No categories found'],
     ['locations.index', 'Locations', 'No locations found'],

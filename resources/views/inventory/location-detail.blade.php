@@ -1,8 +1,15 @@
 <x-app-layout :title="$location->name" :wrap-title="true" :back-url="route($location->removed_at && auth()->user()->can('manage-inventory') ? 'deleted-records.index' : 'locations.index')" :back-label="$location->removed_at && auth()->user()->can('manage-inventory') ? 'Deleted Items' : 'Locations'">
-    <div class="mb-3 flex flex-wrap items-center justify-between gap-3">
-        <div class="flex min-w-0 flex-wrap items-center gap-2 text-sm"><span class="font-mono text-slate-500">{{ $location->code }}</span>@if($location->parent)<a class="text-emerald-800 hover:underline" href="{{ route('locations.show', $location->parent_id) }}">{{ $location->parent->name }}</a>@endif<x-status :record="$location" /></div>
-        <div class="flex flex-wrap items-center gap-2" aria-label="Location actions"><a class="button-secondary" href="{{ route('locations.snapshot', $location) }}">Print inventory</a>
-        @can('manage-inventory')@unless($location->trashed())<a class="button-secondary" href="{{ route('catalog.edit', ['kind' => 'locations', 'record' => $location->id]) }}">Edit location</a>@endunless<x-record-row-actions :record="$location" kind="locations" :show-identity-links="false" />@endcan</div>
+    <div class="mb-3 flex flex-wrap items-start justify-between gap-3 rounded-xl border border-slate-200 bg-white p-4">
+        <dl class="grid min-w-0 grid-cols-2 gap-x-4 gap-y-3 text-sm sm:flex sm:flex-wrap sm:gap-6">
+            <div class="min-w-0"><dt class="text-xs text-slate-500">Location code</dt><dd class="mt-1 font-mono wrap-anywhere">{{ $location->code }}</dd></div>
+            @if($location->parent)<div class="min-w-0"><dt class="text-xs text-slate-500">Parent location</dt><dd class="mt-1 wrap-anywhere"><a class="text-emerald-800 hover:underline" href="{{ route('locations.show', $location->parent_id) }}">{{ $location->parent->name }}</a></dd></div>@endif
+            <div><dt class="text-xs text-slate-500">Status</dt><dd class="mt-1"><x-status :record="$location" /></dd></div>
+        </dl>
+        <div class="flex flex-wrap items-center gap-2" aria-label="Location actions">
+            @can('manage-inventory')@unless($location->trashed())<a class="button-secondary" href="{{ route('catalog.edit', ['kind' => 'locations', 'record' => $location->id]) }}">Edit location</a>@endunless @endcan
+            <a class="button-secondary" href="{{ route('locations.snapshot', $location) }}">Print inventory</a>
+            @can('manage-inventory')<x-record-row-actions :record="$location" kind="locations" :show-identity-links="false" />@endcan
+        </div>
     </div>
     @if($children->isNotEmpty())<details class="mb-3 text-sm"><summary class="cursor-pointer text-slate-600">Sub-locations ({{ $children->count() }})</summary><ul class="mt-2 max-h-32 space-y-1 overflow-y-auto">@foreach($children as $child)<li><a class="text-emerald-800 hover:underline" href="{{ route('locations.show', $child) }}">{{ $child->name }}</a></li>@endforeach</ul></details>@endif
     <nav aria-label="Location content" class="mb-3 flex gap-4 border-b border-slate-200 text-sm">

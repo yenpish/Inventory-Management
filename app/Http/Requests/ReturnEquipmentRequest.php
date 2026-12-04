@@ -16,7 +16,14 @@ class ReturnEquipmentRequest extends FormRequest
     {
         return [
             'submission_key' => ['required', 'uuid'],
+            'return_confirmed' => ['accepted'],
             'next' => ['prohibited'],
         ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return ['return_confirmed.accepted' => 'Confirm the equipment return.'];
     }
 }

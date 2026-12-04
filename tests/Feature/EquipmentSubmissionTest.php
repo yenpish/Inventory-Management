@@ -25,7 +25,7 @@ test('old assignment and return retries remain no ops after complete cycles and 
     $originalAssigned = $first->assigned_at->toDateTimeString();
     $this->post($assign, $data)->assertSessionHasNoErrors()->assertSessionHas('status', 'Already recorded. No equipment changed.');
     $return = route('equipment.return', [$this->unit, $first]);
-    $returnData = ['submission_key' => (string) Str::uuid()];
+    $returnData = ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'];
     $this->post($return, $returnData)->assertSessionHasNoErrors();
     $originalReturned = $first->fresh()->returned_at->toDateTimeString();
     $this->post($return, $returnData)->assertSessionHasNoErrors()->assertSessionHas('status', 'Already recorded. No equipment changed.');
@@ -38,7 +38,7 @@ test('old assignment and return retries remain no ops after complete cycles and 
     $this->post($assign, $data)->assertSessionHasNoErrors();
     $this->post($return, $returnData)->assertSessionHasNoErrors();
     expect($this->unit->fresh()->status)->toBe('assigned')->and($this->unit->currentAssignment()->sole()->id)->toBe($second->id);
-    $this->post(route('equipment.return', [$this->unit, $second]), ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
+    $this->post(route('equipment.return', [$this->unit, $second]), ['return_confirmed' => '1', 'submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
     $this->post($assign, $data)->assertSessionHasNoErrors();
     expect($this->unit->fresh()->status)->toBe('available');
     expect($first->fresh()->assigned_at->toDateTimeString())->toBe($originalAssigned)->and($first->fresh()->returned_at->toDateTimeString())->toBe($originalReturned);
@@ -62,7 +62,7 @@ test('a token cannot be reused for different recipient department equipment acto
         $this->actingAs(User::factory()->administrator()->create());
     }
     $url = $change === 'action' ? route('equipment.return', [$unit, $record]) : route('equipment.assign', $unit);
-    $this->post($url, $data)->assertSessionHasErrors('submission_key');
+    $this->post($url, [...$data, 'return_confirmed' => '1'])->assertSessionHasErrors('submission_key');
     expect($this->unit->fresh()->status)->toBe('assigned')->and($record->fresh()->returned_at)->toBeNull();
     $this->assertDatabaseCount('equipment_assignments', 1);
     $this->assertDatabaseCount('equipment_submissions', 1);
@@ -72,9 +72,9 @@ test('a return token cannot close a later assignment or be reused to assign', fu
     $manager = app(EquipmentAssignmentManager::class);
     $first = $manager->assign($this->unit, 'Demo One', null, $this->actor);
     $key = (string) Str::uuid();
-    $this->post(route('equipment.return', [$this->unit, $first]), ['submission_key' => $key])->assertSessionHasNoErrors();
+    $this->post(route('equipment.return', [$this->unit, $first]), ['return_confirmed' => '1', 'submission_key' => $key])->assertSessionHasNoErrors();
     $second = $manager->assign($this->unit, 'Demo Two', null, $this->actor);
-    $this->post(route('equipment.return', [$this->unit, $second]), ['submission_key' => $key])->assertSessionHasErrors('submission_key');
+    $this->post(route('equipment.return', [$this->unit, $second]), ['return_confirmed' => '1', 'submission_key' => $key])->assertSessionHasErrors('submission_key');
     $this->post(route('equipment.assign', $this->unit), ['submission_key' => $key, 'recipient_name' => 'Demo One'])->assertSessionHasErrors('submission_key');
     expect($second->fresh()->returned_at)->toBeNull()->and($this->unit->fresh()->status)->toBe('assigned');
 });
@@ -83,7 +83,7 @@ test('equipment HTTP actions require a valid submission token', function (mixed 
     $payload = ['recipient_name' => 'Demo', 'submission_key' => $key];
     $this->post(route('equipment.assign', $this->unit), $payload)->assertSessionHasErrors('submission_key');
     $record = app(EquipmentAssignmentManager::class)->assign($this->unit, 'Demo', null, $this->actor);
-    $this->post(route('equipment.return', [$this->unit, $record]), $payload)->assertSessionHasErrors('submission_key');
+    $this->post(route('equipment.return', [$this->unit, $record]), [...$payload, 'return_confirmed' => '1'])->assertSessionHasErrors('submission_key');
     expect($record->fresh()->returned_at)->toBeNull();
     $this->assertDatabaseCount('equipment_submissions', 0);
 })->with([null, '', 'bad-token', ['not-a-string']]);
@@ -99,7 +99,9 @@ test('failed validation keeps recipient input and unused token can be retried', 
 
 test('fresh equipment forms use distinct tokens and do not reuse flashed tokens across actions', function () {
     $extract = function (): string {
-        $html = $this->get(route('equipment.show', $this->unit))->assertOk()->getContent();
+        $assignment = $this->unit->currentAssignment()->first();
+        $url = $assignment ? route('equipment.return.confirm', [$this->unit, $assignment]) : route('equipment.show', $this->unit);
+        $html = $this->get($url)->assertOk()->getContent();
         $document = new DOMDocument;
         @$document->loadHTML($html);
         $token = (new DOMXPath($document))->query('//input[@name="submission_key"]')->item(0)->getAttribute('value');

@@ -1,15 +1,15 @@
 <x-app-layout title="Dashboard">
     <div class="mb-4 grid grid-cols-2 gap-2 rounded-xl border border-slate-200 bg-white p-2 xl:grid-cols-4">
         @foreach([
-            ['Stock below minimum', $queues['low'], route('balances.index', ['balance' => 'low', 'operational' => 1]), 'amber'],
+            ['Stock positions below minimum', $queues['low'], route('balances.index', ['balance' => 'low', 'operational' => 1]), 'amber'],
             ['Never physically counted', $queues['uncounted'], route('balances.index', ['count_status' => 'never', 'operational' => 1]), 'slate'],
             ['Under maintenance', $queues['maintenance'], route('equipment.index', ['status' => 'maintenance']), 'amber'],
             ['Available spares', $queues['spares'], route('equipment.index', ['status' => 'available', 'operational' => 1]), 'emerald'],
         ] as [$label, $count, $url, $tone])
-            <a class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg p-2 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700" href="{{ $url }}"><h2 class="text-xs font-medium text-slate-600">{{ $label }}</h2><p class="text-lg font-semibold {{ $tone === 'amber' && $count > 0 ? 'text-amber-800' : 'text-slate-950' }}">{{ $label === 'Stock below minimum' && $minimumPositionCount === 0 ? 'Not set' : $count }}</p></a>
+            <a class="flex min-w-0 flex-wrap items-center justify-between gap-2 rounded-lg p-2 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-700" href="{{ $url }}"><h2 class="text-xs font-medium text-slate-600">{{ $label }}</h2><p class="text-lg font-semibold {{ $tone === 'amber' && $count > 0 ? 'text-amber-800' : 'text-slate-950' }}">{{ $label === 'Stock positions below minimum' && $minimumPositionCount === 0 ? 'Not configured' : $count }}</p></a>
         @endforeach
     </div>
-    @if($minimumPositionCount === 0)<p class="mb-4 text-sm text-slate-500">No minimum levels configured. <a class="font-medium text-emerald-800 hover:underline" href="{{ route('balances.index', ['balance' => 'low']) }}">View restock watchlist</a></p>@elseif($queues['low'] === 0)<p class="mb-4 text-sm text-slate-500">No stock below minimum. <a class="font-medium text-emerald-800 hover:underline" href="{{ route('balances.index', ['balance' => 'low']) }}">View restock watchlist</a></p>@endif
+    @if($minimumPositionCount === 0)<p class="mb-4 text-sm text-slate-500">No minimum levels configured. @can('manage-inventory')<a class="font-medium text-emerald-800 hover:underline" href="{{ route('counts.create') }}">Configure minimums</a>@else<a class="font-medium text-emerald-800 hover:underline" href="{{ route('balances.index') }}">View stock positions</a>@endcan</p>@elseif($queues['low'] === 0)<p class="mb-4 text-sm text-slate-500">No stock below minimum. <a class="font-medium text-emerald-800 hover:underline" href="{{ route('balances.index', ['balance' => 'low']) }}">View restock watchlist</a></p>@endif
     <div class="grid items-start gap-4 xl:grid-cols-2">
         @foreach(['low' => ['Restock watchlist', $lowPositions], 'uncounted' => ['Stock to check', $uncountedPositions]] as $kind => [$title, $positions])
             @if($positions->isNotEmpty())

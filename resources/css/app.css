@@ -176,8 +176,9 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
 }
 
 @layer components {
-    .button-primary, .button-secondary, .button-danger, .button-danger-secondary { @apply min-h-9 gap-2 text-sm leading-5; }
+    .button-primary, .button-secondary, .button-danger, .button-danger-secondary, .button-caution { @apply min-h-9 gap-2 text-sm leading-5; }
     .button-secondary { @apply text-slate-700 focus-visible:outline-offset-2; }
+    .button-caution { @apply inline-flex items-center justify-center rounded-lg border border-amber-300 bg-white px-3 py-2 font-medium text-amber-900 hover:border-amber-400 hover:bg-amber-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-amber-700; }
     .button-danger-secondary { @apply inline-flex items-center justify-center rounded-lg border border-red-200 bg-white px-3 py-2 font-medium text-red-700 hover:border-red-300 hover:bg-red-50 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-red-700; }
 }
 .record-actions-detail { gap: .5rem; }

@@ -5,6 +5,7 @@ use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\Location;
 use App\Models\StockBalance;
+use App\Models\StocktakeEntry;
 use App\Models\User;
 use App\StockManager;
 use Illuminate\Support\Facades\DB;
@@ -38,7 +39,7 @@ test('isolated SQLite browser fixture shows empty and populated interface states
         }
         expect(is_file($prefix.'.populate'))->toBeTrue();
         $location = Location::factory()->create(['code' => 'DEMO-BRANCH', 'name' => 'Fictional branch']);
-        Location::factory()->create(['code' => 'DEMO-EMPTY', 'name' => 'Fictional empty room']);
+        Location::factory()->create(['code' => 'DEMO-EMPTY', 'name' => 'Fictional empty room', 'parent_id' => $location->id]);
         $paper = Item::factory()->create(['tracking_type' => 'stock', 'name' => 'Fictional A4 paper', 'code' => 'DEMO-PAPER', 'unit_of_measure' => 'ream']);
         app(StockManager::class)->receive($paper, $location, '4.25', $actor);
         $balance = $paper->stockBalances()->sole();
@@ -59,6 +60,7 @@ test('isolated SQLite browser fixture shows empty and populated interface states
             }
         }
         StockBalance::factory()->create(['location_id' => $location->id, 'quantity' => '2', 'minimum_quantity' => null]);
+        StocktakeEntry::factory()->create();
         fwrite(STDOUT, "INTERFACE_POPULATED\n");
         while (! is_file($prefix.'.done') && microtime(true) < $deadline) {
             usleep(100000);

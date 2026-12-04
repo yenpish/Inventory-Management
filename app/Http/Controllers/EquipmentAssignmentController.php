@@ -34,6 +34,17 @@ class EquipmentAssignmentController extends Controller
         return to_route('equipment.show', $equipment)->with('status', $assignment->submissionReplayed ? 'Already recorded. No equipment changed.' : $equipment->asset_tag.' assigned.');
     }
 
+    public function create(Equipment $equipment, EquipmentAssignment $assignment): View|RedirectResponse
+    {
+        abort_unless($assignment->equipment_id === $equipment->id, 404);
+        if ($assignment->returned_at !== null || $assignment->active_equipment_id !== $equipment->id || $equipment->status !== 'assigned') {
+            return to_route('equipment.show', $equipment)->withErrors(['equipment' => 'This assignment is no longer active.']);
+        }
+        $equipment->load(['item', 'location']);
+
+        return view('equipment.return', ['unit' => $equipment, 'assignment' => $assignment, 'submissionKey' => (string) Str::uuid()]);
+    }
+
     public function update(ReturnEquipmentRequest $request, Equipment $equipment, EquipmentAssignment $assignment, EquipmentAssignmentManager $manager): RedirectResponse
     {
         $result = $manager->returnEquipment($equipment, $assignment, $request->user(), $request->validated('submission_key'));

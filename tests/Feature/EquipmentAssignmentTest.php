@@ -46,11 +46,11 @@ test('assignment return and reassignment preserve recipients dates and both acto
     $otherAdmin = User::factory()->administrator()->create();
     $this->actingAs($otherAdmin);
     $this->travel(1)->hours();
-    $this->post(route('equipment.return', [$this->unit, $first]), ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
+    $this->post(route('equipment.return', [$this->unit, $first]), ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'])->assertSessionHasNoErrors();
     expect($first->fresh()->returned_by)->toBe($otherAdmin->id)->and($first->fresh()->returned_at->equalTo(now()))->toBeTrue();
     expect($this->unit->fresh()->status)->toBe('available')->and($this->unit->fresh()->currentAssignment)->toBeNull();
     $this->post($url, ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Demo Two'])->assertSessionHasNoErrors();
-    $this->post(route('equipment.return', [$this->unit, $first]), ['submission_key' => (string) Str::uuid()])->assertSessionHasErrors('equipment');
+    $this->post(route('equipment.return', [$this->unit, $first]), ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'])->assertSessionHasErrors('equipment');
     expect($this->unit->fresh()->status)->toBe('assigned');
     $this->get(route('equipment.show', $this->unit))->assertOk()->assertSee('Demo One')->assertSee('Demo Two')->assertSee('Demo Office')->assertDontSee('@endif');
     $this->assertDatabaseCount('equipment_assignments', 2);
@@ -86,12 +86,12 @@ test('return rejects another equipment assignment and repeated returns', functio
     $manager = app(EquipmentAssignmentManager::class);
     $record = $manager->assign($this->unit, 'Demo Person', null, $this->admin);
     $other = Equipment::factory()->create();
-    $this->actingAs($this->admin)->post(route('equipment.return', [$other, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasErrors('equipment');
+    $this->actingAs($this->admin)->post(route('equipment.return', [$other, $record]), ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'])->assertSessionHasErrors('equipment');
     $this->unit->item->update(['is_active' => false]);
     $this->unit->location->delete();
     $url = route('equipment.return', [$this->unit, $record]);
-    $this->post($url, ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
-    $this->post($url, ['submission_key' => (string) Str::uuid()])->assertSessionHasErrors('equipment');
+    $this->post($url, ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'])->assertSessionHasNoErrors();
+    $this->post($url, ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'])->assertSessionHasErrors('equipment');
     expect($this->unit->fresh()->status)->toBe('available');
 });
 

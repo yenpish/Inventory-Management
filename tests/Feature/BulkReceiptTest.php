@@ -32,7 +32,7 @@ function receiptCsv(string $contents, string $name = 'receipts.csv'): UploadedFi
 }
 
 test('bulk upload review confirm sample and summaries require administrator access', function () {
-    $this->get(route('bulk-receipts.create'))->assertOk()->assertSee('Review CSV')->assertSee(route('bulk-receipts.sample'), false)->assertSee('name="_token"', false);
+    $this->get(route('bulk-receipts.create'))->assertOk()->assertSee('Review CSV')->assertSee('Download example CSV')->assertSee('Replace example codes with your saved item and location codes.')->assertSee(route('bulk-receipts.sample'), false)->assertSee('name="_token"', false);
     $this->get(route('bulk-receipts.sample'))->assertOk()->assertHeader('Content-Type', 'text/csv; charset=UTF-8')->assertContent($this->csv);
     auth()->logout();
     $this->get(route('bulk-receipts.create'))->assertRedirectToRoute('login');
@@ -56,7 +56,8 @@ test('preview refresh and cancellation perform no inventory writes', function ()
         }
     });
     foreach (range(1, 2) as $attempt) {
-        $page = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => receiptCsv($this->csv)])->assertOk()->assertSee('Confirm 5 receipts')->assertSee('7 → 17')->assertDontSee('@endif');
+        $this->get(route('bulk-receipts.create'))->assertOk();
+        $page = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => receiptCsv($this->csv)])->assertOk()->assertSee('Confirm 5 receipts')->assertSee('7 → 17')->assertSee('Ready to receive')->assertSee('Rows with errors')->assertDontSee('Unique positions')->assertDontSee('@endif');
         $review = $page->viewData('review');
         expect($review['validCount'])->toBe(5)->and($review['errorCount'])->toBe(0)->and($review['positionCount'])->toBe(5)->and($review['token'])->toBeString();
         $this->get(route('balances.index'))->assertOk();
@@ -151,6 +152,8 @@ test('invalid CSV syntax headers encoding and control bytes never yield a confir
     $this->assertDatabaseCount('stock_movements', 0);
 })->with([
     '',
+    "item_code,location_code,quantity\n",
+    "item_code,location_code,quantity\nDEMO-PAPER,DEMO-OFFICE,1,extra\n",
     'item_code,location_code',
     'item_code,location_code,quantity,quantity',
     'item_code,location_code,quantity,unknown',
@@ -320,4 +323,67 @@ test('bulk submission routes enforce CSRF when the unit test bypass is disabled'
         $this->app['env'] = 'testing';
     }
     $this->assertDatabaseCount('stock_movements', 0);
+});
+
+test('current stock keeps incoming actions together in one wrapping toolbar', function () {
+    $page = $this->get(route('balances.index'))->assertOk()->assertSeeInOrder([
+        route('stock.create', ['operation' => 'receive']), route('bulk-receipts.create'),
+        route('stock.create', ['operation' => 'issue']), route('transfers.create'),
+        route('stocktakes.create'), route('minimums.edit'),
+    ]);
+    $document = new DOMDocument;
+    @$document->loadHTML($page->getContent());
+    $xpath = new DOMXPath($document);
+    $actions = $xpath->query('//*[@aria-label="Stock actions"]/a');
+    expect(array_map(fn (DOMNode $link): string => trim($link->textContent), iterator_to_array($actions)))
+        ->toBe(['Receive', 'Bulk receive', 'Issue', 'Transfer', 'Count stock', 'Set minimum']);
+});
+
+test('bulk history separates its source and batch while preserving the stored reason', function () {
+    $review = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => receiptCsv($this->csv)])->viewData('review');
+    $batch = app(RecordBatchManager::class)->open($this->actor, $review['token'])['batch'];
+    $this->post(route('bulk-receipts.store'), ['token' => $review['token']])->assertSessionHasNoErrors();
+    $page = $this->get(route('movements.index', ['q' => $batch]))->assertOk()->assertSee('Received')->assertSee('DEMO-DEL-001')->assertSee('Bulk receipt')->assertSee('Batch')->assertSee($batch)->assertDontSee('Bulk CSV receipt '.$batch);
+    $document = new DOMDocument;
+    @$document->loadHTML($page->getContent());
+    $xpath = new DOMXPath($document);
+    expect($xpath->query('//details//dd[contains(., "'.$batch.'")]')->length)->toBe(5);
+    expect(StockMovement::all()->pluck('reason')->unique()->all())->toBe(['Bulk CSV receipt '.$batch]);
+});
+
+test('ordinary history reasons are displayed unchanged instead of being mistaken for batch markers', function (string $reason) {
+    app(StockManager::class)->receive($this->paper, $this->office, '1', $this->actor, $reason);
+    $this->get(route('movements.index'))->assertOk()->assertSee($reason)->assertDontSee('>Bulk receipt<', false);
+    expect(StockMovement::sole()->reason)->toBe($reason);
+})->with(['Office delivery', 'Bulk CSV receipt not-a-batch', 'Bulk CSV receipt 12345678-1234-1234-1234-123456789012 additional notes']);
+
+test('trimmed quoted codes permit separate locations but duplicate trimmed positions flag both rows', function () {
+    $csv = "item_code,location_code,quantity,reference\r\n\" DEMO-PAPER \",\" DEMO-OFFICE \", 0.1234 ,\" REF-ONE \"\r\nDEMO-PAPER,DEMO-STORE,2,REF-TWO\r\n";
+    $review = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => receiptCsv($csv)])->assertOk()->viewData('review');
+    expect($review['errorCount'])->toBe(0)->and($review['positionCount'])->toBe(2);
+    $duplicate = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => receiptCsv($csv."DEMO-PAPER,DEMO-OFFICE,1,REF-THREE\r\n")])->assertOk()->viewData('review');
+    expect($duplicate['errorCount'])->toBe(2)->and($duplicate['token'])->toBeNull();
+    expect($duplicate['rows'][0]['errors'])->toContain('Duplicate item/location position in this CSV.')
+        ->and($duplicate['rows'][2]['errors'])->toContain('Duplicate item/location position in this CSV.');
+    $this->assertDatabaseCount('stock_movements', 0);
+    $this->post(route('bulk-receipts.store'), ['token' => $review['token']])->assertSessionHasNoErrors();
+    expect($this->balance->fresh()->quantity)->toBe('7.1234');
+    expect($this->paper->stockBalances()->where('location_id', $this->store->id)->sole()->quantity)->toBe('2.0000');
+    expect(StockMovement::orderBy('id')->pluck('reference')->all())->toBe(['REF-ONE', 'REF-TWO']);
+});
+
+test('refreshing a completed summary cannot write inventory or duplicate its receipts', function () {
+    $review = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => receiptCsv($this->csv)])->viewData('review');
+    $response = $this->post(route('bulk-receipts.store'), ['token' => $review['token']])->assertSessionHasNoErrors();
+    $writes = [];
+    DB::listen(function (QueryExecuted $query) use (&$writes): void {
+        if (preg_match('/\A(?:insert|update|delete)/i', $query->sql)) {
+            $writes[] = $query->sql;
+        }
+    });
+    $this->get($response->headers->get('Location'))->assertOk()->assertSee('5 receipts');
+    $this->get($response->headers->get('Location'))->assertOk()->assertSee('5 receipts');
+    expect($writes)->toBe([])->and($this->balance->fresh()->quantity)->toBe('17.0000');
+    $this->assertDatabaseCount('stock_movements', 5);
+    $this->assertDatabaseCount('record_operations', 1);
 });

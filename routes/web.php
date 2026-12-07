@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\AssetLabelController;
+use App\Http\Controllers\BulkReceiptController;
 use App\Http\Controllers\CatalogController;
 use App\Http\Controllers\DeletedRecordController;
 use App\Http\Controllers\EquipmentActionController;
@@ -45,6 +46,12 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
+    Route::get('/stock-receipts/create', [BulkReceiptController::class, 'create'])->name('bulk-receipts.create');
+    Route::get('/stock-receipts/sample', [BulkReceiptController::class, 'sample'])->name('bulk-receipts.sample');
+    Route::get('/stock-receipts/preview', [BulkReceiptController::class, 'recover'])->name('bulk-receipts.recover');
+    Route::post('/stock-receipts/preview', [BulkReceiptController::class, 'preview'])->name('bulk-receipts.preview');
+    Route::post('/stock-receipts', [BulkReceiptController::class, 'store'])->name('bulk-receipts.store');
+    Route::get('/stock-receipts/{batch}', [BulkReceiptController::class, 'show'])->whereUuid('batch')->name('bulk-receipts.show');
     Route::get('/stock-minimums/edit', [StockMinimumController::class, 'edit'])->name('minimums.edit');
     Route::put('/stock-minimums', [StockMinimumController::class, 'update'])->name('minimums.update');
     Route::get('/equipment/{equipment}/replace', [EquipmentReplacementController::class, 'create'])->name('replacements.create');

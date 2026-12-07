@@ -22,6 +22,22 @@ class StockManager
 
     private const int MaximumQuantity = 999999999999999999;
 
+    /** @return array{quantity: string, quantity_before: string, quantity_after: string, balance_snapshot: ?string} */
+    public function previewReceipt(Item $item, Location $location, mixed $quantity): array
+    {
+        if ($item->trashed() || ! $item->is_active || $item->tracking_type !== 'stock' || $location->trashed() || ! $location->is_active) {
+            throw ValidationException::withMessages(['quantity' => 'Choose an active stock item and location.']);
+        }
+        $change = $this->parseQuantity($quantity);
+        if ($change <= 0) {
+            throw ValidationException::withMessages(['quantity' => 'Receipt quantity must be greater than zero.']);
+        }
+        $balance = StockBalance::where('item_id', $item->id)->where('location_id', $location->id)->first();
+        $before = $balance === null ? 0 : $this->parseQuantity($balance->quantity);
+
+        return ['quantity' => $this->formatQuantity($change), 'quantity_before' => $this->formatQuantity($before), 'quantity_after' => $this->formatQuantity($this->balanceAfter($before, $change)), 'balance_snapshot' => $balance === null ? null : hash('sha256', json_encode($balance->getAttributes(), JSON_THROW_ON_ERROR))];
+    }
+
     public function setMinimum(Item $item, Location $location, mixed $minimum, ?string $expectedMinimum): StockBalance
     {
         $threshold = $minimum === null ? null : $this->formatQuantity($this->parseCountQuantity($minimum, 'minimum_quantity'));
@@ -305,15 +321,7 @@ class StockManager
                     ->first();
 
                 $before = $balance === null ? 0 : $this->parseQuantity($balance->quantity);
-                $after = $before + $change;
-
-                if ($after < 0) {
-                    throw ValidationException::withMessages(['quantity' => 'Insufficient stock at this location.']);
-                }
-
-                if ($after > self::MaximumQuantity) {
-                    throw ValidationException::withMessages(['quantity' => 'The resulting balance exceeds the supported quantity range.']);
-                }
+                $after = $this->balanceAfter($before, $change);
 
                 $balance ??= new StockBalance(['item_id' => $lockedItem->id, 'location_id' => $lockedLocation->id]);
                 $balance->quantity = $this->formatQuantity($after);
@@ -368,6 +376,19 @@ class StockManager
             + (int) str_pad($matches[3] ?? '', 4, '0');
 
         return $matches[1] === '-' ? -$scaled : $scaled;
+    }
+
+    private function balanceAfter(int $before, int $change): int
+    {
+        $after = $before + $change;
+        if ($after < 0) {
+            throw ValidationException::withMessages(['quantity' => 'Insufficient stock at this location.']);
+        }
+        if ($after > self::MaximumQuantity) {
+            throw ValidationException::withMessages(['quantity' => 'The resulting balance exceeds the supported quantity range.']);
+        }
+
+        return $after;
     }
 
     private function formatQuantity(int $quantity): string

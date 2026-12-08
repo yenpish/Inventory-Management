@@ -18,6 +18,8 @@ The authenticated header's **Find** form searches Equipment tags, serials, Item 
 
 `GET /find` (`find.index`) uses `QuickFindRequest` to validate up to 100 characters, then `QuickFindController::index` runs grouped, parameter-bound Eloquent queries with eager-loaded metadata. Blank searches run no inventory queries. Results show at most ten per type, prioritise exact tags/serials/codes, and ask users to refine searches with further matches. `%`, `_` and `!` are literal search characters. Archived/inactive records retain their existing authenticated read visibility and are labelled; recoverably deleted records and equipment with deleted parents are excluded. Blade escapes all displayed values. No schema, package, quantity, state or history changes are involved.
 
+Repeated query whitespace is collapsed for ordinary text. A separate exact identifier fallback ignores whitespace in complete tags, serials and codes: `USE - 01` finds `USE-01`, preserving punctuation. This fallback does not expand spaced partial identifiers (`USE- 0`); enter a complete identifier or use an ordinary partial search without inserted spaces. Saved values and uniqueness are unchanged. Stored identifier normalisation covers ASCII whitespace; unusual stored Unicode separators are not normalised. Queries remain capped, but contain searches and normalisation can scan rows on large catalogues.
+
 ## Bulk receiving from CSV
 
 Administrators use **Current Stock → Bulk receive → Review CSV → Confirm receipts**. The receipt summary links to the batch's existing Stock History. Viewers cannot open or submit this workflow. Manual Receive is unchanged.

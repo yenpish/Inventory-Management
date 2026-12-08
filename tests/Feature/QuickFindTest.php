@@ -136,3 +136,62 @@ test('find is read only across searches details and back navigation', function (
     $this->assertDatabaseCount('equipment_events', 0);
     $this->assertDatabaseCount('equipment_assignments', 0);
 });
+
+test('identifier searches tolerate accidental internal whitespace without changing records', function (string $term, string $group) {
+    $target = match ($group) {
+        'Equipment' => $this->equipment, 'Items' => $this->asset, default => $this->location
+    };
+    $before = $target->fresh()->getRawOriginal();
+    $this->get(route('find.index', ['q' => $term]))->assertOk()->assertViewHas('groups', fn ($groups) => $groups[$group]->modelKeys() === [$target->id]);
+    expect($target->fresh()->getRawOriginal())->toBe($before);
+})->with([
+    ['USE- 01', 'Equipment'], ['US E-01', 'Equipment'], ['USE - 01', 'Equipment'],
+    [' us e- 01 ', 'Equipment'], ["US\tE-\n01", 'Equipment'], ["US\u{00A0}E-01", 'Equipment'],
+    ['SERIAL - DEMO - 01', 'Equipment'], ['SER IAL-DEMO-01', 'Equipment'],
+    ['DEM O-LAPTOP', 'Items'], ['DEMO - LAPTOP', 'Items'],
+    ['DEM O-ROOM', 'Locations'], ['DEMO - ROOM', 'Locations'],
+]);
+
+test('text searches collapse repeated whitespace but retain meaningful word boundaries', function (string $term, string $group) {
+    $this->get(route('find.index', ['q' => $term]))->assertOk()->assertViewHas('groups', fn ($groups) => $groups[$group]->count() === 1);
+})->with([['office    laptop', 'Items'], ["office\t\nlaptop", 'Equipment'], ['meeting   room', 'Locations'], ['Office    14', 'Equipment']]);
+
+test('spacing tolerance does not remove punctuation join ordinary words or broaden a partial identifier', function (string $term) {
+    $this->get(route('find.index', ['q' => $term]))->assertOk()->assertSee('No matching records');
+})->with(['USE-02', 'US E-02', 'USE 01', 'officeLaptop', 'Fictional Brand', 'Off ice 14', 'DEMO - LAP', 'USE- 0']);
+
+test('stored identifier whitespace is compared without rewriting saved identifiers', function () {
+    $this->equipment->update(['asset_tag' => 'USE - 01', 'serial_number' => "SER IAL\tDEMO 01"]);
+    $this->asset->update(['code' => 'DEMO LAPTOP']);
+    $this->location->update(['code' => 'DEMO ROOM']);
+    foreach ([['USE-01', 'Equipment', $this->equipment->id], ['SERIALDEMO01', 'Equipment', $this->equipment->id], ['DEMOLAPTOP', 'Items', $this->asset->id], ['DEMOROOM', 'Locations', $this->location->id]] as [$term, $group, $id]) {
+        $this->get(route('find.index', ['q' => $term]))->assertOk()->assertViewHas('groups', fn ($groups) => $groups[$group]->modelKeys() === [$id]);
+    }
+    expect($this->equipment->fresh()->asset_tag)->toBe('USE - 01')->and($this->equipment->fresh()->serial_number)->toBe("SER IAL\tDEMO 01");
+    expect($this->asset->fresh()->code)->toBe('DEMO LAPTOP')->and($this->location->fresh()->code)->toBe('DEMO ROOM');
+});
+
+test('normalised identifier matches remain bounded prioritised literal and permission filtered', function () {
+    Equipment::factory()->count(12)->sequence(fn ($sequence) => ['asset_tag' => 'A-USE-01-'.$sequence->index])->create(['item_id' => $this->asset->id, 'location_id' => $this->location->id]);
+    $this->equipment->delete();
+    $this->actingAs(User::factory()->create());
+    $this->get(route('find.index', ['q' => 'US E-01']))->assertOk()->assertSee('Archived')->assertViewHas('groups', fn ($groups) => $groups['Equipment']->modelKeys() === [$this->equipment->id]);
+    $this->get(route('find.index', ['q' => 'use-01']))->assertOk()->assertViewHas('groups', fn ($groups) => $groups['Equipment']->first()->id === $this->equipment->id && $groups['Equipment']->count() === 11);
+    $this->equipment->removed_at = now();
+    $this->equipment->save();
+    $this->get(route('find.index', ['q' => 'US E-01']))->assertOk()->assertSee('No matching records');
+    $item = Item::factory()->create(['code' => 'DEMO-%_!', 'tracking_type' => 'stock']);
+    $this->get(route('find.index', ['q' => 'DE MO- %_!']))->assertOk()->assertViewHas('groups', fn ($groups) => $groups['Items']->modelKeys() === [$item->id]);
+    $this->get(route('find.index', ['q' => "US E-' OR 1=1 --"]))->assertOk()->assertSee('No matching records');
+});
+
+test('unicode and control whitespace only queries remain empty without inventory reads', function () {
+    $queries = [];
+    DB::listen(function (QueryExecuted $query) use (&$queries): void {
+        if (preg_match('/(?:from|join) ["`]?(equipment|items|locations)["`]?\b/i', $query->sql)) {
+            $queries[] = $query->sql;
+        }
+    });
+    $this->get(route('find.index', ['q' => " \t\n\u{00A0}\u{3000} "]))->assertOk()->assertViewHas('groups', []);
+    expect($queries)->toBe([]);
+});

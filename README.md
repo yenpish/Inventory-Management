@@ -12,6 +12,12 @@ A Laravel 13 application for exact stock quantities and individually tagged equi
 - **Asset labels:** Print asset label on an equipment record, or select equipment rows and Print selected labels. A4 print CSS includes asset tag, item, brand/model and optional serial. Labels include locally generated SVG QR codes linking to the existing protected Equipment record. No public lookup or physical-print guarantee is implied.
 - **Operational dashboard:** actionable low-stock, never-counted, maintenance and spare queues, plus recent stocktakes, replacements and movements. Counts use actual records, with no forecasts or mixed-unit quantity totals.
 
+## Quick Find
+
+The authenticated header's **Find** form searches Equipment tags, serials, Item names/codes and brand/model; Item codes/names; and Location codes/names, including sub-locations. Press Enter or Find, then open a result's existing detail page. No new sidebar destination or write workflow is added.
+
+`GET /find` (`find.index`) uses `QuickFindRequest` to validate up to 100 characters, then `QuickFindController::index` runs grouped, parameter-bound Eloquent queries with eager-loaded metadata. Blank searches run no inventory queries. Results show at most ten per type, prioritise exact tags/serials/codes, and ask users to refine searches with further matches. `%`, `_` and `!` are literal search characters. Archived/inactive records retain their existing authenticated read visibility and are labelled; recoverably deleted records and equipment with deleted parents are excluded. Blade escapes all displayed values. No schema, package, quantity, state or history changes are involved.
+
 ## Bulk receiving from CSV
 
 Administrators use **Current Stock → Bulk receive → Review CSV → Confirm receipts**. The receipt summary links to the batch's existing Stock History. Viewers cannot open or submit this workflow. Manual Receive is unchanged.

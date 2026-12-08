@@ -10,6 +10,7 @@ use App\Http\Controllers\EquipmentController;
 use App\Http\Controllers\EquipmentReplacementController;
 use App\Http\Controllers\InventoryController;
 use App\Http\Controllers\OperationalDetailController;
+use App\Http\Controllers\QuickFindController;
 use App\Http\Controllers\RecordBatchController;
 use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
@@ -27,6 +28,7 @@ Route::middleware(['guest', 'cache.headers:no_store;private'])->group(function (
 });
 
 Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function (): void {
+    Route::get('/find', [QuickFindController::class, 'index'])->name('find.index');
     Route::post('/logout', [SessionController::class, 'destroy'])->name('logout');
     Route::get('/equipment-labels', [AssetLabelController::class, 'index'])->name('labels.index');
     Route::get('/equipment/{equipment}/label', [AssetLabelController::class, 'show'])->whereNumber('equipment')->withTrashed()->name('labels.show');

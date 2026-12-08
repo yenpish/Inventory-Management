@@ -25,11 +25,20 @@
         </div>
     </dialog>
     <div class="application-shell flex min-h-dvh min-w-0 flex-col">
-        <header class="sticky top-0 z-20 flex min-h-16 min-w-0 items-center justify-between gap-3 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
-            <div class="flex min-w-0 items-center gap-2">
+        <header class="sticky top-0 z-20 flex min-h-16 min-w-0 flex-wrap items-center justify-between gap-x-3 gap-y-2 border-b border-slate-200 bg-white px-3 py-2 sm:px-6">
+            <div class="flex min-w-0 flex-1 items-center gap-2">
                 <button type="button" data-open-navigation aria-controls="mobile-navigation" aria-expanded="false" aria-label="Open navigation" class="shrink-0 rounded-lg p-2 text-slate-600 hover:bg-slate-100 lg:hidden"><x-icon name="menu" /></button>
                 <h1 class="min-w-0 text-lg font-semibold tracking-tight text-slate-950 {{ $wrapTitle ? 'wrap-anywhere' : 'truncate' }}" title="{{ $title }}">{{ $title }}</h1>
             </div>
+            @php
+                $findValue = request()->routeIs('find.index') ? old('q', request('q', '')) : '';
+                $findValue = is_string($findValue) ? mb_substr($findValue, 0, 100) : '';
+            @endphp
+            <form action="{{ route('find.index') }}" method="GET" role="search" aria-label="Quick Find" class="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-56">
+                <label class="sr-only" for="quick-find">Find inventory</label>
+                <input id="quick-find" type="search" name="q" value="{{ $findValue }}" maxlength="100" placeholder="Tag, code or name" class="form-control" @if(request()->routeIs('find.index')) autofocus @endif @if($errors->has('q') && request()->routeIs('find.index')) aria-invalid="true" @endif>
+                <button class="button-secondary shrink-0">Find</button>
+            </form>
             <div class="flex shrink-0 items-center gap-3">
                 <span class="hidden text-xs text-slate-500 lg:block">{{ auth()->user()->can('manage-inventory') ? 'Administrator' : 'View only' }}</span>
                 <details class="relative">

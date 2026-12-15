@@ -23,7 +23,7 @@ class EquipmentReplacementController extends Controller
         $equipment->load(['item', 'location', 'currentAssignment']);
         abort_unless($equipment->status === 'assigned' && $equipment->currentAssignment !== null, 422, 'Only currently assigned equipment can be replaced.');
 
-        return view('equipment.replace', ['faulty' => $equipment, 'spares' => Equipment::with('location')->where('item_id', $equipment->item_id)->where('status', 'available')->whereDoesntHave('currentAssignment')->whereHas('item', fn ($query) => $query->where('is_active', true))->whereHas('location', fn ($query) => $query->where('is_active', true))->orderBy('asset_tag')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get()]);
+        return view('equipment.replace', ['faulty' => $equipment, 'spares' => Equipment::with('location')->where('item_id', $equipment->item_id)->where('status', 'available')->whereDoesntHave('currentAssignment')->whereHas('item', fn ($query) => $query->whereNull('items.deleted_at')->where('is_active', true))->whereHas('location', fn ($query) => $query->whereNull('locations.deleted_at')->where('is_active', true))->orderBy('asset_tag')->get(), 'locations' => Location::where('is_active', true)->orderBy('name')->get()]);
     }
 
     public function preview(Request $request, Equipment $equipment, EquipmentReplacementManager $replacements, RecordBatchManager $operations): View

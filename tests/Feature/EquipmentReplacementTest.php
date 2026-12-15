@@ -28,6 +28,12 @@ beforeEach(function () {
     $this->details = ['spare_id' => $this->spare->id, 'repair_location' => $this->repair->id, 'spare_location' => $this->branch->id, 'problem' => 'Fictional keyboard failure', 'reason' => 'Fictional branch replacement'];
 });
 
+test('replacement selection excludes archived spare dependencies', function (string $dependency) {
+    ($dependency === 'location' ? $this->store : $this->spare->item)->delete();
+    $this->get(route('replacements.create', $this->faulty))->assertOk()
+        ->assertViewHas('spares', fn ($spares) => ! $spares->contains('id', $this->spare->id));
+})->with(['location', 'item']);
+
 test('replacement atomically returns repairs moves and reassigns distinct devices with linked history', function () {
     $this->get(route('equipment.show', $this->faulty))->assertOk()->assertSee('Replace equipment');
     $this->get(route('replacements.create', $this->faulty))->assertOk()->assertSee($this->spare->asset_tag);

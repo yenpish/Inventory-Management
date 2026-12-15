@@ -67,7 +67,8 @@ test('disposable MariaDB supports supervisor workflows and conflicting stock and
         $this->post(route('equipment.assign', $unit), ['recipient_name' => 'Fictional branch recipient', 'submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
         $record = EquipmentAssignment::sole();
         $this->post(route('equipment.actions.store', [$unit, 'repair']), ['reason' => 'Screen failure', 'submission_key' => (string) Str::uuid()])->assertSessionHasErrors('equipment');
-        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
+        $returnKey = $this->get(route('equipment.return.confirm', [$unit, $record]))->assertOk()->viewData('submissionKey');
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => $returnKey, 'return_confirmed' => '1'])->assertSessionHasNoErrors();
         $pages['send-repair'] = $this->get(route('equipment.actions.create', [$unit, 'repair']))->assertOk()->getContent();
         $action('repair', $repair, 'Screen failure');
         $pages['maintenance'] = $this->get(route('equipment.show', $unit))->assertOk()->getContent();

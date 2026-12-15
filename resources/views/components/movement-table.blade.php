@@ -7,6 +7,8 @@
                 $transfer = $movement->outgoingTransfer ?? $movement->incomingTransfer;
                 $transactionLabel = $transfer ? ($movement->type === 'issue' ? 'Transfer out' : 'Transfer in') : match($movement->type) { 'receipt' => 'Received', 'issue' => 'Issued', default => 'Adjusted' };
                 $bulkBatch = $movement->type === 'receipt' && preg_match('/\ABulk CSV receipt ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})\z/i', $movement->reason ?? '', $batchMatch) ? $batchMatch[1] : null;
+                $issueBatch = $movement->type === 'issue' && preg_match('/\AMultiple-item issue ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\n([\s\S]*))?\z/i', $movement->reason ?? '', $issueMatch) ? $issueMatch[1] : null;
+                $displayReason = $issueBatch ? ($issueMatch[2] ?? null) : $movement->reason;
             @endphp
             <tr>
                 <td data-label="Date and time"><div class="cell-content"><p>{{ $movement->occurred_at->timezone('Asia/Kuala_Lumpur')->format('d M Y') }}</p><p class="mt-1 text-xs text-slate-500">{{ $movement->occurred_at->timezone('Asia/Kuala_Lumpur')->format('H:i:s') }}</p>@unless($compact)<p class="mt-1 text-xs text-slate-500">#{{ str_pad((string)$movement->id, 6, '0', STR_PAD_LEFT) }}</p>@endunless</div></td>
@@ -18,13 +20,15 @@
                         @if($transfer)<p class="text-xs font-medium">Transfer #{{ $transfer->id }}</p><p class="text-xs">{{ $transfer->fromLocation->name }} → {{ $transfer->toLocation->name }}</p>@endif
                         @if($movement->reference)<p class="text-xs font-medium">{{ $movement->reference }}</p>@endif
                         @if($bulkBatch)<p class="text-xs text-slate-500">Bulk receipt</p>@endif
+                        @if($issueBatch)<p class="text-xs text-slate-500">Issued together</p>@endif
                         <details class="mt-1">
                             <summary class="cursor-pointer text-xs font-medium text-emerald-700 hover:text-emerald-900">Details<span class="sr-only"> for stock record {{ $movement->id }}</span></summary>
                             <dl class="mt-2 grid grid-cols-2 gap-2 text-xs">
                                 <div><dt class="text-slate-500">Before</dt><dd class="mt-0.5 font-mono">{{ \App\QuantityFormatter::format($movement->quantity_before) }}</dd></div>
                                 <div><dt class="text-slate-500">After</dt><dd class="mt-0.5 font-mono">{{ \App\QuantityFormatter::format($movement->quantity_after) }}</dd></div>
                                 <div class="col-span-2"><dt class="text-slate-500">Handled by</dt><dd class="mt-0.5">{{ $movement->user?->name ?? '—' }}</dd></div>
-                                @if($bulkBatch)<div class="col-span-2"><dt class="text-slate-500">Batch</dt><dd class="mt-0.5 font-mono wrap-anywhere">{{ $bulkBatch }}</dd></div>@else<div class="col-span-2"><dt class="text-slate-500">Reason</dt><dd class="mt-0.5 leading-relaxed">{{ $movement->reason ?? '—' }}</dd></div>@endif
+                                @if($bulkBatch || $issueBatch)<div class="col-span-2"><dt class="text-slate-500">Batch</dt><dd class="mt-0.5 font-mono wrap-anywhere">{{ $bulkBatch ?? $issueBatch }}</dd></div>@endif
+                                @unless($bulkBatch)<div class="col-span-2"><dt class="text-slate-500">Reason</dt><dd class="mt-0.5 leading-relaxed wrap-anywhere">{{ $displayReason ?? '—' }}</dd></div>@endunless
                             </dl>
                         </details>
                     </div></td>

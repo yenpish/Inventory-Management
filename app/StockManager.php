@@ -23,6 +23,22 @@ class StockManager
     private const int MaximumQuantity = 999999999999999999;
 
     /** @return array{quantity: string, quantity_before: string, quantity_after: string, balance_snapshot: ?string} */
+    public function previewIssue(Item $item, Location $location, mixed $quantity): array
+    {
+        if ($item->trashed() || ! $item->is_active || $item->tracking_type !== 'stock' || $location->trashed() || ! $location->is_active) {
+            throw ValidationException::withMessages(['quantity' => 'Choose an active stock item and location.']);
+        }
+        $change = $this->parseQuantity($quantity);
+        if ($change <= 0) {
+            throw ValidationException::withMessages(['quantity' => 'Issue quantity must be greater than zero.']);
+        }
+        $balance = StockBalance::where('item_id', $item->id)->where('location_id', $location->id)->first();
+        $before = $balance === null ? 0 : $this->parseQuantity($balance->quantity);
+
+        return ['quantity' => $this->formatQuantity($change), 'quantity_before' => $this->formatQuantity($before), 'quantity_after' => $this->formatQuantity($this->balanceAfter($before, -$change)), 'balance_snapshot' => $balance === null ? null : hash('sha256', json_encode($balance->getAttributes(), JSON_THROW_ON_ERROR))];
+    }
+
+    /** @return array{quantity: string, quantity_before: string, quantity_after: string, balance_snapshot: ?string} */
     public function previewReceipt(Item $item, Location $location, mixed $quantity): array
     {
         if ($item->trashed() || ! $item->is_active || $item->tracking_type !== 'stock' || $location->trashed() || ! $location->is_active) {

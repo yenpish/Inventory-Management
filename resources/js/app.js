@@ -152,3 +152,4 @@ document.querySelectorAll('[data-count-worksheet]').forEach(form => {
     window.addEventListener('pageshow', () => { inputs.forEach(input => { input.disabled = false; }); payload.disabled = true; });
     update();
 });
+import './stock-issue-batch';

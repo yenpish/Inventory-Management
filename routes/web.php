@@ -16,6 +16,7 @@ use App\Http\Controllers\RecordManagementController;
 use App\Http\Controllers\SessionController;
 use App\Http\Controllers\StockController;
 use App\Http\Controllers\StockCountController;
+use App\Http\Controllers\StockIssueBatchController;
 use App\Http\Controllers\StockMinimumController;
 use App\Http\Controllers\StocktakeController;
 use App\Http\Controllers\StockTransferController;
@@ -49,6 +50,13 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
 
 Route::middleware(['auth', 'cache.headers:no_store;private', 'can:manage-inventory'])->group(function (): void {
     Route::get('/stock-receipts/create', [BulkReceiptController::class, 'create'])->name('bulk-receipts.create');
+    Route::get('/stock-issues/create', [StockIssueBatchController::class, 'create'])->name('issue-batches.create');
+    Route::get('/stock-issues/preview', [StockIssueBatchController::class, 'create']);
+    Route::get('/stock-issues/edit', [StockIssueBatchController::class, 'create']);
+    Route::post('/stock-issues/preview', [StockIssueBatchController::class, 'preview'])->name('issue-batches.preview');
+    Route::post('/stock-issues/edit', [StockIssueBatchController::class, 'edit'])->name('issue-batches.edit');
+    Route::post('/stock-issues', [StockIssueBatchController::class, 'store'])->name('issue-batches.store');
+    Route::get('/stock-issues/{batch}', [StockIssueBatchController::class, 'show'])->whereUuid('batch')->name('issue-batches.show');
     Route::get('/stock-receipts/sample', [BulkReceiptController::class, 'sample'])->name('bulk-receipts.sample');
     Route::get('/stock-receipts/preview', [BulkReceiptController::class, 'recover'])->name('bulk-receipts.recover');
     Route::post('/stock-receipts/preview', [BulkReceiptController::class, 'preview'])->name('bulk-receipts.preview');

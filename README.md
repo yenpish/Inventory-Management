@@ -20,6 +20,14 @@ The authenticated header's **Find** form searches Equipment tags, serials, Item 
 
 Repeated query whitespace is collapsed for ordinary text. A separate exact identifier fallback ignores whitespace in complete tags, serials and codes: `USE - 01` finds `USE-01`, preserving punctuation. This fallback does not expand spaced partial identifiers (`USE- 0`); enter a complete identifier or use an ordinary partial search without inserted spaces. Saved values and uniqueness are unchanged. Stored identifier normalisation covers ASCII whitespace; unusual stored Unicode separators are not normalised. Queries remain capped, but contain searches and normalisation can scan rows on large catalogues.
 
+## Issue multiple items
+
+Administrators use **Current Stock → Issue → Issue multiple items**. Choose one source location, find items by code or name, add rows and enter quantities. The form shows available stock, units and expected remainders. Reference and notes are shared and optional, as with single-item Issue. Changing location clears the selected rows. Review the issue, then confirm; Edit keeps the draft and Cancel changes no inventory.
+
+Up to 100 different active stock items can be issued together. Quantities use the existing exact four-decimal parser; browser remainders use integer arithmetic and are previews only. Confirmation locks Items in ID order, then the Location and its balances, rechecks eligibility and review snapshots, and calls `StockManager::issue()` for each row inside the existing operation-ledger transaction. Any failure rolls back all deductions and history. Changed stock or records require another review. No equipment, schema or dependency changes are involved.
+
+The encrypted review expires after 30 minutes and belongs to its administrator and database target. A stable form key prevents repeated previews or confirmations from deducting twice; reusing it with different details is rejected. Opening a new form deliberately starts a new issue. Each item has its own immutable movement, before/after quantities and audit details. The summary links to those movements in Stock History; “Issued together” identifies the source, with the batch identifier and shared notes in Details. Adding/removing rows requires JavaScript. Ordinary single-item Issue remains available.
+
 ## Bulk receiving from CSV
 
 Administrators use **Current Stock → Bulk receive → Review CSV → Confirm receipts**. The receipt summary links to the batch's existing Stock History. Viewers cannot open or submit this workflow. Manual Receive is unchanged.
@@ -183,6 +191,8 @@ Normal tests are forced to SQLite memory with working connections removed. They 
 - `tests/MariaDbStockTest.php`: `M2_MARIADB_VERIFY=1`, random disposable DB; timestamp conversion, decimal boundaries, rollback, first receipts and competing issues.
 - `tests/MariaDbEquipmentConcurrencyTest.php`: `M3_MARIADB_CONCURRENCY=1`, random disposable DB; custody/replays and actual lock waits.
 - `tests/InventoryWorkflowMariaDbTest.php`: `INVENTORY_WORKFLOW_MARIADB=1`, random disposable DB; linked transfers, counts and lifecycle conflicts.
+- `tests/StockIssueBatchMariaDbTest.php`: `INVENTORY_ISSUE_MARIADB=1`, random disposable DB; multiple-item issues, full decimal boundaries, stale review rejection and an observed competing-transfer lock wait.
+- `tests/StockIssueBatchBrowserTest.php`: `INVENTORY_ISSUE_BROWSER=1`, temporary SQLite database and loopback server; interactive browser review/cancellation and confirmed issue checks. This opt-in fixture waits for browser interaction and is excluded from the normal suite.
 - `tests/RecordCleanupMariaDbTest.php`: `INVENTORY_DEMO_CLEANUP_VERIFY=1`, **separately initialised temporary MariaDB on port 3311 only**, datadir containing `inventory-cleanup-maria-<32 hex>` and marked inventory_demo. Prepare that disposable instance using your local MariaDB tools and app:demo on that test port. It refuses the ordinary server and checks real cleanup, marker/environment denial, clear replay, stale stocktake and a concurrently claimed spare with different administrators. `INVENTORY_CLEANUP_BROWSER=1` additionally serves the isolated instance on port 8010 for a bounded manual browser review.
 
 Run lock-observation suites sequentially on one server; simultaneous engine suites can interfere with lock-observation timing. Test-server database-creation/diagnostic privileges are needed. Never substitute a working database. Dispose of only the verified temporary instance after testing. The tests do not embed real credentials.

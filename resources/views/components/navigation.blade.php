@@ -24,7 +24,7 @@
                 || ($route === 'replacements.index' && request()->routeIs('replacements.*'))
                 || ($route === 'stocktakes.index' && request()->routeIs('stocktakes.*', 'counts.*'))
                 || ($route === 'equipment.index' && request()->routeIs('equipment.*', 'labels.*'))
-                || ($route === 'balances.index' && request()->routeIs('stock.*', 'transfers.*', 'minimums.*', 'bulk-receipts.*'))
+                || ($route === 'balances.index' && request()->routeIs('stock.*', 'transfers.*', 'minimums.*', 'bulk-receipts.*', 'issue-batches.*'))
                 || ($route === 'items.index' && request()->routeIs('items.show'))
                 || ($route === 'locations.index' && request()->routeIs('locations.*'))
                 || (request()->routeIs('catalog.*') && $route === request()->route('kind').'.index');

@@ -1,4 +1,5 @@
 @props(['name', 'label', 'value' => '', 'required' => false, 'hint' => '', 'placeholder' => ''])
+@php($inputValue = old($name, $value))
 <div class="min-w-0">
     <label for="{{ $name }}" class="block text-sm font-medium text-slate-700">
         {{ $label }}
@@ -8,7 +9,7 @@
             <span class="font-normal text-slate-500">(optional)</span>
         @endif
     </label>
-    <input id="{{ $name }}" name="{{ $name }}" value="{{ old($name, $value) }}" placeholder="{{ $placeholder }}"
+    <input id="{{ $name }}" name="{{ $name }}" value="{{ is_scalar($inputValue) ? $inputValue : '' }}" placeholder="{{ $placeholder }}"
         @required($required)
         @if($hint || $errors->has($name)) aria-describedby="{{ $name }}-feedback" @endif
         @if($errors->has($name)) aria-invalid="true" @endif

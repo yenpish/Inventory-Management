@@ -35,6 +35,13 @@ test('stock forms and writes require administrator access', function () {
     $this->get('/stock/issue')->assertOk();
 });
 
+test('stock validation renders malformed structured input without a server error', function (string $field) {
+    $this->actingAs(User::factory()->administrator()->create());
+    $data = ['item_id' => Item::factory()->create()->id, 'location_id' => Location::factory()->create()->id, 'quantity' => '1', 'submission_key' => (string) Str::uuid(), $field => ['invalid']];
+    $this->followingRedirects()->from(route('stock.create', ['operation' => 'issue']))->post(route('stock.store', ['operation' => 'issue']), $data)->assertOk()->assertSee('Please check the following:');
+    $this->assertDatabaseCount('stock_movements', 0);
+})->with(['quantity', 'reference', 'reason', 'item_id', 'location_id', 'submission_key']);
+
 test('receipt and issue update exact quantities and history with server assigned actor', function () {
     $admin = User::factory()->administrator()->create();
     $other = User::factory()->create();

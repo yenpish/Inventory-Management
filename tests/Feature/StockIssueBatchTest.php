@@ -64,7 +64,7 @@ test('multiple issue records exact quantities audit details unchanged minimums a
         expect($movement->type)->toBe('issue')->and($movement->location_id)->toBe($this->office->id)->and($movement->user_id)->toBe($this->actor->id)->and($movement->reference)->toBe('DEMO-REQ-001')->and($movement->reason)->toBe('Multiple-item issue '.$this->data['submission_key']."\nFictional office supplies")->and($movement->occurred_at->equalTo(now()))->toBeTrue();
     }
     $this->assertDatabaseCount('record_operations', 1);
-    $this->get(route('issue-batches.show', $this->data['submission_key']))->assertOk()->assertSee('2 items issued')->assertSee('Issued together')->assertSee('Fictional office supplies')->assertDontSee('@endif');
+    $this->get(route('issue-batches.show', $this->data['submission_key']))->assertOk()->assertSee('2 items issued')->assertSee('Batch issue')->assertSee('Fictional office supplies')->assertDontSee('@endif');
     $this->get(route('movements.index', ['q' => $this->data['submission_key']]))->assertOk()->assertViewHas('movements', fn ($rows) => $rows->total() === 2);
 });
 

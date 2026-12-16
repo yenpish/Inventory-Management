@@ -290,7 +290,7 @@ test('preview recovery and summary links are safe and cannot show unrelated manu
     $this->get(route('bulk-receipts.recover'))->assertRedirectToRoute('bulk-receipts.create');
     app(StockManager::class)->receive($this->paper, $this->office, '1', $this->actor);
     $this->get(route('bulk-receipts.show', (string) Str::uuid()))->assertNotFound();
-    $this->get(route('balances.index'))->assertOk()->assertSee(route('bulk-receipts.create'), false);
+    $this->get(route('stock.create', ['operation' => 'receive']))->assertOk()->assertSee(route('bulk-receipts.create'), false);
 });
 
 test('reposting the same upload after confirmation returns its original batch instead of creating another', function () {
@@ -325,9 +325,9 @@ test('bulk submission routes enforce CSRF when the unit test bypass is disabled'
     $this->assertDatabaseCount('stock_movements', 0);
 });
 
-test('current stock keeps incoming actions together in one wrapping toolbar', function () {
+test('current stock keeps single operations in its wrapping toolbar', function () {
     $page = $this->get(route('balances.index'))->assertOk()->assertSeeInOrder([
-        route('stock.create', ['operation' => 'receive']), route('bulk-receipts.create'),
+        route('stock.create', ['operation' => 'receive']),
         route('stock.create', ['operation' => 'issue']), route('transfers.create'),
         route('stocktakes.create'), route('minimums.edit'),
     ]);
@@ -336,7 +336,8 @@ test('current stock keeps incoming actions together in one wrapping toolbar', fu
     $xpath = new DOMXPath($document);
     $actions = $xpath->query('//*[@aria-label="Stock actions"]/a');
     expect(array_map(fn (DOMNode $link): string => trim($link->textContent), iterator_to_array($actions)))
-        ->toBe(['Receive', 'Bulk receive', 'Issue', 'Transfer', 'Count stock', 'Set minimum']);
+        ->toBe(['Receive', 'Issue', 'Transfer', 'Count stock', 'Set minimum']);
+    $page->assertDontSee(route('bulk-receipts.create'), false);
 });
 
 test('bulk history separates its source and batch while preserving the stored reason', function () {

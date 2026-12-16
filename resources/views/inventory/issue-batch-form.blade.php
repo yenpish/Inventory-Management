@@ -1,4 +1,4 @@
-<x-app-layout title="Issue multiple items" :back-url="route('stock.create', ['operation' => 'issue'])" back-label="Issue Stock">
+<x-app-layout title="Issue multiple items" :back-url="route('stock.create', ['operation' => 'issue', 'location' => $draft['location_id']])" back-label="Issue Stock">
     <div class="mx-auto w-full max-w-4xl space-y-3">
         <x-form-errors :errors="$errors" />
         @if($failed)<p role="alert" class="text-sm font-medium text-red-700">Nothing was issued. Check the updated stock and review again.</p>@endif
@@ -13,6 +13,7 @@
                 </select>
             </div>
             <button class="button-secondary">Show items</button>
+            @unless($location)<a class="button-secondary" href="{{ route('stock.create', ['operation' => 'issue', 'location' => $draft['location_id']]) }}">Cancel</a>@endunless
         </form>
         @if($location)
             <form method="POST" action="{{ route('issue-batches.preview') }}" data-submit-once data-issue-batch data-items="{{ json_encode($balances->map(fn ($balance) => ['id' => (string) $balance->item_id, 'name' => $balance->item->name, 'code' => $balance->item->code, 'unit' => $balance->item->unit_of_measure, 'available' => $balance->quantity])->all()) }}" class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -51,10 +52,10 @@
                     <x-record-input name="reference" label="Reference" :value="$draft['reference'] ?? ''" placeholder="e.g. REQ-2026-014" />
                     <div class="min-w-0"><label for="reason" class="block text-sm font-medium">Reason or notes <span class="font-normal text-slate-500">(optional)</span></label><textarea id="reason" name="reason" rows="2" maxlength="5000" class="form-control mt-1">{{ $draft['reason'] ?? '' }}</textarea></div>
                 </div>
-                <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-3"><button data-issue-review class="button-primary">Review issue</button><a class="button-secondary" href="{{ route('balances.index') }}">Cancel</a></div>
+                <div class="flex flex-wrap gap-2 border-t border-slate-100 pt-3"><button data-issue-review class="button-primary">Review issue</button><a class="button-secondary" href="{{ route('stock.create', ['operation' => 'issue', 'location' => $draft['location_id']]) }}">Cancel</a></div>
                 <noscript><p class="text-sm text-amber-800">Enable JavaScript to add or remove items. Existing rows can still be reviewed.</p></noscript>
                 @else
-                    <a class="button-secondary" href="{{ route('balances.index') }}">Cancel</a>
+                    <a class="button-secondary" href="{{ route('stock.create', ['operation' => 'issue', 'location' => $draft['location_id']]) }}">Cancel</a>
                 @endif
             </form>
         @elseif($draft['rows'])

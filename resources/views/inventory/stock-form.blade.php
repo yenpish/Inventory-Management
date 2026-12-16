@@ -7,8 +7,8 @@
         }
     @endphp
     <div class="mx-auto w-full max-w-3xl">
-        @if($operation === 'issue')
-            <div class="mb-3 flex justify-end"><a class="button-secondary" href="{{ route('issue-batches.create', ['location' => $input['location_id']]) }}">Issue multiple items</a></div>
+        @if(in_array($operation, ['receive', 'issue'], true))
+            <div class="mb-3 flex justify-end"><a class="button-secondary" href="{{ $operation === 'receive' ? route('bulk-receipts.create') : route('issue-batches.create', ['location' => $input['location_id'] ?: null]) }}">{{ $operation === 'receive' ? 'Bulk receive' : 'Issue multiple items' }}</a></div>
         @endif
         <form data-submit-once data-stock-form data-availability="{{ json_encode($availability) }}" method="POST" action="{{ route('stock.store', ['operation' => $operation]) }}"
             class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">

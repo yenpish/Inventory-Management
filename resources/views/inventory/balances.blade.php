@@ -1,5 +1,5 @@
 <x-app-layout title="Current Stock">
-    @can('manage-inventory')<div class="mb-3"><x-stock-actions><x-slot:afterReceive><a class="button-secondary" href="{{ route('bulk-receipts.create') }}">Bulk receive</a></x-slot:afterReceive><a class="button-secondary" href="{{ route('minimums.edit') }}">Set minimum</a></x-stock-actions></div>@endcan
+    @can('manage-inventory')<div class="mb-3"><x-stock-actions><a class="button-secondary" href="{{ route('minimums.edit') }}">Set minimum</a></x-stock-actions></div>@endcan
     <x-filters :reset-url="route('balances.index')" placeholder="Item or location">
         @if(request('operational'))<input type="hidden" name="operational" value="1">@endif
         <x-select-filter name="count_status" label="Physical count" :options="['never' => 'Never counted']" placeholder="All positions" />

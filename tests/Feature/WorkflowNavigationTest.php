@@ -3,9 +3,12 @@
 use App\Models\Equipment;
 use App\Models\Item;
 use App\Models\Location;
+use App\Models\StockBalance;
 use App\Models\Stocktake;
 use App\Models\User;
 use App\StockManager;
+use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Str;
 
 beforeEach(function () {
     $this->artisan('migrate', ['--no-interaction' => true])->assertSuccessful();
@@ -99,3 +102,49 @@ test('record details and edit cancellation return to deterministic parent pages'
     $this->actingAs(User::factory()->create())->get(route('counts.index'))->assertOk()->assertDontSee('Confirm count');
     $this->get(route('stocktakes.create'))->assertForbidden();
 });
+
+test('stock alternatives share placement styling and parent navigation', function (string $operation, string $alternative, string $label) {
+    $parent = route('stock.create', ['operation' => $operation]);
+    $entry = $this->get($parent)->assertOk();
+    $xpath = navigationDocument($entry->getContent());
+    $link = $xpath->query('//main//a[@href="'.route($alternative.'.create').'" and contains(@class,"button-secondary")]')->item(0);
+    expect($link)->not->toBeNull();
+    expect(trim($link->textContent))->toBe($label);
+    expect($link->parentNode->getAttribute('class'))->toBe('mb-3 flex justify-end');
+    expect($link->parentNode->parentNode->getAttribute('class'))->toBe('mx-auto w-full max-w-3xl');
+    $form = $this->get(route($alternative.'.create'))->assertOk();
+    $xpath = navigationDocument($form->getContent());
+    expect($xpath->query('//main/a[contains(@class,"page-back") and @href="'.$parent.'"]')->length)->toBe(1);
+    expect($xpath->query('//main//a[normalize-space(.)="Cancel" and @href="'.$parent.'"]')->length)->toBe(1);
+    $this->get($parent)->assertOk();
+    $this->assertDatabaseCount('stock_movements', 0);
+})->with([
+    ['receive', 'bulk-receipts', 'Bulk receive'],
+    ['issue', 'issue-batches', 'Issue multiple items'],
+]);
+
+test('stock alternative review cancellation returns to its parent without changing inventory', function (string $operation) {
+    $item = Item::factory()->create(['tracking_type' => 'stock', 'code' => 'DEMO-STOCK']);
+    $location = Location::factory()->create(['code' => 'DEMO-OFFICE']);
+    $balance = StockBalance::factory()->create(['item_id' => $item->id, 'location_id' => $location->id, 'quantity' => '10']);
+    if ($operation === 'receive') {
+        $page = $this->post(route('bulk-receipts.preview'), ['submission_key' => (string) Str::uuid(), 'csv' => UploadedFile::fake()->createWithContent('fictional.csv', "item_code,location_code,quantity\nDEMO-STOCK,DEMO-OFFICE,2\n")])->assertOk();
+        $parent = route('stock.create', ['operation' => 'receive']);
+        $page->assertSee('Choose another CSV')->assertSee('Review receipts')->assertSee('button-primary');
+    } else {
+        $page = $this->post(route('issue-batches.preview'), ['submission_key' => (string) Str::uuid(), 'location_id' => $location->id, 'rows' => [['item_id' => $item->id, 'quantity' => '2']]])->assertOk();
+        $parent = route('stock.create', ['operation' => 'issue', 'location' => $location->id]);
+        $page->assertSee('Edit issue')->assertSee('Review stock issue')->assertSee('button-primary');
+        $form = $this->get(route('issue-batches.create', ['location' => $location->id]))->assertOk();
+        $formXpath = navigationDocument($form->getContent());
+        expect($formXpath->query('//main/a[contains(@class,"page-back") and @href="'.$parent.'"]')->length)->toBe(1);
+        expect($formXpath->query('//main//a[normalize-space(.)="Cancel" and @href="'.$parent.'"]')->length)->toBe(1);
+    }
+    $xpath = navigationDocument($page->getContent());
+    expect($xpath->query('//main/a[contains(@class,"page-back")]')->length)->toBe(0);
+    expect($xpath->query('//main//a[normalize-space(.)="Cancel" and @href="'.$parent.'"]')->length)->toBe(1);
+    $this->get($parent)->assertOk();
+    expect($balance->fresh()->quantity)->toBe('10.0000');
+    $this->assertDatabaseCount('stock_movements', 0);
+    $this->assertDatabaseCount('record_operations', 0);
+})->with(['receive', 'issue']);

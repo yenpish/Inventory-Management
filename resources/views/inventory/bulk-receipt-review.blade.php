@@ -1,4 +1,4 @@
-<x-app-layout title="Review receipts" :back-url="route('bulk-receipts.create')" back-label="Bulk receive">
+<x-app-layout title="Review receipts">
     @if($failed)<p role="alert" class="mb-3 text-sm font-medium text-red-700">No receipts were added by this submission. Review the errors and upload the CSV again.</p>@endif
     @if($review['fileErrors'])<ul role="alert" class="mb-3 space-y-1 text-sm text-red-700">@foreach($review['fileErrors'] as $error)<li>{{ $error }}</li>@endforeach</ul>@endif
     <dl class="mb-3 flex flex-wrap gap-x-6 gap-y-2 text-sm"><div><dt class="text-xs text-slate-500">Ready to receive</dt><dd class="font-semibold">{{ $review['validCount'] }}</dd></div><div><dt class="text-xs text-slate-500">Rows with errors</dt><dd class="font-semibold {{ $review['errorCount'] ? 'text-red-700' : '' }}">{{ $review['errorCount'] }}</dd></div></dl>
@@ -9,6 +9,6 @@
     @endif
     <div class="mt-4 flex flex-wrap items-center gap-2">
         @if($review['token'])<form method="POST" action="{{ route('bulk-receipts.store') }}" data-submit-once>@csrf<input type="hidden" name="token" value="{{ $review['token'] }}"><button class="button-primary">Confirm {{ $review['validCount'] }} {{ $review['validCount'] === 1 ? 'receipt' : 'receipts' }}</button></form>@endif
-        <a class="button-secondary" href="{{ route('bulk-receipts.create') }}">{{ $review['token'] ? 'Choose another CSV' : 'Upload corrected CSV' }}</a><a class="button-secondary" href="{{ route('balances.index') }}">Cancel</a>
+        <a class="button-secondary" href="{{ route('bulk-receipts.create') }}">{{ $review['token'] ? 'Choose another CSV' : 'Upload corrected CSV' }}</a><a class="button-secondary" href="{{ route('stock.create', ['operation' => 'receive']) }}">Cancel</a>
     </div>
 </x-app-layout>

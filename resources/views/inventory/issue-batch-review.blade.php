@@ -10,7 +10,7 @@
         <div class="mt-4 flex flex-wrap gap-2">
             <form method="POST" action="{{ route('issue-batches.store') }}" data-submit-once>@csrf<input type="hidden" name="token" value="{{ $token }}"><button class="button-primary">Confirm issue · {{ count($scope['rows']) }} {{ count($scope['rows']) === 1 ? 'item' : 'items' }}</button></form>
             <form method="POST" action="{{ route('issue-batches.edit') }}">@csrf<input type="hidden" name="token" value="{{ $token }}"><button class="button-secondary">Edit issue</button></form>
-            <a class="button-secondary" href="{{ route('balances.index') }}">Cancel</a>
+            <a class="button-secondary" href="{{ route('stock.create', ['operation' => 'issue', 'location' => $scope['data']['location_id']]) }}">Cancel</a>
         </div>
     </div>
 </x-app-layout>

@@ -11,17 +11,17 @@
     </x-filters>
     <x-record-selection kind="equipment" :records="$equipment" />
     <x-table-panel :records="$equipment" label="Equipment" :empty-title="$hasEquipment ? 'No current equipment' : 'No equipment registered'" empty-description="">
-        <table class="data-table wide-data-table" aria-label="Equipment">
+        <table class="data-table wide-data-table table-middle" aria-label="Equipment">
             <thead>
                 <tr>@can('manage-inventory')
                     <th scope="col"><span class="sr-only">Selection</span></th>
                 @endcan
-                    <th scope="col">Asset tag / serial</th>
+                    <th scope="col" class="w-[17%]">Asset tag / serial</th>
                     <th scope="col">Item</th>
-                    <th scope="col">Brand / model</th>
-                    <th scope="col">Location</th>
-                    <th scope="col">Status</th>
-                    @can('manage-inventory')<th scope="col">Actions</th>@endcan
+                    <th scope="col" class="w-[14%]">Brand / model</th>
+                    <th scope="col" class="w-[19%]">Location</th>
+                    <th scope="col" class="status-cell w-28">Status</th>
+                    @can('manage-inventory')<th scope="col" class="actions-heading">Actions</th>@endcan
                 </tr>
             </thead>
             <tbody>
@@ -63,7 +63,7 @@
                                 @endif
                             </div>
                         </td>
-                        <td data-label="Status"><div class="cell-content"><x-badge :tone="match($unit->status) { 'available' => 'emerald', 'maintenance' => 'amber', default => 'slate' }">{{ $statusOptions[$unit->status] ?? $unit->status }}</x-badge></div></td>
+                        <td data-label="Status" class="status-cell"><div class="cell-content"><x-badge :tone="match($unit->status) { 'available' => 'emerald', 'maintenance' => 'amber', default => 'slate' }">{{ $statusOptions[$unit->status] ?? $unit->status }}</x-badge></div></td>
                         @can('manage-inventory')
                             <td data-label="Actions" data-actions-cell><x-record-row-actions :record="$unit" kind="equipment" :eligibility="$recordActions[$unit->id]" /></td>
                         @endcan

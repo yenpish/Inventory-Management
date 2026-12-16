@@ -12,9 +12,14 @@
                     @endforeach
                 </select>
             </div>
-            <button class="button-secondary">Show items</button>
+            <button data-issue-load class="button-secondary">Show items</button>
             @unless($location)<a class="button-secondary" href="{{ route('stock.create', ['operation' => 'issue', 'location' => $draft['location_id']]) }}">Cancel</a>@endunless
         </form>
+        <dialog data-issue-location-confirm aria-labelledby="change-location-title" aria-describedby="change-location-description" class="m-auto w-96 max-w-[calc(100vw-2rem)] rounded-xl border border-slate-200 bg-white p-4 text-slate-800 shadow-lg backdrop:bg-slate-950/40">
+            <h2 id="change-location-title" class="text-sm font-semibold">Change source location?</h2>
+            <p id="change-location-description" class="mt-2 text-sm text-slate-600">Selected items, quantities, reference and notes will be cleared.</p>
+            <form method="dialog" class="mt-4 flex flex-wrap justify-end gap-2"><button value="cancel" class="button-secondary" autofocus>Cancel</button><button value="change" class="button-primary">Change location</button></form>
+        </dialog>
         @if($location)
             <form method="POST" action="{{ route('issue-batches.preview') }}" data-submit-once data-issue-batch data-items="{{ json_encode($balances->map(fn ($balance) => ['id' => (string) $balance->item_id, 'name' => $balance->item->name, 'code' => $balance->item->code, 'unit' => $balance->item->unit_of_measure, 'available' => $balance->quantity])->all()) }}" class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
                 @csrf
@@ -27,6 +32,7 @@
                         <input id="issue-search" type="search" data-issue-search class="form-control mt-1" placeholder="Search by item code or name" aria-controls="issue-results" aria-describedby="issue-results-status" autocomplete="off">
                         <ul id="issue-results" data-issue-results aria-label="Available stock items" class="mt-2 max-h-56 space-y-1 overflow-y-auto rounded-lg border border-slate-200 p-1"></ul>
                         <p id="issue-results-status" data-issue-status role="status" class="mt-1 text-xs text-slate-600" hidden></p>
+                        <div data-issue-pagination hidden><nav aria-label="Stock item results" class="mt-2 flex flex-wrap items-center gap-2"><button type="button" data-issue-previous class="button-secondary disabled:opacity-45">Previous</button><span data-issue-page role="status" class="text-xs text-slate-500"></span><button type="button" data-issue-next class="button-secondary disabled:opacity-45">Next</button></nav></div>
                     </div>
                 @else
                     <p class="text-sm text-slate-600">No stock available at this location. <a class="font-medium text-emerald-800 hover:underline" href="{{ route('stock.create', ['operation' => 'receive', 'location' => $location->id]) }}">Receive stock</a></p>

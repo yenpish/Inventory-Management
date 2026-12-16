@@ -12,7 +12,7 @@
     </form>
     @endif
     <x-table-panel :records="$records" label="Deleted Items" empty-title="No deleted records" empty-description="">
-        <table class="data-table wide-data-table" aria-label="Deleted records"><thead><tr><th><span class="sr-only">Selection</span></th><th>Record</th><th>Type</th><th>Deleted</th><th>Actions</th></tr></thead><tbody>
+        <table class="data-table wide-data-table table-middle" aria-label="Deleted records"><thead><tr><th><span class="sr-only">Selection</span></th><th class="w-[45%]">Record</th><th class="w-28">Type</th><th class="w-[20%]">Deleted</th><th class="actions-heading">Actions</th></tr></thead><tbody>
             @foreach($records as $record)
                 <tr><td data-selection-cell><input type="checkbox" name="records[]" value="{{ $record->kind.':'.$record->id }}" form="bulk-records" data-record-select aria-label="Select {{ $record->name }}" class="size-4 accent-emerald-700"></td>
                     <td data-label="Record"><div class="cell-content font-medium">@if($record->kind !== 'categories')<a class="text-emerald-800 hover:underline" href="{{ route($record->kind.'.show', $record->id) }}">{{ $record->name }}</a>@else{{ $record->name }}@endif @if($record->code !== $record->name)<p class="font-mono text-xs text-slate-500">{{ $record->code }}</p>@endif @if($record->archived_before_removal)<p class="text-xs font-normal text-slate-500">Previously archived</p>@endif</div></td>

@@ -29,11 +29,44 @@ export function availableIssueItems(items, selectedIds, search) {
     return items.filter((item) => !selected.has(item.id) && (item.code + ' ' + item.name).toLocaleLowerCase().includes(term));
 }
 
+export function issueItemPage(items, selectedIds, search, page) {
+    const matches = availableIssueItems(items, selectedIds, search);
+    const pages = Math.max(1, Math.ceil(matches.length / 10));
+    page = Math.max(0, Math.min(page, pages - 1));
+    return {items: matches.slice(page * 10, (page + 1) * 10), total: matches.length, page, pages};
+}
+
 if (typeof document !== 'undefined') {
     document.querySelectorAll('[data-issue-location]').forEach((select) => {
-        select.addEventListener('change', () => {
+        let previousLocation = select.value;
+        let pendingLocation = null;
+        const confirmation = document.querySelector('[data-issue-location-confirm]');
+        const loadLocation = () => {
+            previousLocation = select.value;
             document.querySelector('[data-issue-batch]')?.remove();
             if (select.value) { select.form.requestSubmit(); }
+        };
+        select.form.querySelector('[data-issue-load]').hidden = true;
+        select.addEventListener('change', () => {
+            const draft = document.querySelector('[data-issue-batch]');
+            const hasInput = draft && (draft.querySelector('[data-issue-row]') ||
+                [...draft.querySelectorAll('[name="reference"], [name="reason"]')].some((input) => input.value.trim() !== ''));
+            if (hasInput) {
+                pendingLocation = select.value;
+                select.value = previousLocation;
+                confirmation.returnValue = 'cancel';
+                confirmation.showModal();
+                return;
+            }
+            loadLocation();
+        });
+        confirmation.addEventListener('close', () => {
+            if (confirmation.returnValue === 'change') {
+                select.value = pendingLocation;
+                loadLocation();
+            } else {
+                select.focus();
+            }
         });
     });
 
@@ -44,8 +77,13 @@ if (typeof document !== 'undefined') {
         const search = form.querySelector('[data-issue-search]');
         const results = form.querySelector('[data-issue-results]');
         const status = form.querySelector('[data-issue-status]');
+        const pagination = form.querySelector('[data-issue-pagination]');
+        const pageStatus = form.querySelector('[data-issue-page]');
+        const previous = form.querySelector('[data-issue-previous]');
+        const next = form.querySelector('[data-issue-next]');
         const template = form.querySelector('[data-issue-template]');
         let nextId = rows.children.length;
+        let page = 0;
 
         const updatePreview = (row, edited = false) => {
             const input = row.querySelector('[data-issue-quantity]');
@@ -71,22 +109,26 @@ if (typeof document !== 'undefined') {
             form.querySelector('[data-issue-empty]').hidden = selected.length !== 0;
             form.querySelector('[data-issue-review]').disabled = selected.length === 0;
             if (!results) { return; }
-            const matches = availableIssueItems(items, selected, search.value);
+            const matches = issueItemPage(items, selected, search.value, page);
+            page = matches.page;
             const atLimit = selected.length >= 100;
             results.replaceChildren();
-            results.hidden = atLimit || matches.length === 0;
+            results.hidden = atLimit || matches.total === 0;
+            pagination.hidden = atLimit || matches.pages <= 1;
+            pageStatus.textContent = 'Page ' + (page + 1) + ' of ' + matches.pages;
+            previous.disabled = page === 0;
+            next.disabled = page + 1 >= matches.pages;
             status.textContent = atLimit ? 'Up to 100 items per issue. Remove an item to add another.'
-                : matches.length === 0 ? (search.value.trim() ? 'No matching stock items.' : 'All available items have been added.')
-                : matches.length > 20 ? 'Showing 20 of ' + matches.length + ' items. Refine your search.' : '';
+                : matches.total === 0 ? (search.value.trim() ? 'No matching stock items.' : 'All available items have been added.') : '';
             status.hidden = status.textContent === '';
             if (atLimit) { return; }
-            matches.slice(0, 20).forEach((item) => {
+            matches.items.forEach((item) => {
                 const entry = document.createElement('li');
                 const button = document.createElement('button');
                 button.type = 'button';
-                button.className = 'flex w-full min-w-0 items-center justify-between gap-3 rounded-md px-3 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-600';
+                button.className = 'flex w-full min-w-0 flex-col items-stretch gap-1 rounded-md px-3 py-2 text-left text-sm hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-600 sm:flex-row sm:items-center sm:justify-between sm:gap-3';
                 button.setAttribute('aria-label', 'Add ' + item.name + ' (' + item.code + '). Available: ' + displayQuantity(item.available) + ' ' + item.unit);
-                button.innerHTML = '<span class="min-w-0 flex-1"><span data-result-name class="block font-medium wrap-anywhere"></span><span data-result-code class="block font-mono text-xs text-slate-500 wrap-anywhere"></span></span><span data-result-stock class="min-w-0 max-w-[45%] text-right text-xs text-slate-600 wrap-anywhere"></span>';
+                button.innerHTML = '<span class="min-w-0 flex-1"><span data-result-name class="block font-medium wrap-anywhere"></span><span data-result-code class="block font-mono text-xs text-slate-500 wrap-anywhere"></span></span><span data-result-stock class="min-w-0 text-xs text-slate-600 wrap-anywhere sm:max-w-[45%] sm:text-right"></span>';
                 button.querySelector('[data-result-name]').textContent = item.name;
                 button.querySelector('[data-result-code]').textContent = item.code;
                 button.querySelector('[data-result-stock]').textContent = 'Available: ' + displayQuantity(item.available) + ' ' + item.unit;
@@ -127,18 +169,22 @@ if (typeof document !== 'undefined') {
             rows.append(row);
             bind(row);
             search.value = '';
+            page = 0;
             update();
             input.focus();
         };
 
         [...rows.children].forEach(bind);
-        search?.addEventListener('input', update);
+        search?.addEventListener('input', () => { page = 0; update(); });
+        previous?.addEventListener('click', () => { page--; update(); });
+        next?.addEventListener('click', () => { page++; update(); });
         search?.addEventListener('keydown', (event) => {
             if (event.key === 'Enter' || event.key === 'ArrowDown') {
                 event.preventDefault();
                 results.querySelector('button')?.focus();
             } else if (event.key === 'Escape') {
                 search.value = '';
+                page = 0;
                 update();
             }
         });

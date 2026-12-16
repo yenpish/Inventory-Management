@@ -75,3 +75,22 @@ test('presentation changes preserve and escape entered names references and note
     expect(StockMovement::sole()->reference)->toBe($reference);
     expect(StockMovement::sole()->reason)->toBe('Multiple-item issue '.$key."\n".$notes);
 });
+
+test('a large eligible catalogue supports reviewing one hundred selected items without writes', function () {
+    $items = Item::factory()->count(120)->create(['tracking_type' => 'stock', 'unit_of_measure' => 'metre']);
+    foreach ($items as $item) {
+        StockBalance::factory()->create(['item_id' => $item->id, 'location_id' => $this->location->id, 'quantity' => '125.1234']);
+    }
+    $this->get(route('issue-batches.create', ['location' => $this->location->id]))->assertOk()
+        ->assertViewHas('balances', fn ($balances) => $balances->count() === 122)
+        ->assertSee($items->last()->code);
+    $rows = $items->take(100)->map(fn (Item $item): array => ['item_id' => $item->id, 'quantity' => '0.1234'])->all();
+
+    $preview = $this->post(route('issue-batches.preview'), ['submission_key' => (string) Str::uuid(), 'location_id' => $this->location->id, 'rows' => $rows])
+        ->assertOk()->assertSee('Confirm issue (100 items)')->assertSee('125');
+    $this->post(route('issue-batches.edit'), ['token' => $preview->viewData('token')])->assertOk()
+        ->assertViewHas('draft', fn ($draft) => count($draft['rows']) === 100 && $draft['rows'][99]['quantity'] === '0.1234');
+    $this->assertDatabaseCount('stock_movements', 0);
+    $this->assertDatabaseCount('record_operations', 0);
+    expect($items->last()->stockBalances()->sole()->quantity)->toBe('125.1234');
+});

@@ -1,6 +1,6 @@
 <x-app-layout title="Review count">
     <x-form-errors />
-    <p class="mb-3 text-sm">{{ $scope['location_name'] }} · {{ count($scope['rows']) }} counted · {{ collect($scope['rows'])->where('difference', '!==', '0.0000')->count() }} {{ collect($scope['rows'])->where('difference', '!==', '0.0000')->count() === 1 ? 'discrepancy' : 'discrepancies' }}</p>
+    <p class="mb-3 text-sm">{{ $scope['location_name'] }}: {{ count($scope['rows']) }} counted, {{ collect($scope['rows'])->where('difference', '!==', '0.0000')->count() }} {{ collect($scope['rows'])->where('difference', '!==', '0.0000')->count() === 1 ? 'discrepancy' : 'discrepancies' }}</p>
     <p class="mb-4 text-sm text-slate-600">{{ $scope['reason'] }}</p>
     <div class="table-viewport rounded-xl border border-slate-200 bg-white"><table class="data-table" aria-label="Reviewed stocktake"><thead><tr><th>Item</th><th>Recorded → counted</th><th>Correction</th></tr></thead><tbody>
         @foreach($scope['rows'] as $row)

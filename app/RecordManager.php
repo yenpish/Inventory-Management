@@ -108,7 +108,7 @@ class RecordManager
                 isset($children[$record->id]) => 'Archive or reparent the sub-locations first.',
                 default => null,
             };
-            $details[$record->id] = ['delete' => isset($used[$record->id]) ? 'Dependent records or operational history exist. Use Archive when eligible; history is retained.' : null, 'archive' => $archive, 'restore' => $this->restoreReason($record)];
+            $details[$record->id] = ['delete' => isset($used[$record->id]) ? 'Dependent records or operational history exist. Use Archive when eligible to retain history.' : null, 'archive' => $archive, 'restore' => $this->restoreReason($record)];
         }
 
         return $details;

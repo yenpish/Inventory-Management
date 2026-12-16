@@ -42,7 +42,7 @@ class DemoWorkspace
         foreach ($queries as $table => $query) {
             $counts[$table] = $query->count();
         }
-        $names = $kind === null ? [] : DB::table($kind)->whereIn('id', $ids)->get()->map(fn ($row): string => $kind === 'equipment' ? $row->asset_tag : $row->code.' — '.$row->name)->all();
+        $names = $kind === null ? [] : DB::table($kind)->whereIn('id', $ids)->get()->map(fn ($row): string => $kind === 'equipment' ? $row->asset_tag : $row->code.' ('.$row->name.')')->all();
 
         return ['purpose' => 'demo', 'action' => $action, 'ids' => $ids, 'counts' => $counts, 'names' => $names, 'fingerprint' => $this->fingerprint()];
     }
@@ -69,7 +69,7 @@ class DemoWorkspace
 
             return $operations->execute($user, $scope, function () use ($scope): int {
                 if ($scope['fingerprint'] !== $this->fingerprint()) {
-                    throw ValidationException::withMessages(['operation' => 'Demo records changed after review. Nothing changed; review again.']);
+                    throw ValidationException::withMessages(['operation' => 'Demo records changed after review. Nothing changed. Review again.']);
                 }
                 if ($scope['action'] === 'restore') {
                     if (array_sum($scope['counts']) !== 0) {

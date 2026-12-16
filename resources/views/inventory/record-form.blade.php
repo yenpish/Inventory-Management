@@ -1,5 +1,10 @@
 @php
     $label = ['categories' => 'category', 'locations' => 'location', 'items' => 'item'][$kind];
+    $input = [];
+    foreach (['item_category_id' => $record->getAttribute('item_category_id'), 'parent_id' => $record->getAttribute('parent_id'), 'description' => $record->description] as $field => $default) {
+        $value = old($field, $default);
+        $input[$field] = is_scalar($value) ? (string) $value : '';
+    }
     $codeExample = ['categories' => 'STATIONERY', 'locations' => 'STORE-01', 'items' => 'PAPER-A4'][$kind];
 @endphp
 <x-app-layout :title="($record->exists ? 'Edit ' : 'Add ').$label">
@@ -21,7 +26,7 @@
                         <select id="item_category_id" name="item_category_id" required class="form-control mt-1" aria-describedby="category-help" @if($errors->has('item_category_id')) aria-invalid="true" @endif>
                             <option value="">Choose a category</option>
                             @foreach($categories as $category)
-                                <option value="{{ $category->id }}" @selected((string) old('item_category_id', $record->item_category_id) === (string) $category->id)>{{ $category->name }}{{ $category->trashed() ? ' (archived)' : '' }}</option>
+                                <option value="{{ $category->id }}" @selected($input['item_category_id'] === (string) $category->id)>{{ $category->name }}{{ $category->trashed() ? ' (archived)' : '' }}</option>
                             @endforeach
                         </select>
                         <p id="category-help" class="mt-1 text-xs text-slate-500">
@@ -53,7 +58,7 @@
                         <select id="parent_id" name="parent_id" class="form-control mt-1" aria-describedby="parent-help">
                             <option value="">No parent location</option>
                             @foreach($locations as $location)
-                                <option value="{{ $location->id }}" @selected((string) old('parent_id', $record->parent_id) === (string) $location->id)>{{ $location->name }}{{ $location->trashed() ? ' (archived)' : '' }}</option>
+                                <option value="{{ $location->id }}" @selected($input['parent_id'] === (string) $location->id)>{{ $location->name }}{{ $location->trashed() ? ' (archived)' : '' }}</option>
                             @endforeach
                         </select>
                         <p id="parent-help" class="mt-1 text-xs leading-relaxed text-slate-500">Choose a containing location, or leave blank for top-level.</p>
@@ -62,7 +67,7 @@
             </div>
             <div>
                 <label for="description" class="block text-sm font-medium">Description <span class="font-normal text-slate-500">(optional)</span></label>
-                <textarea id="description" name="description" maxlength="5000" rows="2" class="form-control mt-1">{{ old('description', $record->description) }}</textarea>
+                <textarea id="description" name="description" maxlength="5000" rows="2" class="form-control mt-1">{{ $input['description'] }}</textarea>
             </div>
             <div class="pt-1">
                 <input type="hidden" name="is_active" value="0">

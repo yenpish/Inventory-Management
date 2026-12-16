@@ -108,11 +108,11 @@ class InventoryPurger
             }
             foreach (['stock_balances', 'stock_movements', 'stock_counts', 'stocktakes'] as $table) {
                 if ((clone $queries[$table])->whereNotIn('location_id', $places)->exists()) {
-                    $blocked = 'Stock history also uses other locations; delete the affected items separately.';
+                    $blocked = 'Stock history also uses other locations. Delete the affected items separately.';
                 }
             }
             if ((clone $queries['stock_transfers'])->where(fn (Builder $q) => $q->whereNotIn('from_location_id', $places)->orWhereNotIn('to_location_id', $places))->exists()) {
-                $blocked = 'Stock transfers also use other locations; delete the affected items separately.';
+                $blocked = 'Stock transfers also use other locations. Delete the affected items separately.';
             }
         }
 
@@ -182,7 +182,7 @@ class InventoryPurger
         foreach ($queries as $name => $query) {
             $counts[$name] = (clone $query)->count();
             if (in_array($name, ['equipment', 'items', 'item_categories', 'locations'], true)) {
-                $records[$name] = (clone $query)->orderBy('id')->get()->map(fn ($row): array => ['id' => $row->id, 'name' => $row->asset_tag ?? $row->code.' — '.$row->name])->all();
+                $records[$name] = (clone $query)->orderBy('id')->get()->map(fn ($row): array => ['id' => $row->id, 'name' => $row->asset_tag ?? $row->code.' ('.$row->name.')'])->all();
             }
         }
         $replacements = (clone $queries['equipment_replacements'])->get();
@@ -200,7 +200,7 @@ class InventoryPurger
     public function verify(array $scope): void
     {
         if ($scope['fingerprint'] !== $this->fingerprint()) {
-            throw ValidationException::withMessages(['operation' => 'Inventory changed after review. Nothing deleted; review again.']);
+            throw ValidationException::withMessages(['operation' => 'Inventory changed after review. Nothing deleted. Review again.']);
         }
     }
 

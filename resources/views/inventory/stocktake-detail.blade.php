@@ -5,7 +5,7 @@
     @endphp
     <div class="mb-3 rounded-xl border border-slate-200 bg-white p-4">
         <div class="flex flex-wrap items-start justify-between gap-3">
-            <div class="min-w-0"><h2 class="font-semibold wrap-anywhere"><span class="hidden print:inline">Stocktake #{{ $session->id }} · </span><a class="hover:underline" href="{{ route('locations.show', $session->location) }}">{{ $session->location->name }}</a></h2><p class="mt-1 text-sm">{{ $counted }} {{ $counted === 1 ? 'item' : 'items' }} counted · {{ $discrepancies }} {{ $discrepancies === 1 ? 'discrepancy' : 'discrepancies' }}</p></div>
+            <div class="min-w-0"><h2 class="font-semibold wrap-anywhere"><span class="hidden print:inline">Stocktake #{{ $session->id }}: </span><a class="hover:underline" href="{{ route('locations.show', $session->location) }}">{{ $session->location->name }}</a></h2><p class="mt-1 text-sm">{{ $counted }} {{ $counted === 1 ? 'item' : 'items' }} counted, {{ $discrepancies }} {{ $discrepancies === 1 ? 'discrepancy' : 'discrepancies' }}</p></div>
             <button class="button-secondary print:hidden" data-print>Print report</button>
         </div>
         <dl class="mt-3 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
@@ -16,7 +16,7 @@
     </div>
     <div class="table-viewport rounded-xl border border-slate-200 bg-white"><table class="data-table" aria-label="Completed stocktake"><thead><tr><th>Item</th><th>Recorded → counted</th><th>Correction</th><th>Minimum</th></tr></thead><tbody>
         @foreach($session->entries as $entry)
-            <tr><td data-label="Item"><div class="cell-content"><a class="font-medium text-emerald-800" href="{{ route('items.show', $entry->item) }}">{{ $entry->item->name }}</a><p class="text-xs text-slate-500">{{ $entry->item->code }} · {{ $entry->item->unit_of_measure }}</p></div></td><td data-label="Recorded → counted"><span class="cell-content font-mono">{{ \App\QuantityFormatter::format($entry->observation->recorded_quantity) }} → {{ \App\QuantityFormatter::format($entry->observation->counted_quantity) }}</span></td><td data-label="Correction"><span class="cell-content font-mono">{{ \App\QuantityFormatter::format($entry->observation->difference) }}</span></td><td data-label="Minimum"><span class="cell-content">{{ $entry->observation->minimum_quantity === null ? 'Not set' : \App\QuantityFormatter::format($entry->observation->minimum_quantity) }}</span></td></tr>
+            <tr><td data-label="Item"><div class="cell-content"><a class="font-medium text-emerald-800" href="{{ route('items.show', $entry->item) }}">{{ $entry->item->name }}</a><p class="text-xs text-slate-500">{{ $entry->item->code }} ({{ $entry->item->unit_of_measure }})</p></div></td><td data-label="Recorded → counted"><span class="cell-content font-mono">{{ \App\QuantityFormatter::format($entry->observation->recorded_quantity) }} → {{ \App\QuantityFormatter::format($entry->observation->counted_quantity) }}</span></td><td data-label="Correction"><span class="cell-content font-mono">{{ \App\QuantityFormatter::format($entry->observation->difference) }}</span></td><td data-label="Minimum"><span class="cell-content">{{ $entry->observation->minimum_quantity === null ? 'Not set' : \App\QuantityFormatter::format($entry->observation->minimum_quantity) }}</span></td></tr>
         @endforeach
     </tbody></table></div>
 </x-app-layout>

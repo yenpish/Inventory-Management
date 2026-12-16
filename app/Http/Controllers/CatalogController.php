@@ -77,6 +77,6 @@ class CatalogController extends Controller
             'categories' => 'Category', 'locations' => 'Location', 'items' => 'Item'
         };
 
-        return to_route($kind.'.index')->with('status', $label.' “'.$request->validated('name').'” '.($id === null ? 'created.' : 'updated.'));
+        return to_route($kind.'.index')->with('status', $label.' "'.$request->validated('name').'" '.($id === null ? 'created.' : 'updated.'));
     }
 }

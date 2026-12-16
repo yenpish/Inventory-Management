@@ -10,7 +10,7 @@
     @else
         <div class="table-viewport">{{ $slot }}</div>
         <div class="min-w-0 border-t border-slate-100 px-4 py-3">
-            @if($records->hasPages()){{ $records->onEachSide(1)->links() }}@else<p class="text-xs text-slate-500">Showing {{ $records->firstItem() }}–{{ $records->lastItem() }} of {{ number_format($records->total()) }}</p>@endif
+            @if($records->hasPages()){{ $records->onEachSide(1)->links() }}@else<p class="text-xs text-slate-500">Showing {{ $records->firstItem() }} to {{ $records->lastItem() }} of {{ number_format($records->total()) }}</p>@endif
         </div>
     @endif
 </section>

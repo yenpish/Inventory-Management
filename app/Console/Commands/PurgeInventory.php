@@ -19,7 +19,7 @@ class PurgeInventory extends Command
     public function handle(LocalMaintenance $maintenance, InventoryPurger $purger, RecordBatchManager $operations): int
     {
         if (! $this->input->isInteractive()) {
-            $this->error('Run interactively; unattended deletion is refused.');
+            $this->error('Run interactively. Unattended deletion is refused.');
 
             return self::FAILURE;
         }
@@ -40,7 +40,7 @@ class PurgeInventory extends Command
         }
         $plan = $maintenance->withLock(fn (): array => $purger->plan($clear ? null : $kind, array_values(array_unique(array_map('intval', $ids)))));
         $scope = $operations->open($actor, $operations->seal($actor, [...$plan, 'grant' => $identity]));
-        $this->warn($identity['database'].' on '.$identity['host'].':'.$identity['port'].' — permanent removal of fictional data.');
+        $this->warn($identity['database'].' on '.$identity['host'].':'.$identity['port'].': permanent removal of fictional data.');
         foreach ($plan['records'] as $records) {
             foreach ($records as $record) {
                 $this->line('#'.$record['id'].' '.$record['name']);

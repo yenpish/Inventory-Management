@@ -4,7 +4,7 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="robots" content="noindex, nofollow">
-    <title>Sign in · Inventory Management</title>
+    <title>Sign in | Inventory Management</title>
     @fonts
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 </head>
@@ -32,7 +32,7 @@
                     @csrf
                     <div>
                         <label for="email" class="mb-1.5 block text-sm font-medium">Email address <x-required-mark /></label>
-                        <input id="email" name="email" type="email" autocomplete="username" value="{{ old('email') }}" maxlength="255" required autofocus class="form-control" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror placeholder="you@company.com">
+                        <input id="email" name="email" type="email" autocomplete="username" value="{{ is_string(old('email')) ? old('email') : '' }}" maxlength="255" required autofocus class="form-control" @error('email') aria-invalid="true" aria-describedby="email-error" @enderror placeholder="you@company.com">
                         @error('email')<p id="email-error" role="alert" class="mt-2 text-sm text-red-700">{{ $message }}</p>@enderror
                     </div>
                     <div>

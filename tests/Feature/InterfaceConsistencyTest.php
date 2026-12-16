@@ -78,11 +78,11 @@ test('location headers distinguish parents and children and retain contextual st
 test('stocktake header retains its metadata notes totals and printable report', function () {
     $entry = StocktakeEntry::factory()->create();
     $session = $entry->stocktake;
-    $this->get(route('stocktakes.show', $session))->assertOk()->assertSee('1 item counted · 0 discrepancies')->assertSee('Completed')->assertSee('Recorded by')->assertSee($session->user->name)->assertSee($session->reason)->assertSee('Print report');
+    $this->get(route('stocktakes.show', $session))->assertOk()->assertSee('1 item counted, 0 discrepancies')->assertSee('Completed')->assertSee('Recorded by')->assertSee($session->user->name)->assertSee($session->reason)->assertSee('Print report');
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     $observation = app(StockManager::class)->count($item, $session->location, '1.2500', '0', null, 'Fictional count', auth()->user(), (string) Str::uuid());
     StocktakeEntry::factory()->create(['stocktake_id' => $session->id, 'item_id' => $item->id, 'stock_count_id' => $observation->id]);
-    $this->get(route('stocktakes.show', $session))->assertOk()->assertSee('2 items counted · 1 discrepancy')->assertSee('1.25')->assertDontSee('@endif');
+    $this->get(route('stocktakes.show', $session))->assertOk()->assertSee('2 items counted, 1 discrepancy')->assertSee('1.25')->assertDontSee('@endif');
 });
 
 test('restock states distinguish unknown minimums from healthy configured stock and filtered shortages', function () {
@@ -101,7 +101,11 @@ test('restock states distinguish unknown minimums from healthy configured stock 
 test('unknown minimum in the printable snapshot stays distinct from zero shortage', function () {
     $location = Location::factory()->create();
     StockBalance::factory()->create(['location_id' => $location->id, 'quantity' => '2', 'minimum_quantity' => null]);
-    $this->get(route('locations.snapshot', $location))->assertOk()->assertSee('Not set')->assertSee('—')->assertDontSee('Below minimum');
+    $page = $this->get(route('locations.snapshot', $location))->assertOk()->assertSee('Not set')->assertDontSee('Below minimum');
+    $document = new DOMDocument;
+    @$document->loadHTML($page->getContent());
+    $xpath = new DOMXPath($document);
+    expect(trim($xpath->query('//td[@data-label="To minimum"]')->item(0)->textContent))->toBe('Not set');
 });
 
 test('equipment and location detail actions use one coherent header group and retain permissions', function () {

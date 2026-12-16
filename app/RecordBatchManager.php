@@ -42,7 +42,7 @@ class RecordBatchManager
             if ($deletion !== null) {
                 $summaries = $this->purger->recordSummaries($kind, $ids);
                 foreach ($rows as &$row) {
-                    $row['summary'] = implode(' · ', $summaries[$row['id']]);
+                    $row['summary'] = implode(', ', $summaries[$row['id']]);
                 }
                 unset($row);
             }
@@ -124,7 +124,7 @@ class RecordBatchManager
             foreach ($scope['rows'] as $row) {
                 $record = $this->records->find($scope['kind'], $row['id'], true);
                 if (hash('sha256', json_encode($record->getAttributes(), JSON_THROW_ON_ERROR)) !== $row['snapshot']) {
-                    throw ValidationException::withMessages(['operation' => $row['name'].' changed after review. Nothing was changed; review again.']);
+                    throw ValidationException::withMessages(['operation' => $row['name'].' changed after review. Nothing was changed. Review again.']);
                 }
             }
             foreach ($scope['rows'] as $row) {

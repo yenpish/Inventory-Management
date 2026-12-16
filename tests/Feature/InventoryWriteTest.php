@@ -35,7 +35,7 @@ test('administrators create and edit each catalog record without mass assigning 
         $this->get('/'.$kind.'/create')->assertOk();
     }
     $this->post('/categories', ['code' => ' fic-cat ', 'name' => 'Fictional supplies', 'is_active' => '1'])->assertRedirectToRoute('categories.index')
-        ->assertSessionHas('status', 'Category “Fictional supplies” created.');
+        ->assertSessionHas('status', 'Category "Fictional supplies" created.');
     $category = ItemCategory::sole();
     expect($category->code)->toBe('FIC-CAT');
     $this->post('/locations', ['code' => 'FIC-STORE', 'name' => 'Fictional store', 'is_active' => '1'])->assertRedirectToRoute('locations.index');

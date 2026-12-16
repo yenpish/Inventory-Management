@@ -201,7 +201,7 @@ class BulkReceiptManager
         return ['rows' => $rows, 'fileErrors' => $fileErrors, 'validCount' => $valid, 'errorCount' => count($rows) - $valid, 'positionCount' => count($positions), 'token' => null, 'completedBatch' => null];
     }
 
-    /** Keep receipt identity stable across upload refreshes; snapshots guard the first commit. */
+    /** Keep receipt identity stable across upload refreshes. Snapshots guard the first commit. */
     private function identity(array $scope): array
     {
         return ['purpose' => 'bulk-receipt', 'key' => $scope['batch'], 'rows' => array_map(fn (array $row): array => Arr::only($row, ['item_id', 'location_id', 'quantity', 'reference']), $scope['rows'])];

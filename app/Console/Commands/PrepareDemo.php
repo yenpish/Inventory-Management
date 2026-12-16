@@ -88,7 +88,7 @@ class PrepareDemo extends Command
                 $this->info('Demo account configured. No password was printed.');
             }
             $this->info('inventory_demo is ready. No working records or .env settings were changed.');
-            $this->line('Use a separate terminal: DB_CONNECTION=demo, SESSION_COOKIE=inventory_demo_session, APP_ENV=local; serve on port 8010. See docs/DEMO_WALKTHROUGH.md.');
+            $this->line('Use a separate terminal with DB_CONNECTION=demo, SESSION_COOKIE=inventory_demo_session and APP_ENV=local. Serve on port 8010. See docs/DEMO_WALKTHROUGH.md.');
 
             return self::SUCCESS;
         } finally {

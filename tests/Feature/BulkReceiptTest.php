@@ -86,7 +86,7 @@ test('five row batch records exact separate balances receipts actor date referen
     $this->assertDatabaseCount('record_operations', 1);
     $this->assertDatabaseCount('stock_counts', 0);
     $this->assertDatabaseCount('stocktakes', 0);
-    $this->get($summary)->assertOk()->assertSee('5 receipts')->assertSee('5 stock positions')->assertSee('7 → 17')->assertSee(route('movements.index', ['q' => $scope['batch']]), false);
+    $this->get($summary)->assertOk()->assertSee('5 receipts')->assertSee('5 receipts recorded')->assertSee('7 → 17')->assertSee(route('movements.index', ['q' => $scope['batch']]), false);
     $this->get(route('movements.index', ['q' => $scope['batch']]))->assertOk()->assertViewHas('movements', fn ($rows) => $rows->total() === 5);
 });
 

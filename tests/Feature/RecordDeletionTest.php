@@ -99,7 +99,7 @@ test('unsafe location scope blocks an entire mixed selection without touching ou
     $item = Item::factory()->create(['tracking_type' => 'stock']);
     app(StockManager::class)->receive($item, $a, '10', $this->admin);
     app(StockManager::class)->transfer($item, $a, $b, '2', 'Fictional transfer', null, $this->admin, (string) Str::uuid());
-    $confirmation = permanentDeletionConfirmation($this, 'locations', [$unused->id, $a->id])->assertSee('Stock transfers also use other locations; delete the affected items separately.')->assertDontSee('>Delete permanently</button>', false);
+    $confirmation = permanentDeletionConfirmation($this, 'locations', [$unused->id, $a->id])->assertSee('Stock transfers also use other locations. Delete the affected items separately.')->assertDontSee('>Delete permanently</button>', false);
     $this->post(route('deleted-records.store'), ['token' => $confirmation->viewData('token'), 'erase_history' => '1'])->assertSessionHasErrors('operation');
     expect($unused->fresh())->not->toBeNull();
     expect($a->fresh())->not->toBeNull();

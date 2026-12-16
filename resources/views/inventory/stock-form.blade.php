@@ -5,6 +5,8 @@
             $value = old($field, $default);
             $input[$field] = is_scalar($value) ? (string) $value : '';
         }
+        $selectedItem = $items->first(fn (\App\Models\Item $item): bool => (string) $item->id === $input['item_id']);
+        $hasLocation = $locations->contains(fn (\App\Models\Location $location): bool => (string) $location->id === $input['location_id']);
     @endphp
     <div class="mx-auto w-full max-w-3xl">
         @if(in_array($operation, ['receive', 'issue'], true))
@@ -34,7 +36,7 @@
                     <select id="item_id" name="item_id" required class="form-control mt-1" @if($errors->has('item_id')) aria-invalid="true" @endif>
                         <option value="">Choose an item</option>
                         @foreach($items as $item)
-                            <option value="{{ $item->id }}" data-unit="{{ $item->unit_of_measure }}" @selected($input['item_id'] === (string) $item->id)>{{ $item->code }} — {{ $item->name }} ({{ $item->unit_of_measure }})</option>
+                            <option value="{{ $item->id }}" data-unit="{{ $item->unit_of_measure }}" @selected($input['item_id'] === (string) $item->id)>{{ $item->code }} ({{ $item->name }}, {{ $item->unit_of_measure }})</option>
                         @endforeach
                     </select>
                 </div>
@@ -43,12 +45,12 @@
                     <select id="location_id" name="location_id" required class="form-control mt-1" @if($errors->has('location_id')) aria-invalid="true" @endif>
                         <option value="">Choose a location</option>
                         @foreach($locations as $location)
-                            <option value="{{ $location->id }}" @selected($input['location_id'] === (string) $location->id)>{{ $location->code }} — {{ $location->name }}</option>
+                            <option value="{{ $location->id }}" @selected($input['location_id'] === (string) $location->id)>{{ $location->name }} ({{ $location->code }})</option>
                         @endforeach
                     </select>
                 </div>
                 <div class="flex min-w-0 flex-wrap items-center justify-between gap-2 border-y border-slate-100 py-2 text-xs sm:col-span-2">
-                    <output data-stock-available aria-live="polite" title="At page load; checked again on save." class="font-medium break-words">Available: —</output>
+                    <output data-stock-available aria-live="polite" title="Checked again on save." class="font-medium break-words">Available: {{ $selectedItem && $hasLocation ? ($availability[$input['item_id'].':'.$input['location_id']] ?? '0').' '.$selectedItem->unit_of_measure : 'choose an item and location.' }}</output>
                     <noscript><span>Check Current Stock before issuing.</span></noscript>
                 </div>
                 <div class="min-w-0">

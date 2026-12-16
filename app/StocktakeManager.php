@@ -52,7 +52,7 @@ class StocktakeManager
                 $item = $items->get($row['item_id']);
                 $balance = StockBalance::where('item_id', $row['item_id'])->where('location_id', $location->id)->lockForUpdate()->first();
                 if ($item === null || $balance === null || $balance->quantity !== $row['recorded_quantity'] || $balance->minimum_quantity !== $row['minimum_quantity']) {
-                    throw ValidationException::withMessages(['counts' => 'Stock or minimums changed after review. Nothing saved; review the whole stocktake again.']);
+                    throw ValidationException::withMessages(['counts' => 'Stock or minimums changed after review. Nothing saved. Review the whole stocktake again.']);
                 }
                 $count = $this->stock->count($item, $location, $row['counted_quantity'], $row['recorded_quantity'], $row['minimum_quantity'], $scope['reason'], $actor, (string) Str::uuid());
                 $session->entries()->create(['stock_count_id' => $count->id, 'item_id' => $item->id]);

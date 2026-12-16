@@ -34,7 +34,7 @@ class CreateAdministrator extends Command
         }
 
         if (! $this->input->isInteractive()) {
-            $this->error('Run this command interactively; passwords must be entered through hidden prompts.');
+            $this->error('Run this command interactively. Enter passwords through hidden prompts.');
 
             return self::FAILURE;
         }

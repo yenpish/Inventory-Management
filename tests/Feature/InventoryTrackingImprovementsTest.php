@@ -86,7 +86,7 @@ test('restock watchlist follows exact physical counts and receipts at the correc
     $stock->count($item, $location, '4.2501', '12', '10', 'Fictional physical count', $admin, (string) Str::uuid());
     $page = $this->get(route('balances.index', ['balance' => 'low']))->assertOk()->assertSee('FIC-PAPER')->assertSee('5.7499')->assertSee('Receive stock')->assertDontSee('@elseif')->assertDontSee('@endcan');
     expect($page->viewData('balances')->sole()->shortage())->toBe('5.7499');
-    $this->get(route('dashboard'))->assertOk()->assertSee('Need 5.7499')->assertSee('View restock watchlist');
+    $this->get(route('dashboard'))->assertOk()->assertSee('need 5.7499')->assertSee('View restock watchlist');
     $stock->receive($item, $location, '5.7499', $admin);
     $this->get(route('balances.index', ['balance' => 'low']))->assertOk()->assertDontSee('FIC-PAPER');
     expect($item->stockBalances()->sole()->quantity)->toBe('10.0000');

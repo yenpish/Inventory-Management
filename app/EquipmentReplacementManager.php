@@ -51,7 +51,7 @@ class EquipmentReplacementManager
             $faulty = $units->get($scope['faulty_id']);
             $spare = $units->get($scope['spare_id']);
             if ($faulty === null || $spare === null || hash('sha256', json_encode($faulty->getAttributes(), JSON_THROW_ON_ERROR)) !== $scope['faulty_snapshot'] || hash('sha256', json_encode($spare->getAttributes(), JSON_THROW_ON_ERROR)) !== $scope['spare_snapshot']) {
-                throw ValidationException::withMessages(['equipment' => 'Equipment changed after review. Nothing changed; review again.']);
+                throw ValidationException::withMessages(['equipment' => 'Equipment changed after review. Nothing changed. Review again.']);
             }
             $items = Item::withTrashed()->whereIn('id', [$faulty->item_id, $spare->item_id])->orderBy('id')->lockForUpdate()->get()->keyBy('id');
             $places = Location::withTrashed()->whereIn('id', [$faulty->location_id, $spare->location_id, $scope['repair_location'], $scope['spare_location']])->orderBy('id')->lockForUpdate()->get()->keyBy('id');

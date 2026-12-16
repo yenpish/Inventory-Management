@@ -16,7 +16,7 @@
             <button type="button" data-clear-selection class="text-slate-500 hover:underline">Clear selection</button>
             @if($kind === 'equipment')<button name="action" value="labels" class="text-slate-700 hover:underline">Print labels</button>@endif
         </div>
-        <noscript><button name="action" value="delete">Delete</button> · <button name="action" value="archive">Archive</button> · <button name="action" value="restore">Restore</button></noscript>
+        <noscript><button name="action" value="delete">Delete</button> <button name="action" value="archive">Archive</button> <button name="action" value="restore">Restore</button></noscript>
     </form>
 @endcan
 

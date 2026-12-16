@@ -18,6 +18,22 @@ beforeEach(function () {
     $this->actingAs($this->admin);
 });
 
+test('bulk archive wording refers to all selected records and makes no changes', function () {
+    $units = Equipment::factory()->count(2)->create();
+    $this->post(route('record-batches.preview'), ['kind' => 'equipment', 'ids' => $units->modelKeys(), 'action' => 'archive'])->assertOk()->assertSee('keep the records and history')->assertSee('restore them later');
+    expect(Equipment::count())->toBe(2);
+    $this->assertDatabaseCount('record_operations', 0);
+});
+
+test('restore confirmation does not promise to activate an inactive record', function () {
+    $item = Item::factory()->create(['is_active' => false]);
+    $item->delete();
+    $this->post(route('record-batches.preview'), ['kind' => 'items', 'ids' => [$item->id], 'action' => 'restore'])->assertOk()->assertSee('Remove from Archive.')->assertDontSee('Return to active use.');
+    expect($item->fresh()->is_active)->toBeFalse();
+    expect($item->fresh()->trashed())->toBeTrue();
+    $this->assertDatabaseCount('record_operations', 0);
+});
+
 test('empty catalogues omit bulk controls and equipment distinguishes filtered results', function () {
     foreach (['equipment', 'items', 'categories', 'locations', 'deleted-records'] as $kind) {
         $this->get(route($kind.'.index'))->assertOk()->assertDontSee('data-select-all', false)->assertDontSee('0 selected');

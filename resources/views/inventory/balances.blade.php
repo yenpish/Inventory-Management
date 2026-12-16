@@ -6,7 +6,7 @@
         <x-select-filter name="location" label="Location" :options="$locationOptions" placeholder="All locations" />
         <x-select-filter name="balance" label="Stock level" :options="['positive' => 'In stock', 'zero' => 'Out of stock', 'low' => 'Below minimum']" placeholder="All stock levels" />
     </x-filters>
-    @if(request('balance') === 'low')<p class="mb-3 text-xs text-slate-500">Restock watchlist · Below minimum</p>@endif
+    @if(request('balance') === 'low')<p class="mb-3 text-xs text-slate-500">Restock watchlist (below minimum)</p>@endif
     <x-table-panel :records="$balances" label="Current Stock" :filtered-empty-title="request('balance') === 'low' ? ($minimumPositionCount === 0 ? 'No minimum levels configured' : ($lowPositionCount === 0 ? 'No stock below minimum' : 'No matching stock below minimum')) : null" :filtered-empty-description="request('balance') === 'low' && $minimumPositionCount === 0 ? 'Minimums apply to individual item/location positions.' : null" empty-title="No stock found" empty-description="">
         <x-stock-positions :balances="$balances" />
     </x-table-panel>

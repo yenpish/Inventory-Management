@@ -13,8 +13,8 @@
         <x-form-errors />
         <p class="text-sm text-slate-600">{{ match($action) {
             'delete' => 'Move '.($single ? 'this record' : 'these records').' to Deleted Items. You can restore '.($single ? 'it' : 'them').' later. History is retained.',
-            'archive' => 'Remove from active use and keep the record and history. You can restore it later.',
-            'restore' => 'Return to active use. Existing history is retained.',
+            'archive' => 'Remove from active use and keep '.($single ? 'the record' : 'the records').' and history. You can restore '.($single ? 'it' : 'them').' later.',
+            'restore' => 'Remove from Archive. Existing history is retained.',
             'recover' => 'Restore from Deleted Items. Previously archived records remain archived.',
             'permanent' => 'Permanently delete the selected records. This cannot be undone.',
         } }}</p>

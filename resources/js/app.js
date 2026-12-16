@@ -73,7 +73,7 @@ document.querySelectorAll('[data-stock-form]').forEach((form) => {
     let initialUpdate = true;
     const updateAvailability = () => {
         if (!item.value || !location.value) {
-            output.textContent = (form.dataset.stockLabel ?? 'Available') + ': —';
+            output.textContent = (form.dataset.stockLabel ?? 'Available') + ': choose an item and location.';
             return;
         }
         const quantity = availability[item.value + ':' + location.value] ?? '0';
@@ -113,7 +113,7 @@ if (selectionForm) {
 document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));
 
 
-// Keep counts across visible pages; submit strings without PHP's input-field truncation.
+// Keep counts across visible pages. Submit strings without PHP's input-field truncation.
 document.querySelectorAll('[data-count-worksheet]').forEach(form => {
     const rows = [...form.querySelectorAll('[data-count-row]')];
     const inputs = [...form.querySelectorAll('[data-count-input]')];
@@ -131,7 +131,7 @@ document.querySelectorAll('[data-count-worksheet]').forEach(form => {
         page = Math.max(0, Math.min(page, pages - 1));
         rows.forEach(row => { row.hidden = true; });
         matches.slice(page * 50, (page + 1) * 50).forEach(row => { row.hidden = false; });
-        status.textContent = `${matches.length} items · ${page + 1} / ${pages}`;
+        status.textContent = `${matches.length} ${matches.length === 1 ? 'item' : 'items'}, page ${page + 1} of ${pages}`;
         previous.disabled = page === 0;
         next.disabled = page + 1 >= pages;
     };

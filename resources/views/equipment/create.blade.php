@@ -1,3 +1,7 @@
+@php
+    $selectedItem = old('item_id', request('item'));
+    $selectedLocation = old('location_id', request('location'));
+@endphp
 <x-app-layout title="Register equipment">
     <div class="mx-auto w-full max-w-3xl">
         <form action="{{ route('equipment.store') }}" method="POST" class="space-y-4 rounded-xl border border-slate-200 bg-white p-4 sm:p-5">
@@ -22,7 +26,7 @@
                     <select id="item_id" name="item_id" required class="form-control mt-1" aria-describedby="item-help" @if($errors->has('item_id')) aria-invalid="true" @endif>
                         <option value="">Choose an asset item</option>
                         @foreach($items as $item)
-                            <option value="{{ $item->id }}" @selected((string) old('item_id', request('item')) === (string) $item->id)>{{ $item->code }} — {{ $item->name }}</option>
+                            <option value="{{ $item->id }}" @selected(is_scalar($selectedItem) && (string) $selectedItem === (string) $item->id)>{{ $item->code }} ({{ $item->name }})</option>
                         @endforeach
                     </select>
                     <p id="item-help" class="mt-1 text-xs text-slate-500">One registration per physical asset. Stock items are excluded.</p>
@@ -32,7 +36,7 @@
                     <select id="location_id" name="location_id" required class="form-control mt-1" @if($errors->has('location_id')) aria-invalid="true" @endif>
                         <option value="">Choose a location</option>
                         @foreach($locations as $location)
-                            <option value="{{ $location->id }}" @selected((string) old('location_id', request('location')) === (string) $location->id)>{{ $location->code }} — {{ $location->name }}</option>
+                            <option value="{{ $location->id }}" @selected(is_scalar($selectedLocation) && (string) $selectedLocation === (string) $location->id)>{{ $location->name }} ({{ $location->code }})</option>
                         @endforeach
                     </select>
                 </div>

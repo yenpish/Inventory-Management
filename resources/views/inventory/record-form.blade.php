@@ -38,18 +38,21 @@
                     </div>
                     <div class="min-w-0">
                         <label for="tracking_type" class="block text-sm font-medium">Item type <x-required-mark /></label>
-                        <select id="tracking_type" name="tracking_type" required class="form-control mt-1" aria-describedby="tracking-help">
+                        <select id="tracking_type" name="tracking_type" required class="form-control mt-1" aria-describedby="tracking-help{{ $errors->has('tracking_type') ? ' tracking-error' : '' }}" @if($errors->has('tracking_type')) aria-invalid="true" @endif>
                             <option value="stock" @selected(old('tracking_type', $record->tracking_type ?? 'stock') === 'stock')>Stock</option>
                             <option value="asset" @selected(old('tracking_type', $record->tracking_type ?? 'stock') === 'asset')>Asset</option>
                         </select>
-                        <p id="tracking-help" class="mt-1 text-xs leading-relaxed text-slate-500">Stock: quantities (paper). Asset: individual equipment (laptop).</p>
+                        <div id="tracking-help" class="mt-1 text-xs leading-relaxed text-slate-500">
+                            <p>Stock: quantities (paper). Asset: individual equipment (laptop).</p>
+                            @if($record->exists && $hasStockHistory)
+                                <p class="mt-1">Item type is fixed once stock is recorded.</p>
+                            @elseif($hasEquipment)
+                                <p class="mt-1">Item type is fixed once equipment is registered.</p>
+                            @endif
+                        </div>
+                        @error('tracking_type')<p id="tracking-error" class="mt-1 text-xs text-red-700">{{ $message }}</p>@enderror
                     </div>
-                    <x-record-input name="unit_of_measure" label="Unit of measure" :value="$record->unit_of_measure" placeholder="e.g. box, metre, piece" hint="Unit used for quantities." required />
-                    @if($record->exists && $hasStockHistory)
-                        <p class="self-center text-xs leading-relaxed text-slate-500">Type and unit are fixed once stock is recorded.</p>
-                    @elseif($hasEquipment)
-                        <p class="self-center text-xs leading-relaxed text-slate-500">Item type is fixed once equipment is registered.</p>
-                    @endif
+                    <x-record-input name="unit_of_measure" label="Unit of measure" :value="$record->unit_of_measure" placeholder="e.g. box, metre, piece" :hint="$record->exists && $hasStockHistory ? 'Unit used for quantities. The unit is fixed once stock is recorded.' : 'Unit used for quantities.'" required />
                 @endif
 
                 @if($kind === 'locations')

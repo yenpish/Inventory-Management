@@ -56,7 +56,7 @@
                 <div class="min-w-0">
                     <label for="quantity" class="block text-sm font-medium">{{ $operation === 'adjust' ? 'Quantity change' : 'Quantity' }} <x-required-mark /></label>
                     <input id="quantity" name="quantity" type="text" inputmode="decimal" required maxlength="{{ $operation === 'adjust' ? 20 : 19 }}" value="{{ $input['quantity'] }}" placeholder="{{ $operation === 'adjust' ? 'e.g. -2.25' : 'e.g. 2.25' }}" aria-describedby="quantity-help" @if($errors->has('quantity')) aria-invalid="true" @endif class="form-control mt-1">
-                    <p id="quantity-help" class="mt-1 text-xs leading-relaxed text-slate-500">{{ $operation === 'adjust' ? 'Positive adds; negative removes. Explain the correction below.' : 'Up to 4 decimal places.' }}</p>
+                    <p id="quantity-help" class="mt-1 text-xs leading-relaxed text-slate-500">{{ $operation === 'adjust' ? 'Positive adds stock. Negative removes stock.' : 'Up to 4 decimal places.' }}</p>
                 </div>
                 <x-record-input name="reference" label="Reference" placeholder="e.g. PO-2026-014" hint="Delivery or request number." />
             </div>

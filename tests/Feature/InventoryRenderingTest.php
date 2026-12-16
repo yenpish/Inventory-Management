@@ -113,7 +113,7 @@ test('all populated forms and inventory pages render cleanly with escaped data',
         ->get('/stock/issue')->assertOk()->assertSee('Insufficient stock at this location.')->getContent();
     $this->get('/stock/issue')->assertViewHas('availability', [$item->id.':'.$location->id => '10.5'])
         ->assertSee('Available:')->assertSee('FIC-ANNEX');
-    $this->get('/items/'.$item->id.'/edit')->assertSee('Type and unit are fixed once stock is recorded.');
+    $this->get('/items/'.$item->id.'/edit')->assertOk()->assertSee('Item type is fixed once stock is recorded.')->assertSee('The unit is fixed once stock is recorded.');
     if (getenv('INVENTORY_REVIEW_RENDER') === '1') {
         $directory = sys_get_temp_dir().DIRECTORY_SEPARATOR.'inventory-ui-review';
         if (! is_dir($directory)) {

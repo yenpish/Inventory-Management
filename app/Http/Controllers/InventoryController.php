@@ -13,8 +13,11 @@ use App\Models\StockMovement;
 use App\Models\Stocktake;
 use App\RecordManager;
 use Carbon\CarbonImmutable;
+use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
+use RuntimeException;
+use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryController extends Controller
 {
@@ -95,6 +98,16 @@ class InventoryController extends Controller
 
     public function balances(InventoryFilterRequest $request): View
     {
+        return view('inventory.balances', [
+            'minimumPositionCount' => StockBalance::operational()->whereNotNull('minimum_quantity')->count(),
+            'lowPositionCount' => StockBalance::operational()->whereColumn('quantity', '<', 'minimum_quantity')->count(),
+            'balances' => $this->balanceQuery($request)->orderBy('item_id')->orderBy('location_id')->paginate(20)->withQueryString(),
+            'locationOptions' => Location::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
+
+    private function balanceQuery(InventoryFilterRequest $request): Builder
+    {
         $query = StockBalance::withCountStatus()->with(['item', 'location'])->whereHas('item', fn (Builder $q) => $q->whereNull('items.removed_at'))->whereHas('location', fn (Builder $q) => $q->whereNull('locations.removed_at'))
             ->when($request->validated('operational') || $request->validated('balance') === 'low', fn (Builder $query) => $query->operational())
             ->when($request->validated('count_status') === 'never', fn (Builder $query) => $query->uncounted());
@@ -110,15 +123,18 @@ class InventoryController extends Controller
             ->when($request->validated('balance') === 'zero', fn (Builder $query) => $query->where('quantity', 0))
             ->when($request->validated('balance') === 'low', fn (Builder $query) => $query->whereColumn('quantity', '<', 'minimum_quantity'));
 
-        return view('inventory.balances', [
-            'minimumPositionCount' => StockBalance::operational()->whereNotNull('minimum_quantity')->count(),
-            'lowPositionCount' => StockBalance::operational()->whereColumn('quantity', '<', 'minimum_quantity')->count(),
-            'balances' => $query->orderBy('item_id')->orderBy('location_id')->paginate(20)->withQueryString(),
-            'locationOptions' => Location::withTrashed()->whereNull('removed_at')->orderBy('name')->pluck('name', 'id'),
-        ]);
+        return $query;
     }
 
     public function movements(InventoryFilterRequest $request): View
+    {
+        return view('inventory.movements', [
+            'movements' => $this->movementQuery($request)->latest('id')->paginate(20)->withQueryString(),
+            'locationOptions' => Location::withTrashed()->orderBy('name')->pluck('name', 'id'),
+        ]);
+    }
+
+    private function movementQuery(InventoryFilterRequest $request): Builder
     {
         $query = StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation']);
         $search = trim($request->validated('q') ?? '');
@@ -142,10 +158,82 @@ class InventoryController extends Controller
                 'occurred_at', '<', CarbonImmutable::createFromFormat('!Y-m-d', $date, 'Asia/Kuala_Lumpur')->addDay()->utc(),
             ));
 
-        return view('inventory.movements', [
-            'movements' => $query->latest('id')->paginate(20)->withQueryString(),
-            'locationOptions' => Location::withTrashed()->orderBy('name')->pluck('name', 'id'),
-        ]);
+        return $query;
+    }
+
+    public function exportBalances(InventoryFilterRequest $request): StreamedResponse
+    {
+        return $this->csvDownload(
+            'current-stock',
+            ['Item code', 'Item name', 'Item status', 'Unit of measure', 'Location code', 'Location name', 'Location status', 'Recorded quantity', 'Minimum quantity', 'Quantity to minimum', 'Last physical count (MYT)'],
+            $this->balanceQuery($request)->orderBy('item_id')->orderBy('location_id'),
+            fn (StockBalance $balance): array => [
+                $this->spreadsheetText($balance->item->code), $this->spreadsheetText($balance->item->name), $this->recordState($balance->item),
+                $this->spreadsheetText($balance->item->unit_of_measure), $this->spreadsheetText($balance->location->code), $this->spreadsheetText($balance->location->name), $this->recordState($balance->location),
+                $balance->quantity, $balance->minimum_quantity, $balance->minimum_quantity === null ? null : $balance->shortage(),
+                $balance->last_count_at ? CarbonImmutable::parse($balance->last_count_at, 'UTC')->timezone('Asia/Kuala_Lumpur')->format('Y-m-d H:i:s') : null,
+            ],
+        );
+    }
+
+    public function exportMovements(InventoryFilterRequest $request): StreamedResponse
+    {
+        return $this->csvDownload(
+            'stock-history',
+            ['Movement ID', 'Date and time (MYT)', 'Item code', 'Item name', 'Item status', 'Unit of measure', 'Location code', 'Location name', 'Location status', 'Transaction', 'Quantity change', 'Quantity before', 'Quantity after', 'Reference', 'Reason', 'Handled by', 'Transfer ID', 'From location code', 'From location name', 'To location code', 'To location name'],
+            $this->movementQuery($request)->latest('id'),
+            function (StockMovement $movement): array {
+                $transfer = $movement->outgoingTransfer ?? $movement->incomingTransfer;
+
+                return [
+                    $movement->id, $movement->occurred_at->timezone('Asia/Kuala_Lumpur')->format('Y-m-d H:i:s'),
+                    $this->spreadsheetText($movement->item->code), $this->spreadsheetText($movement->item->name), $this->recordState($movement->item), $this->spreadsheetText($movement->item->unit_of_measure),
+                    $this->spreadsheetText($movement->location->code), $this->spreadsheetText($movement->location->name), $this->recordState($movement->location),
+                    $transfer ? ($movement->type === 'issue' ? 'Transfer out' : 'Transfer in') : match ($movement->type) {
+                        'receipt' => 'Received', 'issue' => 'Issued', default => 'Adjusted'
+                    },
+                    $movement->quantity_change, $movement->quantity_before, $movement->quantity_after,
+                    $this->spreadsheetText($movement->reference), $this->spreadsheetText($movement->reason), $this->spreadsheetText($movement->user?->name), $transfer?->id,
+                    $this->spreadsheetText($transfer?->fromLocation->code), $this->spreadsheetText($transfer?->fromLocation->name),
+                    $this->spreadsheetText($transfer?->toLocation->code), $this->spreadsheetText($transfer?->toLocation->name),
+                ];
+            },
+        );
+    }
+
+    /**
+     * @param  list<string>  $headings
+     * @param  Closure(StockBalance|StockMovement): list<string|int|null>  $row
+     */
+    private function csvDownload(string $name, array $headings, Builder $query, Closure $row): StreamedResponse
+    {
+        return response()->streamDownload(function () use ($headings, $query, $row): void {
+            $output = fopen('php://output', 'wb');
+            if ($output === false) {
+                throw new RuntimeException('Unable to open CSV output.');
+            }
+            try {
+                fwrite($output, "\xEF\xBB\xBF");
+                fputcsv($output, $headings, ',', '"', '', "\r\n");
+                foreach ($query->lazy(500) as $record) {
+                    fputcsv($output, $row($record), ',', '"', '', "\r\n");
+                }
+            } finally {
+                fclose($output);
+            }
+        }, $name.'-'.now()->utc()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'X-Content-Type-Options' => 'nosniff']);
+    }
+
+    private function spreadsheetText(?string $value): string
+    {
+        $value ??= '';
+
+        return preg_match('/\A[\p{Z}\p{Cf}\x00-\x20]*[=+\-@\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}\t\r\n]/u', $value) === 1 ? "\t".$value : $value;
+    }
+
+    private function recordState(Item|Location $record): string
+    {
+        return $record->removed_at ? 'Deleted' : ($record->trashed() ? 'Archived' : ($record->is_active ? 'Active' : 'Inactive'));
     }
 
     private function applyStatus(Builder $query, string $status): Builder

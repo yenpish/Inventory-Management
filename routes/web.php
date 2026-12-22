@@ -43,7 +43,9 @@ Route::middleware(['auth', 'cache.headers:no_store;private'])->group(function ()
     Route::get('/locations/{location}/inventory', [OperationalDetailController::class, 'snapshot'])->whereNumber('location')->withTrashed()->name('locations.snapshot');
     Route::get('/locations', [InventoryController::class, 'locations'])->name('locations.index');
     Route::get('/stock-balances', [InventoryController::class, 'balances'])->name('balances.index');
+    Route::get('/stock-balances/export', [InventoryController::class, 'exportBalances'])->name('balances.export');
     Route::get('/movements', [InventoryController::class, 'movements'])->name('movements.index');
+    Route::get('/movements/export', [InventoryController::class, 'exportMovements'])->name('movements.export');
     Route::get('/equipment', [EquipmentController::class, 'index'])->name('equipment.index');
     Route::get('/stock-counts', [StockCountController::class, 'index'])->name('counts.index');
 });

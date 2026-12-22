@@ -1,6 +1,6 @@
 <x-app-layout title="Current Stock">
     @can('manage-inventory')<div class="mb-3"><x-stock-actions><a class="button-secondary" href="{{ route('minimums.edit') }}">Set minimum</a></x-stock-actions></div>@endcan
-    <x-filters :reset-url="route('balances.index')" placeholder="Item or location">
+    <x-filters :reset-url="route('balances.index')" :export-url="route('balances.export', request()->only(['q', 'count_status', 'location', 'item', 'balance', 'operational']))" placeholder="Item or location">
         @if(request('operational'))<input type="hidden" name="operational" value="1">@endif
         <x-select-filter name="count_status" label="Physical count" :options="['never' => 'Never counted']" placeholder="All positions" />
         <x-select-filter name="location" label="Location" :options="$locationOptions" placeholder="All locations" />

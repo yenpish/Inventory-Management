@@ -44,13 +44,23 @@ For a short demonstration, first prepare fictional stock Items `DEMO-PAPER`, `DE
 
 `tests/BulkReceiptBrowserTest.php` is an opt-in browser fixture (`INVENTORY_BULK_RECEIPT_BROWSER=1`). It forces a randomly named temporary SQLite file and isolated session/config settings, checks unchanged stock before confirmation and exactly five new receipts after retry, then stops its temporary server and removes its files. It never uses a working MariaDB connection. SQLite tests do not verify MariaDB row-lock contention or full-range DECIMAL persistence.
 
+## CSV reports
+
+On **Current Stock** or **Stock History**, choose the filters, click **Apply**, then **Export CSV**. Administrators and viewers can export all matching rows, including matches beyond the current page. Changing a field without applying it does not change the export. Empty results produce column headings only.
+
+Current Stock includes recorded quantities, minimums, shortages and the last physical count. Blank minimum/count columns mean not configured/not counted. Stock History includes signed changes, before/after quantities, references, reasons, recording users and both sides of transfers. Archived/deleted historical references remain labelled according to the normal listing rules. Dates labelled MYT use Asia/Kuala_Lumpur; download filenames use UTC. Historical names resolve through the current related records, as on screen.
+
+Reports use UTF-8 with a BOM and standard CSV quoting. Recorded/minimum/movement quantities retain exactly four decimal places; shortages use the screen's exact trailing-zero trimming. Codes retain their stored leading zeros in the file. Spreadsheet applications can infer numbers and round long quantities or strip identifier zeros: import identifier and quantity columns as **Text** when exact representation matters. Text that could start a spreadsheet formula receives a leading tab inside a quoted field; stored values are unchanged. This follows the viewing precautions described by [OWASP](https://community.owasp.org/attacks/CSV_Injection), but no CSV mitigation guarantees safety in every spreadsheet or after saving/reopening. These reports are for inspection, not backups or files for the Bulk receive importer.
+
+Exports stream eager-loaded records in batches of 500 without changing inventory or taking write locks. They report live data, not a frozen database snapshot: concurrent changes can affect a long-running download. No external reporting service or background job is used.
+
 ## Labels, Location inventory and restock
 
 QR labels use `bacon/bacon-qr-code` 3.1 (server-side SVG, PHP XMLWriter required). Run `composer install` after pulling. Each QR contains only the configured `APP_URL` plus the existing equipment ID route, without tokens or recipient data. Scanning uses normal login and the intended destination. Internal asset tags remain readable without a serial or scanner. Labels use a 30mm black/white QR with a quiet zone. Check A4 scale/margins and your printer before attachment. Status and custody changes do not change the URL. Purged IDs return 404. Archived/deleted records retain existing protected read-only behaviour.
 
 **Local setup:** set your private `APP_URL` to your own application address before printing labels. This Herd project normally uses `http://inventory-management.test/`. Do not copy another developer's hostname into a separate environment. Labels warn when that address differs from the current site. A phone must resolve and reach the configured hostname/server over an authorised network. Local `.test` names are not automatically reachable from phones. No tunnel, firewall or public exposure has been configured. Moving to another hostname requires reprinting labels or maintaining the old internal address.
 
-Location details → **Print inventory** shows all current stock positions and physically located equipment, including assigned recipients and maintenance units, with a generation time in MYT. It excludes archived/deleted records and sub-locations, keeps equipment separate from quantities, and does not change data. Print CSS repeats table headers and avoids splitting rows. Large reports load the full location for printing.
+Location details → **Print inventory** shows recorded stock positions and physically located equipment, including assigned recipients and maintenance units, with a generation time in MYT. Stock retains balance references for archived/inactive Items but excludes recoverably deleted Items. Equipment follows its normal non-archived listing scope. Sub-locations are excluded, equipment stays separate from quantities, and the report changes no data. Print CSS repeats table headers and avoids splitting rows. Large reports load the full location for printing.
 
 Dashboard → **View restock watchlist**, or Current Stock → **Below minimum**, uses active stock Items and active Locations. Each row shows `max(minimum − recorded, 0)` in its own unit and offers administrators a prefilled Receive link. Computation uses scaled decimal strings/integers, including four-place boundary cases. Storage and StockManager arithmetic are unchanged. These are threshold shortages, not purchasing recommendations. Physical counts and receipts update the watchlist immediately.
 
@@ -157,6 +167,8 @@ No applied migration was rewritten. Verify your active server/database, review m
 ## Isolated demo workspace
 
 In your local project, `php artisan app:demo --account` prepares only the marked `inventory_demo` database and privately sets your chosen login. It does not edit `.env` or seed working Inventory. An unknown random initial password prevents a shared default login. Existing demo activity is preserved on repeat setup. Use the separate-terminal connection/session/cache settings in [DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md).
+
+For a separate demonstration deployment and physical-phone access, use the isolation and network checklist in [the demonstration guide](docs/DEMO_WALKTHROUGH.md#separate-demonstration-deployment-and-phone-access). Preparing the code or setting APP_URL does not deploy or expose the application. No deployment or phone scan has been verified by this update.
 
 The company sidebar contains no demo controls. To recreate the fictional sample, use `php artisan app:demo --reset --account` interactively on the fixed marked demo connection before the demonstration. This explicitly rebuilds only `inventory_demo`, including its demo account. Choose your own private login again. For account-preserving developer clears, use the guarded CLI cleanup above, then `app:demo` to restore the sample into the empty marked workspace. No setup command silently clears working Inventory.
 

@@ -87,6 +87,14 @@ Explain: one atomic session replaces several unrelated form submissions. If revi
 
 Explain: transfer is distribution, not external receipt/consumption. An asset Item cannot enter these quantity workflows. Exact arithmetic supports fractional units without binary floating-point rounding.
 
+## Export the recorded stock and history
+
+1. Current Stock → choose Demo Store or Below minimum → **Apply** → **Export CSV**. Check item/location codes, units, exact quantities, minimums and shortages. The download includes every matching row, not just the visible page.
+2. Stock History → choose a transaction/date range or search a reference → **Apply** → **Export CSV**. Check signed changes and before/after quantities against the listing. A transfer retains separate outgoing/incoming rows and its linked locations.
+3. A viewer can download the same read-only reports but cannot receive, issue or change records. An empty filter result downloads headings only. Exporting does not change stock or history.
+
+Dates in report columns are MYT, while filenames use UTC. Import identifiers/quantities as Text in spreadsheets to preserve leading zeros and full decimal strings. Formula-like text has a protective tab prefix; do not remove it or treat these reports as an import/backup format. See README for spreadsheet and live-data limitations.
+
 ## 5. Replace an assigned faulty laptop in one operation
 
 1. Equipment → search `DEMO-LT-003` → open its tag. It is Assigned at Branch to Fictional Daniel.
@@ -137,6 +145,21 @@ Direct row Delete and bulk cleanup are now usable from four listings. Full local
 **Is printing guaranteed for our label printer?** No hardware integration is claimed. Use normal A4 browser printing and test the scale on your own printer/paper.
 
 **Is history tamper-proof?** Model/service guards and restrictive foreign keys protect normal operations. Privileged SQL/bulk updates can bypass them. Permanent deletion is deliberate and separately confirmed; normal Delete retains recoverable history.
+
+## Separate demonstration deployment and phone access
+
+This is a setup checklist, not a deployment performed by this project update. Obtain approval before binding a server to the network, changing DNS/firewall settings, configuring TLS or using a hosted service. Use a separate checkout/server and fictional records; never publish the working site or copy company data, working credentials or its private environment file.
+
+1. Follow README's fresh-clone requirements. Install from the committed Composer/npm lockfiles, copy `.env.example` to a new private `.env`, generate a new application key and build the frontend. Keep the web root at `public`, not the repository root.
+2. Configure that checkout with its own MariaDB host, port and credentials. Limit the database account to the fictional `inventory_demo` workspace on a dedicated demo server. The existing `demo` connection fixes the database name to `inventory_demo` but reads **DB_HOST, DB_PORT, DB_USERNAME and DB_PASSWORD** from this private environment. There are no separate DEMO_DB settings. An empty demo server needs database-creation permission for that named schema and schema-migration permissions; never grant access to the working databases.
+3. While provisioning locally, use `APP_ENV=local` and a fresh configuration-cache path as shown above. Verify the resolved host, port and `database.connections.demo` with `php artisan config:show database.connections.demo` in your own terminal, without sharing its credentials. Run `php artisan app:demo --account` interactively. It creates only the fixed demo database, refuses an existing unmarked database, applies normal migrations and privately configures your chosen login. Do not use `--reset` merely to update the code.
+4. Serve with **DB_CONNECTION=demo**, **SESSION_CONNECTION=demo**, **DB_CACHE_CONNECTION=demo** and **DB_QUEUE_CONNECTION=demo** in that separate environment. Use a distinct SESSION_COOKIE and disable INVENTORY_LOCAL_MAINTENANCE. These settings isolate sessions/cache/jobs as well as inventory. For an approved hosted demonstration use APP_ENV=production, APP_DEBUG=false and HTTPS with SESSION_SECURE_COOKIE=true. The demo-provisioning command intentionally refuses production. Refresh that deployment's cached configuration after configuring it; do not reuse the working checkout's cache.
+5. Choose an approved HTTPS hostname reachable from the phone's Wi-Fi/network, with DNS and a server listener configured by the environment owner. Set **only that demo checkout's APP_URL** to the reachable canonical address before printing QR labels. APP_URL creates links; it does not expose a server. `.test`, `localhost` and `127.0.0.1` on a phone do not automatically refer to this desktop. The loopback server above is intentionally desktop-only. Do not bypass certificate warnings or disable authentication to make a scan work.
+6. Open the demo address on the phone, log in with a separate fictional account, use Find, and open an equipment record. Print/preview its label and scan the QR with the phone's ordinary camera. The QR should open that exact existing protected record, or normal login followed by its intended record. It contains a URL only, not credentials or recipient details. Changing status does not change its URL. Moving the demonstration address requires new labels or continued ownership of the old address.
+
+On a physical phone, check login/logout, the navigation drawer, Find, Receive/Issue validation, multi-item selection, stocktake review/cancellation, assignment/replacement and Return for repair cancellation. Use only fictional records. Check that cancelling the latter keeps the assignment intact. Test both roles and narrow-screen tables, plus one scanned available and one archived record under the existing access rules. Check a label on the actual printer before attaching it.
+
+No network listener, DNS, firewall, tunnel, TLS deployment, physical phone scan or physical printing is configured or certified by these instructions. Desktop responsive inspection and HTTP tests do not prove phone reachability, camera decoding or printer output.
 
 ## Honest limits
 

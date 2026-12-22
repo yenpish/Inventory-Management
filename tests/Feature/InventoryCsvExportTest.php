@@ -49,7 +49,7 @@ test('both read roles can download an empty report with headings only', function
     $this->travelTo(CarbonImmutable::parse('2026-12-16 02:03:04', 'UTC'));
     $this->actingAs(User::factory()->create(['is_admin' => $administrator]));
     foreach (['balances.export' => 'current-stock', 'movements.export' => 'stock-history'] as $route => $name) {
-        $response = $this->get(route($route))->assertDownload($name.'-20261216-020304.csv');
+        $response = $this->get(route($route))->assertDownload($name.'-20261216-100304.csv');
         expect(inventoryCsvRows($response))->toBe([]);
         expect($response->streamedContent())->toContain('Item code');
     }
@@ -149,7 +149,7 @@ test('history filters retain exact audit values and use Malaysian date boundarie
     $this->actingAs($actor);
     $filters = ['q' => 'FIC-REQ', 'type' => 'issue', 'item' => $item->id, 'location' => $location->id, 'from' => '2026-12-16', 'to' => '2026-12-16'];
     $rows = inventoryCsvRows($this->get(route('movements.export', $filters)));
-    expect(array_column($rows, 'Movement ID'))->toBe([(string) $end->id, (string) $start->id]);
+    expect(array_column($rows, 'Movement ID'))->toBe(['#000002', '#000001']);
     expect($rows[0]['Date and time (MYT)'])->toBe('2026-12-16 23:59:59');
     expect($rows[0]['Quantity change'])->toBe('-2.1234');
     expect($rows[0]['Quantity before'])->toBe('10.5000');
@@ -242,7 +242,7 @@ test('spreadsheet formula guards affect exported text only and preserve numeric 
 test('export links keep applied filters and omit pagination and unrelated parameters', function (string $page, string $export) {
     $this->actingAs(User::factory()->create());
     $response = $this->get(route($page, ['q' => 'Fictional', 'page' => 2, 'unrelated' => 'ignored']))->assertOk();
-    $response->assertSee(route($export, ['q' => 'Fictional']))->assertSee('Export CSV');
+    $response->assertSee(route($export, ['q' => 'Fictional']))->assertSee('Excel (.xlsx)')->assertSee('CSV (.csv)')->assertSee(route($export, ['q' => 'Fictional', 'format' => 'xlsx']));
     $response->assertDontSee(route($export, ['q' => 'Fictional', 'page' => 2]));
 })->with([['balances.index', 'balances.export'], ['movements.index', 'movements.export']]);
 

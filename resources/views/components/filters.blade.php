@@ -10,7 +10,15 @@
         <button type="submit" class="button-secondary">Apply</button>
         @if($filtered)<span class="inline-flex items-center text-xs font-medium text-emerald-800" role="status">Filters applied</span>@endif
         <a href="{{ $resetUrl }}" class="button-secondary">Clear</a>
-        @if($exportUrl)<a href="{{ $exportUrl }}" class="button-secondary">Export CSV</a>@endif
+        @if($exportUrl)
+            <details class="relative ml-auto" data-export-menu>
+                <summary class="button-secondary cursor-pointer list-none gap-1">Export <x-icon name="chevron" class="size-4" /></summary>
+                <div class="absolute right-0 top-full z-20 mt-1 w-40 rounded-lg border border-slate-200 bg-white p-1 shadow-lg">
+                    <a href="{{ url()->query($exportUrl, ['format' => 'xlsx']) }}" class="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-600">Excel (.xlsx)</a>
+                    <a href="{{ $exportUrl }}" class="block rounded-md px-3 py-2 text-sm text-slate-700 hover:bg-slate-50 focus-visible:outline-2 focus-visible:outline-emerald-600">CSV (.csv)</a>
+                </div>
+            </details>
+        @endif
     </div>
     @if($errors->any())
         <div role="alert" class="w-full rounded-lg bg-red-50 p-3 text-sm text-red-700"><ul class="list-inside list-disc">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul></div>

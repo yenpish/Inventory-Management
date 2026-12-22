@@ -52,6 +52,48 @@ class StockMovement extends Model
         return $this->hasOne(StockTransfer::class, 'receipt_movement_id');
     }
 
+    public function physicalCount(): HasOne
+    {
+        return $this->hasOne(StockCount::class, 'movement_id');
+    }
+
+    public function displayId(): string
+    {
+        return '#'.str_pad((string) $this->id, 6, '0', STR_PAD_LEFT);
+    }
+
+    /** @return array{transaction: string, operation: ?string, reason: ?string, batch: ?string, stocktake: ?int} */
+    public function presentation(): array
+    {
+        $transfer = $this->outgoingTransfer ?? $this->incomingTransfer;
+        $details = [
+            'transaction' => $transfer ? ($this->type === 'issue' ? 'Transfer out' : 'Transfer in') : match ($this->type) {
+                'receipt' => 'Received', 'issue' => 'Issued', default => 'Adjusted',
+            },
+            'operation' => $transfer ? 'Transfer' : null,
+            'reason' => $this->reason,
+            'batch' => null,
+            'stocktake' => null,
+        ];
+        if ($transfer !== null) {
+            return $details;
+        }
+
+        $prefix = match ($this->type) {
+            'receipt' => 'Bulk CSV receipt', 'issue' => 'Multiple-item issue', default => null,
+        };
+        if ($prefix !== null && preg_match('/\A'.$prefix.' ([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})(?:\r?\n([\s\S]*))?\z/i', $this->reason ?? '', $match)) {
+            return [...$details, 'operation' => $this->type === 'receipt' ? 'Bulk receipt' : 'Batch issue', 'reason' => $match[2] ?? null, 'batch' => $match[1]];
+        }
+        if ($this->type === 'adjustment' && $this->physicalCount !== null) {
+            $stocktakeId = $this->physicalCount->stocktakeEntry?->stocktake_id;
+
+            return [...$details, 'operation' => $stocktakeId === null ? 'Physical count' : 'Stocktake', 'stocktake' => $stocktakeId];
+        }
+
+        return $details;
+    }
+
     /**
      * @return array<string, string>
      */

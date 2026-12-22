@@ -89,11 +89,11 @@ Explain: transfer is distribution, not external receipt/consumption. An asset It
 
 ## Export the recorded stock and history
 
-1. Current Stock → choose Demo Store or Below minimum → **Apply** → **Export CSV**. Check item/location codes, units, exact quantities, minimums and shortages. The download includes every matching row, not just the visible page.
-2. Stock History → choose a transaction/date range or search a reference → **Apply** → **Export CSV**. Check signed changes and before/after quantities against the listing. A transfer retains separate outgoing/incoming rows and its linked locations.
+1. Current Stock → choose Demo Store or Below minimum → **Apply** → **Export → Excel (.xlsx)**. Check codes, units, exact quantities, minimums, shortages and the frozen/filterable header. The download includes every matching row, not just the visible page. CSV remains in the same Export control.
+2. Stock History → choose a transaction/date range or search a reference → **Apply** → **Export**. Check signed changes and before/after quantities against the listing. Transaction, Operation, Reference, Reason and batch/transfer/session identifiers have separate columns. Movement numbers match the screen. A transfer retains separate outgoing/incoming rows and its linked locations.
 3. A viewer can download the same read-only reports but cannot receive, issue or change records. An empty filter result downloads headings only. Exporting does not change stock or history.
 
-Dates in report columns are MYT, while filenames use UTC. Import identifiers/quantities as Text in spreadsheets to preserve leading zeros and full decimal strings. Formula-like text has a protective tab prefix; do not remove it or treat these reports as an import/backup format. See README for spreadsheet and live-data limitations.
+Report dates and filenames use MYT. Excel files explicitly store codes/references and exact quantities as text, preserving leading zeros and decimals beyond Excel's numeric precision. Formula-like notes remain literal. For CSV, import identifiers/quantities as Text; formula-like text has a protective tab prefix. Do not treat either report as an import/backup format. Expand a notes row to read more than three displayed lines. See README for spreadsheet and live-data limitations.
 
 ## 5. Replace an assigned faulty laptop in one operation
 

@@ -16,7 +16,7 @@ class OperationalDetailController extends Controller
     {
         $item->load('category');
 
-        return view('inventory.item-detail', ['item' => $item, 'balances' => StockBalance::withCountStatus()->with(['item', 'location'])->where('item_id', $item->id)->orderBy('location_id')->paginate(20)->withQueryString(), 'movements' => StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation'])->where('item_id', $item->id)->latest('id')->paginate(10, ['*'], 'movements_page')->withQueryString(), 'equipment' => Equipment::with(['item', 'location', 'currentAssignment'])->where('item_id', $item->id)->orderBy('asset_tag')->paginate(15, ['*'], 'equipment_page')->withQueryString()]);
+        return view('inventory.item-detail', ['item' => $item, 'balances' => StockBalance::withCountStatus()->with(['item', 'location'])->where('item_id', $item->id)->orderBy('location_id')->paginate(20)->withQueryString(), 'movements' => StockMovement::with(['item', 'location', 'user', 'physicalCount.stocktakeEntry', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation'])->where('item_id', $item->id)->latest('id')->paginate(10, ['*'], 'movements_page')->withQueryString(), 'equipment' => Equipment::with(['item', 'location', 'currentAssignment'])->where('item_id', $item->id)->orderBy('asset_tag')->paginate(15, ['*'], 'equipment_page')->withQueryString()]);
     }
 
     public function snapshot(Location $location): View

@@ -29,19 +29,22 @@ test('isolated SQLite browser fixture shows empty and populated interface states
         $this->artisan('migrate', ['--no-interaction' => true])->assertSuccessful();
         $actor = User::factory()->administrator()->create(['email' => 'browser-review@example.test', 'password' => 'password']);
         User::factory()->create(['email' => 'viewer-review@example.test', 'password' => 'password']);
-        $server = new Process([PHP_BINARY, base_path('artisan'), 'serve', '--host=127.0.0.1', '--port=8010', '--no-reload', '--no-interaction'], base_path(), ['APP_ENV' => 'local', 'APP_URL' => 'http://127.0.0.1:8010', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'APP_CONFIG_CACHE' => $prefix.'.config.php', 'SESSION_DRIVER' => 'database', 'SESSION_CONNECTION' => 'sqlite', 'SESSION_COOKIE' => 'inventory_interface_review', 'CACHE_STORE' => 'array', 'INVENTORY_LOCAL_MAINTENANCE' => 'false'], timeout: 1200);
+        $server = new Process([PHP_BINARY, base_path('artisan'), 'serve', '--host=127.0.0.1', '--port=8010', '--tries=0', '--no-reload', '--no-interaction', '--no-ansi'], base_path(), ['APP_ENV' => 'local', 'APP_URL' => 'http://127.0.0.1:8010', 'DB_CONNECTION' => 'sqlite', 'DB_DATABASE' => $database, 'DB_URL' => '', 'APP_CONFIG_CACHE' => $prefix.'.config.php', 'SESSION_DRIVER' => 'database', 'SESSION_CONNECTION' => 'sqlite', 'SESSION_COOKIE' => 'inventory_interface_review', 'CACHE_STORE' => 'array', 'INVENTORY_LOCAL_MAINTENANCE' => 'false'], timeout: 1200);
         $server->start();
-        expect($server->waitUntil(fn (string $type, string $chunk): bool => str_contains($chunk, '8010')))->toBeTrue();
+        expect($server->waitUntil(fn (string $type, string $chunk): bool => str_contains($chunk, 'http://127.0.0.1:8010')))->toBeTrue();
         fwrite(STDOUT, 'INTERFACE_READY PREFIX='.$prefix."\n");
         $deadline = microtime(true) + 1100;
-        while (! is_file($prefix.'.populate') && microtime(true) < $deadline) {
+        while (! is_file($prefix.'.populate') && ! is_file($prefix.'.abort') && microtime(true) < $deadline) {
             usleep(100000);
+        }
+        if (is_file($prefix.'.abort')) {
+            $this->markTestSkipped('Browser review aborted. No visual verification is claimed.');
         }
         expect(is_file($prefix.'.populate'))->toBeTrue();
         $location = Location::factory()->create(['code' => 'DEMO-BRANCH', 'name' => 'Fictional branch']);
         Location::factory()->create(['code' => 'DEMO-EMPTY', 'name' => 'Fictional empty room', 'parent_id' => $location->id]);
         $paper = Item::factory()->create(['tracking_type' => 'stock', 'name' => 'Fictional A4 paper', 'code' => 'DEMO-PAPER', 'unit_of_measure' => 'ream']);
-        app(StockManager::class)->receive($paper, $location, '7', $actor);
+        app(StockManager::class)->receive($paper, $location, '7', $actor, "Fictional delivery\nThree boxes checked.", '0000123456');
         $balance = $paper->stockBalances()->sole();
         $balance->minimum_quantity = '10';
         $balance->save();
@@ -61,11 +64,18 @@ test('isolated SQLite browser fixture shows empty and populated interface states
         }
         StockBalance::factory()->create(['location_id' => $location->id, 'quantity' => '2', 'minimum_quantity' => null]);
         StocktakeEntry::factory()->create();
+        $this->actingAs($actor);
+        foreach (['balances.export' => '.stock.xlsx', 'movements.export' => '.history.xlsx'] as $route => $suffix) {
+            file_put_contents($prefix.$suffix, $this->get(route($route, ['format' => 'xlsx']))->assertOk()->streamedContent());
+        }
         $snapshot = fn (): string => hash('sha256', json_encode(collect(['item_categories', 'items', 'locations', 'equipment', 'equipment_assignments', 'equipment_events', 'equipment_replacements', 'stock_balances', 'stock_movements', 'stock_counts', 'stocktakes', 'stocktake_entries', 'record_operations'])->mapWithKeys(fn (string $table): array => [$table => DB::table($table)->orderBy('id')->get()->all()])->all(), JSON_THROW_ON_ERROR));
         $beforeReview = $snapshot();
         fwrite(STDOUT, "INTERFACE_POPULATED\n");
-        while (! is_file($prefix.'.done') && microtime(true) < $deadline) {
+        while (! is_file($prefix.'.done') && ! is_file($prefix.'.abort') && microtime(true) < $deadline) {
             usleep(100000);
+        }
+        if (is_file($prefix.'.abort')) {
+            $this->markTestSkipped('Browser review aborted. No complete visual verification is claimed.');
         }
         expect(is_file($prefix.'.done'))->toBeTrue();
         expect($snapshot())->toBe($beforeReview);
@@ -76,7 +86,7 @@ test('isolated SQLite browser fixture shows empty and populated interface states
             $server->stop();
         }
         DB::purge('sqlite');
-        foreach (['.sqlite', '.sqlite-journal', '.sqlite-wal', '.sqlite-shm', '.populate', '.done'] as $suffix) {
+        foreach (['.sqlite', '.sqlite-journal', '.sqlite-wal', '.sqlite-shm', '.populate', '.done', '.abort', '.stock.xlsx', '.history.xlsx'] as $suffix) {
             if (is_file($prefix.$suffix)) {
                 unlink($prefix.$suffix);
             }

@@ -3,6 +3,7 @@
 namespace App\Http\Controllers;
 
 use App\Http\Requests\InventoryFilterRequest;
+use App\InventoryReport;
 use App\Models\Equipment;
 use App\Models\EquipmentReplacement;
 use App\Models\Item;
@@ -13,10 +14,8 @@ use App\Models\StockMovement;
 use App\Models\Stocktake;
 use App\RecordManager;
 use Carbon\CarbonImmutable;
-use Closure;
 use Illuminate\Contracts\View\View;
 use Illuminate\Database\Eloquent\Builder;
-use RuntimeException;
 use Symfony\Component\HttpFoundation\StreamedResponse;
 
 class InventoryController extends Controller
@@ -41,7 +40,7 @@ class InventoryController extends Controller
             'spareUnits' => (clone $spares)->with(['item', 'location'])->orderBy('asset_tag')->limit(5)->get(),
             'recentStocktakes' => Stocktake::with(['location', 'user'])->withCount('entries')->latest('id')->limit(5)->get(),
             'recentReplacements' => EquipmentReplacement::with(['faultyEquipment', 'spareEquipment', 'returnedAssignment'])->latest('id')->limit(5)->get(),
-            'recentMovements' => StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation'])->latest('id')->limit(5)->get(),
+            'recentMovements' => StockMovement::with(['item', 'location', 'user', 'physicalCount.stocktakeEntry', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation'])->latest('id')->limit(5)->get(),
         ]);
     }
 
@@ -136,7 +135,7 @@ class InventoryController extends Controller
 
     private function movementQuery(InventoryFilterRequest $request): Builder
     {
-        $query = StockMovement::with(['item', 'location', 'user', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation']);
+        $query = StockMovement::with(['item', 'location', 'user', 'physicalCount.stocktakeEntry', 'outgoingTransfer.fromLocation', 'outgoingTransfer.toLocation', 'incomingTransfer.fromLocation', 'incomingTransfer.toLocation']);
         $search = trim($request->validated('q') ?? '');
         $query->when($search !== '', fn (Builder $query) => $query->where(fn (Builder $query) => $query
             ->where('reference', 'like', '%'.$search.'%')->orWhere('reason', 'like', '%'.$search.'%')
@@ -161,74 +160,45 @@ class InventoryController extends Controller
         return $query;
     }
 
-    public function exportBalances(InventoryFilterRequest $request): StreamedResponse
+    public function exportBalances(InventoryFilterRequest $request, InventoryReport $reports): StreamedResponse
     {
-        return $this->csvDownload(
+        return $reports->download(
             'current-stock',
-            ['Item code', 'Item name', 'Item status', 'Unit of measure', 'Location code', 'Location name', 'Location status', 'Recorded quantity', 'Minimum quantity', 'Quantity to minimum', 'Last physical count (MYT)'],
+            ['Item code' => 20, 'Item name' => 36, 'Item status' => 14, 'Unit of measure' => 18, 'Location code' => 20, 'Location name' => 36, 'Location status' => 16, 'Recorded quantity' => 24, 'Minimum quantity' => 24, 'Quantity to minimum' => 24, 'Last physical count (MYT)' => 27],
             $this->balanceQuery($request)->orderBy('item_id')->orderBy('location_id'),
             fn (StockBalance $balance): array => [
-                $this->spreadsheetText($balance->item->code), $this->spreadsheetText($balance->item->name), $this->recordState($balance->item),
-                $this->spreadsheetText($balance->item->unit_of_measure), $this->spreadsheetText($balance->location->code), $this->spreadsheetText($balance->location->name), $this->recordState($balance->location),
+                $balance->item->code, $balance->item->name, $this->recordState($balance->item),
+                $balance->item->unit_of_measure, $balance->location->code, $balance->location->name, $this->recordState($balance->location),
                 $balance->quantity, $balance->minimum_quantity, $balance->minimum_quantity === null ? null : $balance->shortage(),
-                $balance->last_count_at ? CarbonImmutable::parse($balance->last_count_at, 'UTC')->timezone('Asia/Kuala_Lumpur')->format('Y-m-d H:i:s') : null,
+                $balance->last_count_at ? CarbonImmutable::parse($balance->last_count_at, 'UTC')->timezone('Asia/Kuala_Lumpur') : null,
             ],
+            $request->validated('format') ?? 'csv',
         );
     }
 
-    public function exportMovements(InventoryFilterRequest $request): StreamedResponse
+    public function exportMovements(InventoryFilterRequest $request, InventoryReport $reports): StreamedResponse
     {
-        return $this->csvDownload(
+        return $reports->download(
             'stock-history',
-            ['Movement ID', 'Date and time (MYT)', 'Item code', 'Item name', 'Item status', 'Unit of measure', 'Location code', 'Location name', 'Location status', 'Transaction', 'Quantity change', 'Quantity before', 'Quantity after', 'Reference', 'Reason', 'Handled by', 'Transfer ID', 'From location code', 'From location name', 'To location code', 'To location name'],
+            ['Movement ID' => 16, 'Date and time (MYT)' => 27, 'Item code' => 20, 'Item name' => 36, 'Item status' => 14, 'Unit of measure' => 18, 'Location code' => 20, 'Location name' => 36, 'Location status' => 16, 'Transaction' => 18, 'Operation' => 18, 'Quantity change' => 24, 'Quantity before' => 24, 'Quantity after' => 24, 'Reference' => 26, 'Reason' => 56, 'Handled by' => 26, 'Batch ID' => 38, 'Transfer ID' => 16, 'Stocktake ID' => 16, 'From location code' => 22, 'From location name' => 36, 'To location code' => 22, 'To location name' => 36],
             $this->movementQuery($request)->latest('id'),
             function (StockMovement $movement): array {
                 $transfer = $movement->outgoingTransfer ?? $movement->incomingTransfer;
+                $presentation = $movement->presentation();
 
                 return [
-                    $movement->id, $movement->occurred_at->timezone('Asia/Kuala_Lumpur')->format('Y-m-d H:i:s'),
-                    $this->spreadsheetText($movement->item->code), $this->spreadsheetText($movement->item->name), $this->recordState($movement->item), $this->spreadsheetText($movement->item->unit_of_measure),
-                    $this->spreadsheetText($movement->location->code), $this->spreadsheetText($movement->location->name), $this->recordState($movement->location),
-                    $transfer ? ($movement->type === 'issue' ? 'Transfer out' : 'Transfer in') : match ($movement->type) {
-                        'receipt' => 'Received', 'issue' => 'Issued', default => 'Adjusted'
-                    },
+                    $movement->displayId(), $movement->occurred_at->timezone('Asia/Kuala_Lumpur'),
+                    $movement->item->code, $movement->item->name, $this->recordState($movement->item), $movement->item->unit_of_measure,
+                    $movement->location->code, $movement->location->name, $this->recordState($movement->location),
+                    $presentation['transaction'], $presentation['operation'],
                     $movement->quantity_change, $movement->quantity_before, $movement->quantity_after,
-                    $this->spreadsheetText($movement->reference), $this->spreadsheetText($movement->reason), $this->spreadsheetText($movement->user?->name), $transfer?->id,
-                    $this->spreadsheetText($transfer?->fromLocation->code), $this->spreadsheetText($transfer?->fromLocation->name),
-                    $this->spreadsheetText($transfer?->toLocation->code), $this->spreadsheetText($transfer?->toLocation->name),
+                    $movement->reference, $presentation['reason'], $movement->user?->name, $presentation['batch'], $transfer ? '#'.$transfer->id : null, $presentation['stocktake'] ? '#'.$presentation['stocktake'] : null,
+                    $transfer?->fromLocation->code, $transfer?->fromLocation->name,
+                    $transfer?->toLocation->code, $transfer?->toLocation->name,
                 ];
             },
+            $request->validated('format') ?? 'csv',
         );
-    }
-
-    /**
-     * @param  list<string>  $headings
-     * @param  Closure(StockBalance|StockMovement): list<string|int|null>  $row
-     */
-    private function csvDownload(string $name, array $headings, Builder $query, Closure $row): StreamedResponse
-    {
-        return response()->streamDownload(function () use ($headings, $query, $row): void {
-            $output = fopen('php://output', 'wb');
-            if ($output === false) {
-                throw new RuntimeException('Unable to open CSV output.');
-            }
-            try {
-                fwrite($output, "\xEF\xBB\xBF");
-                fputcsv($output, $headings, ',', '"', '', "\r\n");
-                foreach ($query->lazy(500) as $record) {
-                    fputcsv($output, $row($record), ',', '"', '', "\r\n");
-                }
-            } finally {
-                fclose($output);
-            }
-        }, $name.'-'.now()->utc()->format('Ymd-His').'.csv', ['Content-Type' => 'text/csv; charset=UTF-8', 'X-Content-Type-Options' => 'nosniff']);
-    }
-
-    private function spreadsheetText(?string $value): string
-    {
-        $value ??= '';
-
-        return preg_match('/\A[\p{Z}\p{Cf}\x00-\x20]*[=+\-@\x{FF1D}\x{FF0B}\x{FF0D}\x{FF20}\t\r\n]/u', $value) === 1 ? "\t".$value : $value;
     }
 
     private function recordState(Item|Location $record): string

@@ -153,3 +153,16 @@ document.querySelectorAll('[data-count-worksheet]').forEach(form => {
     update();
 });
 import './stock-issue-batch';
+
+document.querySelectorAll('[data-export-menu]').forEach((menu) => {
+    document.addEventListener('click', (event) => {
+        if (!menu.contains(event.target) || event.target.closest('a')) { menu.open = false; }
+    });
+    menu.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape') {
+            menu.open = false;
+            menu.querySelector('summary').focus();
+        }
+    });
+    window.addEventListener('pageshow', () => { menu.open = false; });
+});

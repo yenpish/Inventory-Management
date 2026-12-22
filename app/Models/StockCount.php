@@ -4,6 +4,7 @@ namespace App\Models;
 
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use LogicException;
 
 class StockCount extends Model
@@ -41,5 +42,10 @@ class StockCount extends Model
     public function movement(): BelongsTo
     {
         return $this->belongsTo(StockMovement::class);
+    }
+
+    public function stocktakeEntry(): HasOne
+    {
+        return $this->hasOne(StocktakeEntry::class);
     }
 }

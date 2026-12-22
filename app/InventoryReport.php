@@ -118,7 +118,7 @@ class InventoryReport
         $cells = [];
         foreach (array_keys($columns) as $index => $heading) {
             $sheet->setColumnWidth($columns[$heading], $index + 1);
-            $cells[] = new StringCell($heading, $style->withCellAlignment(in_array($heading, self::QuantityColumns, true) ? CellAlignment::RIGHT : CellAlignment::LEFT));
+            $cells[] = new StringCell($heading, $style->withCellAlignment(CellAlignment::LEFT));
         }
         $writer->addRow(new Row($cells, height: 32));
 

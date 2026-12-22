@@ -119,6 +119,26 @@ test('Excel retains exact text identifiers quantities notes and Malaysian dates'
     expect(StockMovement::sole()->reason)->toBe($row['Reason']);
 });
 
+test('Excel headings leave room for filter arrows while quantities stay right aligned', function (string $route, string $headerCell, string $quantityCell) {
+    $this->actingAs(User::factory()->create());
+    if ($route === 'balances.export') {
+        StockBalance::factory()->create();
+    } else {
+        StockMovement::factory()->create();
+    }
+    $file = inventoryExcelContents($this->get(route($route, ['format' => 'xlsx'])));
+    $sheet = new DOMXPath($file['sheet']);
+    $styles = new DOMXPath($file['styles']);
+    foreach ([$sheet, $styles] as $xpath) {
+        $xpath->registerNamespace('s', 'http://schemas.openxmlformats.org/spreadsheetml/2006/main');
+    }
+    $headerStyle = (int) $sheet->evaluate('string(//s:c[@r="'.$headerCell.'"]/@s)');
+    $quantityStyle = (int) $sheet->evaluate('string(//s:c[@r="'.$quantityCell.'"]/@s)');
+    expect($styles->evaluate('string(//s:cellXfs/s:xf['.($headerStyle + 1).']/s:alignment/@horizontal)'))->toBe('left');
+    expect($styles->evaluate('string(//s:cellXfs/s:xf['.($quantityStyle + 1).']/s:alignment/@horizontal)'))->toBe('right');
+    expect($file['sheet']->getElementsByTagName('autoFilter')->length)->toBe(1);
+})->with([['balances.export', 'H1', 'H2'], ['movements.export', 'L1', 'L2']]);
+
 test('both formats separate real operation metadata from reasons without rewriting history', function (string $format) {
     $actor = User::factory()->administrator()->create();
     $item = Item::factory()->create(['tracking_type' => 'stock', 'code' => 'FIC-PAPER']);

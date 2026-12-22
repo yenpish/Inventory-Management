@@ -112,7 +112,7 @@ test('disposable MariaDB supports supervisor workflows and conflicting stock and
             do {
                 $waiting = (int) $admin->selectOne("SELECT COUNT(*) AS waiting FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id = ? AND trx_state = 'LOCK WAIT'", [$workerId])->waiting === 1;
                 if (! $waiting) {
-                    usleep(50000);
+                    usleep(250000);
                 }
             } while (! $waiting && microtime(true) < $deadline);
             if (! $waiting) {

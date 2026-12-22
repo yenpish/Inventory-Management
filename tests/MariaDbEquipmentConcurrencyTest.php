@@ -50,8 +50,11 @@ test('disposable MariaDB preserves HTTP workflows and serialises competing equip
         $this->post(route('equipment.assign', $unit), ['submission_key' => (string) Str::uuid(), 'recipient_name' => 'Fictional HTTP recipient'])->assertSessionHasNoErrors();
         $record = EquipmentAssignment::sole();
         $pages['assigned'] = $this->get(route('equipment.show', $unit))->assertOk()->assertSee('Fictional HTTP recipient')->assertDontSee('@endcan')->getContent();
-        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasNoErrors();
-        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid()])->assertSessionHasErrors('equipment');
+        $returnKey = $this->get(route('equipment.return.confirm', [$unit, $record]))->assertOk()->viewData('submissionKey');
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => $returnKey])->assertSessionHasErrors('return_confirmed');
+        expect($unit->fresh()->status)->toBe('assigned')->and($record->fresh()->returned_at)->toBeNull();
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => $returnKey, 'return_confirmed' => '1'])->assertSessionHasNoErrors();
+        $this->post(route('equipment.return', [$unit, $record]), ['submission_key' => (string) Str::uuid(), 'return_confirmed' => '1'])->assertSessionHasErrors('equipment');
         expect($unit->fresh()->status)->toBe('available')->and($record->fresh()->returned_by)->toBe($actor->id);
         $pages['returned'] = $this->get(route('equipment.show', $unit))->assertOk()->getContent();
         $stock = Item::factory()->create(['tracking_type' => 'stock']);
@@ -93,12 +96,14 @@ test('disposable MariaDB preserves HTTP workflows and serialises competing equip
             do {
                 $waiting = (int) $admin->selectOne("SELECT COUNT(*) AS waiting FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id = ? AND trx_state = 'LOCK WAIT'", [$workerId])->waiting === 1;
                 if (! $waiting) {
-                    usleep(50000);
+                    usleep(250000);
                 }
             } while (! $waiting && microtime(true) < $deadline);
             if (! $waiting) {
                 $process = $admin->select('SELECT ID, STATE, INFO FROM information_schema.PROCESSLIST WHERE ID = ?', [$workerId]);
-                throw new RuntimeException('No lock wait observed for '.$operation.'. Worker output: '.$worker->getOutput().' '.$worker->getErrorOutput().' Process: '.json_encode($process, JSON_THROW_ON_ERROR));
+                $transactions = $admin->select('SELECT trx_id, trx_state, trx_mysql_thread_id, trx_query FROM information_schema.INNODB_TRX WHERE trx_mysql_thread_id IN (?, ?)', [$parentId, $workerId]);
+                $engines = $admin->select("SELECT TABLE_NAME, ENGINE FROM information_schema.TABLES WHERE TABLE_SCHEMA = ? AND TABLE_NAME IN ('equipment', 'equipment_assignments', 'equipment_submissions')", [$database]);
+                throw new RuntimeException('No lock wait observed for '.$operation.'. Worker output: '.$worker->getOutput().' '.$worker->getErrorOutput().' Diagnostics: '.json_encode(compact('process', 'transactions', 'engines'), JSON_THROW_ON_ERROR));
             }
             if ($commit) {
                 DB::commit();

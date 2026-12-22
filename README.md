@@ -66,7 +66,7 @@ Location details → **Print inventory** shows recorded stock positions and phys
 
 Dashboard → **View restock watchlist**, or Current Stock → **Below minimum**, uses active stock Items and active Locations. Each row shows `max(minimum − recorded, 0)` in its own unit and offers administrators a prefilled Receive link. Computation uses scaled decimal strings/integers, including four-place boundary cases. Storage and StockManager arithmetic are unchanged. These are threshold shortages, not purchasing recommendations. Physical counts and receipts update the watchlist immediately.
 
-Verification-only QR decoding used temporary ZXing/resvg tools, not project dependencies. The current locked-dependency audit reports 71 advisories across 12 existing packages, including high-severity entries. OpenSpout is not affected by those reported advisories. Dependency security updates require a separate maintenance review; this reporting change does not update the framework. Physical printing and phone reachability remain environment checks.
+Verification-only QR decoding used temporary ZXing/resvg tools, not project dependencies. The dependency security maintenance pass updated 14 packages within their existing major versions and reduced Composer audit findings from 71 across 12 packages to zero. Both installed and locked dependencies passed the audit. Run `composer install` after pulling the updated lockfile, and rerun `composer audit` regularly for newly reported advisories. Physical printing and phone reachability remain environment checks.
 
 ## Delete and Archive
 

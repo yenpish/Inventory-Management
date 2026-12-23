@@ -35,6 +35,8 @@ test('isolated SQLite browser fixture shows empty and populated interface states
         fwrite(STDOUT, 'INTERFACE_READY PREFIX='.$prefix."\n");
         $deadline = microtime(true) + 1100;
         while (! is_file($prefix.'.populate') && ! is_file($prefix.'.abort') && microtime(true) < $deadline) {
+            $server->getIncrementalOutput();
+            $server->getIncrementalErrorOutput();
             usleep(100000);
         }
         if (is_file($prefix.'.abort')) {
@@ -72,6 +74,8 @@ test('isolated SQLite browser fixture shows empty and populated interface states
         $beforeReview = $snapshot();
         fwrite(STDOUT, "INTERFACE_POPULATED\n");
         while (! is_file($prefix.'.done') && ! is_file($prefix.'.abort') && microtime(true) < $deadline) {
+            $server->getIncrementalOutput();
+            $server->getIncrementalErrorOutput();
             usleep(100000);
         }
         if (is_file($prefix.'.abort')) {

@@ -15,7 +15,7 @@ html[data-sidebar="compact"] { --sidebar-width: 4.5rem; }
 
 @layer components {
     .form-control {
-        @apply block w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm text-slate-800 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15;
+        @apply block w-full min-w-0 max-w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-base text-slate-800 outline-none placeholder:text-slate-400 focus:border-emerald-500 focus:ring-2 focus:ring-emerald-500/15 lg:text-sm;
     }
     .button-primary {
         @apply inline-flex items-center justify-center gap-2 rounded-lg bg-slate-900 px-3 py-2 text-sm font-semibold text-white hover:bg-slate-700 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-emerald-600;
@@ -43,6 +43,16 @@ html[data-sidebar="compact"] { --sidebar-width: 4.5rem; }
         @apply pointer-events-none absolute left-full z-50 ml-3 rounded-md bg-slate-800 px-3 py-2 text-xs font-medium whitespace-nowrap text-white shadow-lg;
         display: none;
     }
+}
+
+@media (max-width: 1023px) {
+    .form-control:is([type="date"], [type="datetime-local"]) {
+        appearance: none;
+        min-inline-size: 0;
+        min-height: 2.625rem;
+    }
+    .form-control::-webkit-datetime-edit { min-width: 0; padding: 0; }
+    .form-control::-webkit-date-and-time-value { min-width: 0; text-align: left; }
 }
 
 @media (min-width: 1024px) {
@@ -164,7 +174,7 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
 .record-actions .text-red-700:hover, .record-toolbar .text-red-700:hover { background: var(--color-red-50); color: var(--color-red-800); }
 .record-actions :is(a, button):focus-visible, .record-toolbar button:focus-visible { outline: 2px solid var(--color-emerald-600); outline-offset: 2px; }
 
-[data-count-controls][hidden], [data-count-row][hidden] { display: none !important; }
+[data-count-controls][hidden], [data-count-controls] [hidden], [data-count-row][hidden] { display: none !important; }
 
 [data-count-controls] button:disabled { opacity: .45; }
 

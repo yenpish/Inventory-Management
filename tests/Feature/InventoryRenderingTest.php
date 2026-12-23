@@ -16,6 +16,22 @@ beforeEach(function () {
     $this->artisan('migrate', ['--database' => 'sqlite', '--no-interaction' => true])->assertSuccessful();
 });
 
+test('stock history groups its date range and retains applied dates for both roles', function (bool $administrator) {
+    $this->actingAs(User::factory()->create(['is_admin' => $administrator]));
+
+    $page = $this->get(route('movements.index', ['from' => '2026-11-01', 'to' => '2026-11-20']))->assertOk();
+
+    $document = new DOMDocument;
+    @$document->loadHTML($page->getContent());
+    $xpath = new DOMXPath($document);
+    $range = '//div[@role="group" and @aria-label="Date range"]';
+    expect($xpath->query($range.'//input[@type="date"]')->length)->toBe(2);
+    foreach (['from' => '2026-11-01', 'to' => '2026-11-20'] as $field => $value) {
+        expect($xpath->query($range.'//input[@name="'.$field.'"]')->item(0)->getAttribute('value'))->toBe($value);
+    }
+    expect($xpath->query('//meta[@name="viewport"]')->item(0)->getAttribute('content'))->toBe('width=device-width, initial-scale=1');
+})->with([true, false]);
+
 test('forms retain their section highlight in desktop and mobile navigation', function (string $kind, bool $editing) {
     $this->actingAs(User::factory()->administrator()->create());
     $record = match ($kind) {

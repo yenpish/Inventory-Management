@@ -131,7 +131,9 @@ document.querySelectorAll('[data-count-worksheet]').forEach(form => {
         page = Math.max(0, Math.min(page, pages - 1));
         rows.forEach(row => { row.hidden = true; });
         matches.slice(page * 50, (page + 1) * 50).forEach(row => { row.hidden = false; });
-        status.textContent = `${matches.length} ${matches.length === 1 ? 'item' : 'items'}, page ${page + 1} of ${pages}`;
+        status.textContent = `${matches.length} ${matches.length === 1 ? 'item' : 'items'}` + (pages > 1 ? `, page ${page + 1} of ${pages}` : '');
+        previous.hidden = pages === 1;
+        next.hidden = pages === 1;
         previous.disabled = page === 0;
         next.disabled = page + 1 >= pages;
     };

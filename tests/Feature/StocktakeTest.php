@@ -103,3 +103,32 @@ test('viewer can inspect immutable stocktake evidence but cannot start preview o
     $this->post(route('stocktakes.preview'), [])->assertForbidden();
     $this->post(route('stocktakes.store'), [])->assertForbidden();
 });
+
+test('new and reviewed count worksheets identify their loaded location and protect reloads', function () {
+    $location = Location::factory()->create(['name' => 'Fictional original room']);
+    Location::factory()->create(['name' => 'Fictional next room']);
+    $item = Item::factory()->create(['tracking_type' => 'stock']);
+    app(StockManager::class)->receive($item, $location, '5', $this->admin);
+    $initial = $this->get(route('stocktakes.create', ['location' => $location->id, 'item' => $item->id]))->assertOk();
+    $preview = $this->post(route('stocktakes.preview'), ['location_id' => $location->id, 'counts' => [$item->id => '0'], 'reason' => 'Fictional count to review'])->assertOk();
+    $edited = $this->post(route('stocktakes.edit'), ['token' => $preview->viewData('token')])->assertOk();
+
+    foreach ([$initial, $edited] as $page) {
+        $page->assertSee('Location to load')->assertSee('Counting at')->assertSee($location->name)
+            ->assertSee('Show items')->assertSee('Discard entered counts?')->assertSee('Entered counts and the reason will be cleared.');
+        $document = new DOMDocument;
+        @$document->loadHTML($page->getContent());
+        $xpath = new DOMXPath($document);
+        $loader = $xpath->query('//form[@data-count-load]')->item(0);
+        expect($loader->getAttribute('method'))->toBe('GET');
+        expect($loader->getAttribute('action'))->toBe(route('stocktakes.create'));
+        expect($loader->getAttribute('data-loaded-location'))->toBe((string) $location->id);
+        expect($xpath->query('//select[@data-count-location]/option[@selected]')->item(0)->getAttribute('value'))->toBe((string) $location->id);
+        expect($xpath->query('//form[@data-count-worksheet]/input[@name="location_id"]')->item(0)->getAttribute('value'))->toBe((string) $location->id);
+        expect($xpath->query('//dialog[@data-count-location-confirm]/form[@method="dialog"]/button[@value="cancel" and @autofocus]')->length)->toBe(1);
+        expect($xpath->query('//dialog[@data-count-location-confirm]/form/button[@value="reload"]')->length)->toBe(1);
+    }
+    $edited->assertSee('value="0.0000"', false)->assertSee('Fictional count to review');
+    $this->assertDatabaseCount('stock_counts', 0);
+    expect($item->stockBalances()->sole()->quantity)->toBe('5.0000');
+});

@@ -112,6 +112,35 @@ if (selectionForm) {
 
 document.querySelectorAll('[data-print]').forEach(button => button.addEventListener('click', () => window.print()));
 
+document.querySelectorAll('[data-count-load]').forEach(form => {
+    const location = form.querySelector('[data-count-location]');
+    const loadedLocation = form.dataset.loadedLocation;
+    const confirmation = document.querySelector('[data-count-location-confirm]');
+    let pendingLocation = null;
+    form.addEventListener('submit', event => {
+        const worksheet = document.querySelector('[data-count-worksheet]');
+        const hasInput = worksheet && [...worksheet.querySelectorAll('[data-count-input], [name="reason"]')].some(input => input.value.trim() !== '');
+        if (!hasInput) { return; }
+        event.preventDefault();
+        pendingLocation = location.value;
+        confirmation.querySelector('[data-count-pending-location]').textContent = location.selectedOptions[0].textContent.trim();
+        location.value = loadedLocation;
+        confirmation.returnValue = 'cancel';
+        confirmation.showModal();
+    });
+    confirmation.addEventListener('close', () => {
+        if (pendingLocation === null) { return; }
+        const targetLocation = pendingLocation;
+        pendingLocation = null;
+        if (confirmation.returnValue === 'reload') {
+            location.value = targetLocation;
+            form.submit();
+        } else {
+            location.value = loadedLocation;
+            location.focus();
+        }
+    });
+});
 
 // Keep counts across visible pages. Submit strings without PHP's input-field truncation.
 document.querySelectorAll('[data-count-worksheet]').forEach(form => {

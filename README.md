@@ -168,6 +168,8 @@ No applied migration was rewritten. Verify your active server/database, review m
 
 ## Isolated demo workspace
 
+For an explicit, non-destructive addition of fictional records to the deployed Railway prototype, use [the Railway demo-data procedure](docs/RAILWAY_DEMO_DATA.md). The local command below cannot be used for Railway.
+
 In your local project, `php artisan app:demo --account` prepares only the marked `inventory_demo` database and privately sets your chosen login. It does not edit `.env` or seed working Inventory. An unknown random initial password prevents a shared default login. Existing demo activity is preserved on repeat setup. Use the separate-terminal connection/session/cache settings in [DEMO_WALKTHROUGH.md](docs/DEMO_WALKTHROUGH.md).
 
 For a separate demonstration deployment and physical-phone access, use the isolation and network checklist in [the demonstration guide](docs/DEMO_WALKTHROUGH.md#separate-demonstration-deployment-and-phone-access). Preparing the code or setting APP_URL does not deploy or expose the application. No deployment or phone scan has been verified by this update.

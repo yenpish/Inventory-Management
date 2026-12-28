@@ -34,7 +34,8 @@
                 $findValue = request()->routeIs('find.index') ? old('q', request('q', '')) : '';
                 $findValue = is_string($findValue) ? mb_substr($findValue, 0, 100) : '';
             @endphp
-            <form action="{{ route('find.index') }}" method="GET" role="search" aria-label="Quick Find" class="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-56">
+            <button type="button" data-quick-find-toggle hidden aria-controls="quick-find-form" aria-expanded="false" aria-label="Find inventory" class="rounded-lg p-2 text-slate-600 hover:bg-slate-100 focus-visible:outline-2 focus-visible:outline-emerald-600 sm:hidden"><x-icon name="search" /></button>
+            <form id="quick-find-form" data-quick-find-form data-quick-find-active="{{ request()->routeIs('find.index') ? 'true' : 'false' }}" action="{{ route('find.index') }}" method="GET" role="search" aria-label="Quick Find" class="order-last flex w-full min-w-0 items-center gap-2 sm:order-none sm:w-56">
                 <label class="sr-only" for="quick-find">Find inventory</label>
                 <input id="quick-find" type="search" name="q" value="{{ $findValue }}" maxlength="100" placeholder="Tag, code or name" class="form-control" @if(request()->routeIs('find.index')) autofocus @endif @if($errors->has('q') && request()->routeIs('find.index')) aria-invalid="true" @endif>
                 <button class="button-secondary shrink-0">Find</button>

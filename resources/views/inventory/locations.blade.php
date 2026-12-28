@@ -11,9 +11,9 @@
                 @foreach($locations as $location)
                     <tr>
                         @can('manage-inventory')
-                            <td data-label="" data-selection-cell><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $location->id }}" data-record-select aria-label="Select {{ $location->name ?? $location->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                            <td data-label="" data-selection-cell><div class="cell-content"><label class="record-select-target"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $location->id }}" data-record-select aria-label="Select {{ $location->name ?? $location->asset_tag }}" class="size-4 accent-emerald-700"></label></div></td>
                         @endcan
-                        <td data-label="Location">
+                        <td data-record-identity data-label="Location">
                             <div class="cell-content">
                                 <a class="font-medium text-slate-900 hover:text-emerald-800 hover:underline" href="{{ route('locations.show', $location) }}">{{ $location->name }}</a>
                                 @if($location->description)

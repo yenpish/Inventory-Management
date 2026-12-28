@@ -28,9 +28,9 @@
                 @foreach($equipment as $unit)
                     <tr>
                         @can('manage-inventory')
-                            <td data-label="" data-selection-cell><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $unit->id }}" data-record-select aria-label="Select {{ $unit->name ?? $unit->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                            <td data-label="" data-selection-cell><div class="cell-content"><label class="record-select-target"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $unit->id }}" data-record-select aria-label="Select {{ $unit->name ?? $unit->asset_tag }}" class="size-4 accent-emerald-700"></label></div></td>
                         @endcan
-                        <td data-label="Asset tag / serial">
+                        <td data-record-identity data-label="Asset tag / serial">
                             <div class="cell-content">
                                 <a href="{{ route('equipment.show', $unit) }}" class="font-mono text-sm font-medium text-indigo-700 underline">{{ $unit->asset_tag }}</a>
                                 @if($unit->trashed())<p class="text-xs text-amber-800">Archived</p>@endif

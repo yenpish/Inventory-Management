@@ -16,6 +16,47 @@ beforeEach(function () {
     $this->artisan('migrate', ['--database' => 'sqlite', '--no-interaction' => true])->assertSuccessful();
 });
 
+test('responsive Quick Find retains one accessible GET form and works without JavaScript for both roles', function (bool $administrator) {
+    $this->actingAs(User::factory()->create(['is_admin' => $administrator]));
+    foreach (['/dashboard', '/find?q=Fictional'] as $path) {
+        $response = $this->get($path)->assertOk();
+        $document = new DOMDocument;
+        @$document->loadHTML($response->getContent());
+        $xpath = new DOMXPath($document);
+        $forms = $xpath->query('//form[@id="quick-find-form"]');
+        expect($forms->length)->toBe(1);
+        $form = $forms->item(0);
+        expect($form->getAttribute('method'))->toBe('GET');
+        expect($form->getAttribute('action'))->toBe(route('find.index'));
+        expect($form->hasAttribute('hidden'))->toBeFalse();
+        expect($form->getAttribute('data-quick-find-active'))->toBe(str_starts_with($path, '/find') ? 'true' : 'false');
+        expect($xpath->query('//label[@for="quick-find"]')->length)->toBe(1);
+        $toggle = $xpath->query('//button[@aria-controls="quick-find-form"]')->item(0);
+        expect($toggle->getAttribute('aria-label'))->toBe('Find inventory');
+        expect($toggle->hasAttribute('hidden'))->toBeTrue();
+    }
+})->with([true, false]);
+
+test('responsive record cards keep their identity details table headings and authorised selection labels', function (bool $administrator) {
+    $this->actingAs(User::factory()->create(['is_admin' => $administrator]));
+    $category = ItemCategory::factory()->create(['name' => 'Fictional supplies']);
+    $location = Location::factory()->create(['name' => 'Fictional branch']);
+    $item = Item::factory()->for($category, 'category')->create(['name' => 'Fictional paper', 'code' => 'FIC-PAPER', 'unit_of_measure' => 'ream']);
+    app(StockManager::class)->receive($item, $location, '2.1234');
+    foreach (['/items' => $item->name, '/categories' => $category->name, '/locations' => $location->name, '/stock-balances' => $item->name] as $path => $identity) {
+        $page = $this->get($path)->assertOk();
+        $document = new DOMDocument;
+        @$document->loadHTML($page->getContent());
+        $xpath = new DOMXPath($document);
+        $cell = $xpath->query('//td[@data-record-identity]')->item(0);
+        expect($cell?->textContent)->toContain($identity);
+        expect($xpath->query('//table/thead//th')->length)->toBeGreaterThan(0);
+        $selectable = $administrator && $path !== '/stock-balances';
+        expect($xpath->query('//label[@class="record-select-target"]//input[@data-record-select]')->length)->toBe($selectable ? 1 : 0);
+    }
+    $this->get('/stock-balances')->assertSee('2.1234')->assertSee('ream')->assertSee($location->name);
+})->with([true, false]);
+
 test('stock history groups its date range and retains applied dates for both roles', function (bool $administrator) {
     $this->actingAs(User::factory()->create(['is_admin' => $administrator]));
 

@@ -35,6 +35,34 @@ if (navigation && navigationButton) {
     });
 }
 
+const quickFindForm = document.querySelector('[data-quick-find-form]');
+const quickFindToggle = document.querySelector('[data-quick-find-toggle]');
+
+if (quickFindForm && quickFindToggle) {
+    const wideHeader = window.matchMedia('(min-width: 640px)');
+    let expanded = quickFindForm.dataset.quickFindActive === 'true';
+    const syncQuickFind = () => {
+        quickFindForm.hidden = !wideHeader.matches && !expanded;
+        quickFindToggle.hidden = wideHeader.matches;
+        quickFindToggle.setAttribute('aria-expanded', String(!quickFindForm.hidden));
+    };
+    quickFindToggle.addEventListener('click', () => {
+        expanded = !expanded;
+        syncQuickFind();
+        if (expanded) quickFindForm.querySelector('input').focus();
+    });
+    quickFindForm.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && !wideHeader.matches) {
+            event.preventDefault();
+            expanded = false;
+            syncQuickFind();
+            quickFindToggle.focus();
+        }
+    });
+    wideHeader.addEventListener('change', syncQuickFind);
+    syncQuickFind();
+}
+
 document.querySelector('[data-password-toggle]')?.addEventListener('click', (event) => {
     const button = event.currentTarget;
     const password = document.getElementById(button.getAttribute('aria-controls'));

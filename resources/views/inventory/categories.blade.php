@@ -11,9 +11,9 @@
                 @foreach($categories as $category)
                     <tr>
                         @can('manage-inventory')
-                            <td data-label="" data-selection-cell><div class="cell-content"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $category->id }}" data-record-select aria-label="Select {{ $category->name ?? $category->asset_tag }}" class="size-4 accent-emerald-700"></div></td>
+                            <td data-label="" data-selection-cell><div class="cell-content"><label class="record-select-target"><input type="checkbox" form="bulk-records" name="ids[]" value="{{ $category->id }}" data-record-select aria-label="Select {{ $category->name ?? $category->asset_tag }}" class="size-4 accent-emerald-700"></label></div></td>
                         @endcan
-                        <td data-label="Category">
+                        <td data-record-identity data-label="Category">
                             <div class="cell-content">
                                 <p class="font-medium text-slate-800">{{ $category->name }}</p>
                                 @if($category->description)

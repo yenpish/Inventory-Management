@@ -1,8 +1,8 @@
 <x-app-layout :title="$unit->asset_tag" :back-url="route($unit->removed_at && auth()->user()->can('manage-inventory') ? 'deleted-records.index' : 'equipment.index')" :back-label="$unit->removed_at && auth()->user()->can('manage-inventory') ? 'Deleted Items' : 'Equipment'">
-    <div class="mb-4 rounded-xl border border-slate-200 bg-white p-4">
-        <div class="flex flex-wrap items-start justify-between gap-3">
+    <div class="equipment-summary mb-4 rounded-xl border border-slate-200 bg-white p-4">
+        <div class="equipment-summary-heading flex flex-wrap items-start justify-between gap-3">
             <div class="min-w-0"><a class="text-sm font-semibold text-slate-900 hover:underline" href="{{ route('items.show', $unit->item_id) }}">{{ $unit->item->name }}</a><p class="mt-1 text-xs text-slate-500 wrap-anywhere">{{ trim($unit->brand.' '.$unit->model) }}@if($unit->serial_number)<span class="block">Serial: {{ $unit->serial_number }}</span>@endif</p><p class="mt-2 text-xs text-slate-500">Registered {{ $unit->created_at->timezone('Asia/Kuala_Lumpur')->format('d M Y, H:i') }}</p></div>
-            <div class="flex flex-wrap items-center gap-2" aria-label="Equipment actions">
+            <div class="equipment-record-actions flex flex-wrap items-center gap-2" aria-label="Equipment actions">
                 @can('manage-inventory')
                     @unless($unit->trashed())<a class="button-secondary" href="{{ route('equipment.edit', $unit) }}">Edit details</a>@endunless
                 @endcan

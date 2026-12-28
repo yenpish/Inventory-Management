@@ -7,7 +7,7 @@
             @if(is_scalar($value))<input type="hidden" name="return_filters[{{ $filter }}]" value="{{ $value }}">@endif
         @endforeach<input type="hidden" name="origin" value="listing">
         <input type="hidden" name="kind" value="{{ $kind }}">
-        <input type="checkbox" data-select-all aria-label="Select all displayed records" title="Select all displayed records" class="size-4 rounded border-slate-300 accent-emerald-700">
+        <label class="record-select-target"><input type="checkbox" data-select-all aria-label="Select all displayed records" title="Select all displayed records" class="size-4 rounded border-slate-300 accent-emerald-700"></label>
         <span class="text-slate-500 tabular-nums" role="status" aria-live="polite" data-selected-count>0 selected</span>
         <div class="flex flex-wrap items-center gap-3" data-selection-actions hidden>
             <button name="action" value="delete" class="font-medium text-red-700 hover:underline" aria-label="Delete selected records">Delete</button>

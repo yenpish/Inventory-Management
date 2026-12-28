@@ -220,6 +220,8 @@ html[data-sidebar="compact"] .desktop-sidebar .sidebar-group-separator { display
     .data-table td[data-selection-cell] { position: absolute; top: .25rem; right: .25rem; width: 2.75rem; padding: 0; }
     .record-select-target { display: inline-flex; min-width: 2.75rem; min-height: 2.75rem; align-items: center; justify-content: center; cursor: pointer; }
     .record-actions:not(.record-actions-detail) :is(a, button), .record-toolbar button { min-height: 2.75rem; min-width: 2.75rem; padding-inline: .65rem; }
+    .record-actions:not(.record-actions-detail) > form { display: flex; align-items: center; }
+    .record-actions:not(.record-actions-detail) :is(a, button) { display: inline-flex; align-items: center; justify-content: center; line-height: 1.25rem; }
     .button-primary, .button-secondary, .button-danger, .button-danger-secondary, .button-caution, [data-quick-find-toggle], [data-open-navigation] { min-height: 2.75rem; }
     .form-control { min-height: 2.75rem; }
     .equipment-summary { display: flex; flex-direction: column; }
